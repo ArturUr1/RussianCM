@@ -178,9 +178,6 @@ public sealed class CMUFlamerDroneTest
         await pair.Client.WaitRunTicks(2);
         await pair.Client.WaitAssertion(() => Assert.That(GetClawEffects(pair.Client.EntMan, pair.Client.EntMan.GetEntity(netDrone)), Is.Empty,
             "Expired effects must not leave orphaned light entities."));
-        // RuMC edit start: free the drone before shutdown
-        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
-        // RuMC edit end
         await pair.CleanReturnAsync();
     }
 

@@ -71,7 +71,8 @@ public sealed partial class MindSystem : SharedMindSystem
         if (mind.VisitingEntity is {Valid: true} visiting
             && visiting != uid
             && !Deleted(visiting)
-            && !Terminating(visiting))
+            && !Terminating(visiting)
+            && (!TryComp(visiting, out ActorComponent? visitActor) || visitActor.PlayerSession.UserId == mind.UserId)) // RuMC edit: skip a target held by another session
         {
             TransferTo(mindId, visiting, mind: mind);
             if (TryComp(visiting, out GhostComponent? ghostComp))
