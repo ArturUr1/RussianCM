@@ -52,6 +52,9 @@ public sealed partial class CMUEmbassySystem
             return;
         }
 
+        if (!paper.Comp.EditingDisabled)
+            Add(ref args, Loc.GetString("cmu-source-guide"), () => Tell(user, "cmu-source-instructions"));
+
         if (paper.Comp.EditingDisabled || Mission(user) is not { } mission)
             return;
 

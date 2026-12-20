@@ -42,3 +42,4 @@ cmu-source-instructions = Запишите условия и место встр
 cmu-copy-refused = Отказ по запросу №{ $id } · открыть сводку
 cmu-copy-waiting = Запрос №{ $id } на рассмотрении · открыть сводку
 cmu-copy-release = Выдать спецификацию своего проекта №{ $id } · { $city }
+cmu-source-guide = Как оформить соглашение

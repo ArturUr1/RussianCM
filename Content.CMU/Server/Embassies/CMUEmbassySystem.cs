@@ -2,7 +2,6 @@ using Content.Shared.CMU14.Ambassador;
 using Content.Shared.CMU14.ColonyEconomy;
 using Content.Shared.CMU14.Embassies;
 using Content.Shared.DoAfter;
-using Content.Shared.Examine;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
@@ -40,7 +39,6 @@ public sealed partial class CMUEmbassySystem : EntitySystem
         SubscribeLocalEvent<AmbassadorConsoleComponent, GetVerbsEvent<Verb>>(OnSponsor);
         SubscribeLocalEvent<DepartmentConsoleComponent, GetVerbsEvent<Verb>>(OnDesk);
         SubscribeLocalEvent<MindContainerComponent, GetVerbsEvent<Verb>>(OnSelf);
-        SubscribeLocalEvent<PaperComponent, ExaminedEvent>(OnExamine);
         SubscribeLocalEvent<MindContainerComponent, PaperWriteAttemptEvent>(OnWrite);
         SubscribeLocalEvent<PaperComponent, GetVerbsEvent<Verb>>(OnPaper);
         SubscribeLocalEvent<PaperComponent, CMUCompareCopiesEvent>(Finish);
@@ -96,12 +94,6 @@ public sealed partial class CMUEmbassySystem : EntitySystem
             AgreementVerbs(paper, ref args);
         else
             CopyVerbs(paper, ref args);
-    }
-
-    private void OnExamine(Entity<PaperComponent> paper, ref ExaminedEvent args)
-    {
-        if (MetaData(paper.Owner).EntityPrototype?.ID == Form && !paper.Comp.EditingDisabled)
-            args.PushText(Loc.GetString("cmu-source-instructions"));
     }
 
     private void OnWrite(Entity<MindContainerComponent> user, ref PaperWriteAttemptEvent args)

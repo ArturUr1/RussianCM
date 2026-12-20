@@ -42,3 +42,4 @@ cmu-source-instructions = Write terms and a meeting point with a pen. Wear your 
 cmu-copy-refused = Request #{ $id } declined · view leads
 cmu-copy-waiting = Request #{ $id } pending · view leads
 cmu-copy-release = Release specification for your project #{ $id } · { $city }
+cmu-source-guide = How to prepare an agreement
