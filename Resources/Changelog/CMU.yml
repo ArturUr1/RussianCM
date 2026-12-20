@@ -23303,7 +23303,7 @@ Entries:
   - message: Updated RobustToolbox to 299.1.1 and fixed client sandbox compatibility
       for reagents and ID consoles.
     type: Code
-  id: 1215
+  id: 1360
   time: '2026-12-18T20:48:42.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2849
 - author: JaSeNeSaJ
@@ -23319,7 +23319,7 @@ Entries:
   - message: 'Sheperds'': Sec vend (cash) to CWPS and WYSEC and WY med vends (cash)
       to Labs.'
     type: Add
-  id: 1216
+  id: 1361
   time: '2026-12-18T20:49:46.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2833
 - author: TheHellFireo
@@ -23330,7 +23330,7 @@ Entries:
   - message: Default and Balanced keep your current floor at the normal viewport resolution.
       Lower floors and stair previews use reduced resolution by default.
     type: Tweak
-  id: 1217
+  id: 1362
   time: '2026-12-18T20:49:59.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2829
 - author: P-MCT
@@ -23370,14 +23370,14 @@ Entries:
     type: Tweak
   - message: Crowbarring up a roof tile takes 4 seconds.
     type: Tweak
-  id: 1218
+  id: 1363
   time: '2026-12-18T20:50:20.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2820
 - author: HotdogMan52
   changes:
   - message: Fixed Type 19 inhands not showing up
     type: Fix
-  id: 1219
+  id: 1364
   time: '2026-12-18T20:51:21.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2844
 - author: TheHellFireo
@@ -23386,7 +23386,7 @@ Entries:
       and M240A2 fire more slowly, the SPAS-12-HAZ takes longer between bursts, and
       charged gauss shots deal less damage.
     type: Tweak
-  id: 1220
+  id: 1365
   time: '2026-12-18T20:51:36.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2835
 - author: ararajdadasdasda
@@ -23407,7 +23407,7 @@ Entries:
     type: Tweak
   - message: ithica to 1.6 from 2.0
     type: Tweak
-  id: 1221
+  id: 1366
   time: '2026-12-18T20:51:48.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2826
 - author: BattleOfKrasnoi
@@ -23421,7 +23421,7 @@ Entries:
   - message: Made the Type-317 burst fire only and gave it a 6 round burst. Intended
       for use with the CLF Reinforcement Platoon.
     type: Tweak
-  id: 1222
+  id: 1367
   time: '2026-12-18T20:51:59.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2825
 - author: HotdogMan52
@@ -23429,7 +23429,7 @@ Entries:
   - message: Added two 155mm artillery shell IEDs to true CLF, CLF, UPP CLF, ATNR,
       Black Candle vendors
     type: Add
-  id: 1223
+  id: 1368
   time: '2026-12-18T20:52:17.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2845
 - author: ChumpShrimpson
@@ -23443,14 +23443,14 @@ Entries:
     type: Fix
   - message: Buffed the L90A3/B slightly.
     type: Tweak
-  id: 1224
+  id: 1369
   time: '2026-12-18T20:53:16.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2824
 - author: TheHellFireo
   changes:
   - message: Improved camera controls and playback in incident review.
     type: Admin
-  id: 1225
+  id: 1370
   time: '2026-12-18T20:53:52.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2850
 - author: CatoChristopherMrow
@@ -23473,7 +23473,7 @@ Entries:
     type: Fix
   - message: UN CO is now WL locked.
     type: Tweak
-  id: 1226
+  id: 1371
   time: '2026-12-18T21:31:22.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2823
 - author: ChumpShrimpson
@@ -23493,7 +23493,7 @@ Entries:
     type: Fix
   - message: Made further variants of the LW-317
     type: Add
-  id: 1227
+  id: 1372
   time: '2026-12-18T21:32:22.0000000+00:00'
   url: https://github.com/cmss13-devs/ColonialMarines14/pull/2806
 Name: CMU
