@@ -198,7 +198,15 @@ public sealed partial class CMUMapAmbienceSystem : EntitySystem
         if (gain < 0.001f)
             return;
 
-        if (!_layers.TryGetValue(name, out var layer))
+        // When switching maps the layer name can stay the same while the authored clip changes.
+        if (_layers.TryGetValue(name, out var layer) && sound != null && !Equals(layer.Sound, sound))
+        {
+            _audio.Stop(layer.Stream);
+            _layers.Remove(name);
+            layer = null;
+        }
+
+        if (layer == null)
         {
             layer = new Layer(sound ?? new SoundPathSpecifier(CMUColonySoundscape.Path(name)));
             _layers.Add(name, layer);
@@ -275,7 +283,7 @@ public sealed partial class CMUMapAmbienceSystem : EntitySystem
                 (1 - 0.45f * weather), throughWalls, background);
         }
         if (ambience.Outdoor is { } wind)
-            Request("wind", Math.Min(.10f, SharedAudioSystem.VolumeToGain(wind.Params.Volume)) * outdoors, occlusion);
+            Request("wind", Math.Min(.10f, SharedAudioSystem.VolumeToGain(wind.Params.Volume)) * outdoors, occlusion, wind);
 
         var day = CMUColonySoundscape.DayWeight(CMUColonyClock.SolarTime(_ticker.RoundDuration()), ambience.DayCycle);
         LocalLayer = underground ? "karst" : area;

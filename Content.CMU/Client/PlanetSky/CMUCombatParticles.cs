@@ -6,7 +6,7 @@ using Robust.Shared.Map;
 namespace Content.Client.CMU14.PlanetSky;
 
 /// <summary>Transient particles evaluated at render time. No per-frame integration or replicated entities.</summary>
-internal sealed partial class CMUCombatParticles
+internal sealed partial class CMUCombatParticles(Particles.ParticleSystem? budget = null)
 {
     // Shape indices also select the field in combat_particles.swsl.
     internal enum Shape : byte { Cloud, Chip, Pressure, Flame, Blast, Streak, Flash, Ripple, Scorch, Drop, Ember }
@@ -38,6 +38,27 @@ internal sealed partial class CMUCombatParticles
     private const int SmallPool = 384;
     private readonly Particle[] _particles = new Particle[Capacity];
     private int _small, _large;
+    internal int LiveCount { get; private set; }
+
+    internal void Clear()
+    {
+        Array.Clear(_particles);
+        LiveCount = _small = _large = _residue = 0;
+    }
+
+    internal void Expire(double now)
+    {
+        if (LiveCount == 0)
+            return;
+
+        foreach (ref var particle in _particles.AsSpan())
+        {
+            if (particle.Life <= 0 || now < particle.Birth + particle.Life)
+                continue;
+            particle = default;
+            LiveCount--;
+        }
+    }
     private uint _state = 0x41c64e6d;
     private static readonly Vector4 Smoke = new(.76f, .79f, .80f, .58f);
     private static readonly Vector4 Soot = new(.13f, .125f, .12f, .91f);
@@ -66,6 +87,14 @@ internal sealed partial class CMUCombatParticles
             _large = (_large + 1) % (BurstSlots - SmallPool);
         else
             _small = (_small + 1) % SmallPool;
+
+        // Reusing a live ring slot costs nothing. A new slot competes with CMU emitters.
+        if (_particles[index].Life <= 0)
+        {
+            if (budget is { FreeSlots: 0 })
+                return;
+            LiveCount++;
+        }
 
         _particles[index] = new Particle
         {
@@ -108,12 +137,11 @@ internal sealed partial class CMUCombatParticles
         }
     }
 
-    public void Impact(MapCoordinates point, CMUImpactSurface surface, byte heading, double now)
+    public void Impact(MapCoordinates point, CMUImpactSurface surface, float forward, double now, float intensity = 1f)
     {
         if (surface == CMUImpactSurface.None)
             return;
 
-        var forward = heading * (MathF.Tau / 256);
         if (SpecialImpact(point, surface, forward, now))
             return;
 
@@ -130,7 +158,8 @@ internal sealed partial class CMUCombatParticles
             _ => Sand,
         };
         var metal = surface == CMUImpactSurface.Metal;
-        for (var i = 0; i < (metal ? 2 : 5); i++)
+        var clouds = Math.Clamp((int) MathF.Round((metal ? 2 : 5) * intensity), 1, 8);
+        for (var i = 0; i < clouds; i++)
         {
             var velocity = Unit(reverse + Rand(-1.36f, 1.36f)) * Rand(.48f, 2.4f);
             Emit(point, false, Shape.Cloud, now + i * .012f, Rand(.36f, .7f), velocity, 4,
@@ -141,7 +170,8 @@ internal sealed partial class CMUCombatParticles
             Emit(point, false, Shape.Flash, now, .079f, default, 0, new(.67f), new(.23f), Vector4.One);
 
         var length = surface == CMUImpactSurface.Wood ? .18f : .085f;
-        for (var i = 0; i < (metal ? 8 : 5); i++)
+        var fragments = Math.Clamp((int) MathF.Round((metal ? 8 : 5) * intensity), 1, 13);
+        for (var i = 0; i < fragments; i++)
         {
             var velocity = Unit(reverse + Rand(-1.48f, 1.48f)) * Rand(1.4f, metal ? 8 : 4);
             if (metal)
@@ -172,25 +202,28 @@ internal sealed partial class CMUCombatParticles
     }
 
     public void Explosion(MapCoordinates point, int iterations, double now, bool hot,
-        CMUImpactSurface ground = CMUImpactSurface.Dust, bool enclosed = false)
+        CMUImpactSurface ground = CMUImpactSurface.Dust, bool enclosed = false,
+        float? tierScale = null, bool pressure = true)
     {
         if (iterations <= 0)
             return;
 
-        var scale = Math.Clamp(.45f + iterations * .092f, .6f, 1.62f);
+        var scale = tierScale ?? Math.Clamp(.45f + iterations * .092f, .6f, 1.62f);
         var wet = ground == CMUImpactSurface.Water;
         if (wet)
             Splash(point, now, scale * 2.4f, true);
         else
         {
-            GroundWash(point, now, scale, 12, Dust(ground));
+            if (tierScale == null)
+                GroundWash(point, now, scale, 12, Dust(ground));
             if (hot)
                 Aftermath(point, now, scale, ground);
         }
         if (enclosed)
             CeilingDust(point, now, scale);
-        Emit(point, true, Shape.Pressure, now, .29f, default, 0, new(.57f), new Vector2(6, 4.8f) * scale,
-            new(.97f, .85f, .65f, .47f));
+        if (pressure)
+            Emit(point, true, Shape.Pressure, now, .29f, default, 0, new(.57f), new Vector2(6, 4.8f) * scale,
+                new(.97f, .85f, .65f, .47f));
         if (hot)
         {
             Emit(point, true, Shape.Flash, now, .14f, default, 0, new(2 * scale), new(5.3f * scale), Vector4.One);
@@ -216,7 +249,7 @@ internal sealed partial class CMUCombatParticles
             var v = Unit(i * 2.4f) * Rand(2.2f, 9.6f) * scale;
             if (hot && i % 3 != 0)
                 Spark(point, true, now, v, Rand(2, 5));
-            else
+            else if (tierScale == null)
                 Emit(point, true, Shape.Chip, now, 1.5f, v, 2.3f, new(.15f, .18f), new(.08f, .1f),
                     Soot, Rand(2.6f, 5.4f), 12, Rand(-14, 14));
         }

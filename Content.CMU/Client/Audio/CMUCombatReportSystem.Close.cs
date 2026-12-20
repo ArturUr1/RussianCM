@@ -108,20 +108,18 @@ public sealed partial class CMUCombatReportSystem
         PlayDetail(clip, _transform.ToCoordinates(point), gain / (1 + distance), 5f, _random.NextFloat(.88f, 1.13f));
     }
 
-    private void OnHardImpact(ImpactEffectEvent ev)
+    internal void OnHardImpact(MapCoordinates point, CMUImpactSurface surface)
     {
-        if (ev.Surface is not (CMUImpactSurface.Metal or CMUImpactSurface.Armor or CMUImpactSurface.Ricochet) ||
-            _timing.CurTime < _nextImpact ||
-            !TryGetEntity(ev.Coordinates.NetEntity, out var parent) || Deleted(parent))
+        if (surface is not (CMUImpactSurface.Metal or CMUImpactSurface.Armor or CMUImpactSurface.Ricochet) ||
+            _timing.CurTime < _nextImpact)
             return;
 
-        var point = _transform.ToMapCoordinates(GetCoordinates(ev.Coordinates));
         if (!Nearby(point, 11f, out var distance))
             return;
 
         _nextImpact = _timing.CurTime + TimeSpan.FromMilliseconds(77);
-        var skip = ev.Surface == CMUImpactSurface.Ricochet;
-        var gain = skip ? .48f : ev.Surface == CMUImpactSurface.Armor ? .35f : .23f;
+        var skip = surface == CMUImpactSurface.Ricochet;
+        var gain = skip ? .48f : surface == CMUImpactSurface.Armor ? .35f : .23f;
         PlayDetail(skip ? "skip" : "plate", _transform.ToCoordinates(point),
             gain / (1 + .24f * distance), 11f, _random.NextFloat(.84f, 1.16f));
     }

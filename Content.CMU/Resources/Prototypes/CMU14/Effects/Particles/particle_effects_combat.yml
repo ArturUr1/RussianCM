@@ -979,6 +979,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisSparks
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: spark
@@ -1010,6 +1011,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisWood
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: wood
@@ -1073,6 +1075,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisRock
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: rock
@@ -1104,6 +1107,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisGlass
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: glass
@@ -1166,6 +1170,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisSnow
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: snow

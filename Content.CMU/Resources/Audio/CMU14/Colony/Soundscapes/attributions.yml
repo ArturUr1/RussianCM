@@ -32,13 +32,13 @@
   source: "https://github.com/Russian-Colonial-Marines/RussianCM"
 
 - files: ["breakers.ogg"]
-  license: "Public Domain"
-  copyright: "On a pebble beach by earthcalling via PDSounds. Excerpt, EQ, level adjustment and loop crossfade by RussianCM."
+  license: "Custom"
+  copyright: "Public domain. On a pebble beach by earthcalling via PDSounds. Excerpt, EQ, level adjustment and loop crossfade by RussianCM."
   source: "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg"
 
 - files: ["tinroof.ogg"]
-  license: "Public Domain"
-  copyright: "Rain on a veranda and t by ezwa via PDSounds. Excerpt, EQ, level adjustment and loop crossfade by RussianCM."
+  license: "Custom"
+  copyright: "Public domain. Rain on a veranda and t by ezwa via PDSounds. Excerpt, EQ, level adjustment and loop crossfade by RussianCM."
   source: "https://commons.wikimedia.org/wiki/File:Rain_on_a_veranda_and_t.ogg"
 
 - files: ["wind.ogg"]

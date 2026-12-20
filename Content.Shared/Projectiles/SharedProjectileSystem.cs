@@ -138,12 +138,9 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             if (_net.IsServer && component.ImpactEffect?.Id == "BulletImpactEffect" &&
                 outgoing.LengthSquared() > 0.01f && outgoing != incoming)
             {
-                var bounce = Transform(uid).Coordinates;
-                RaiseNetworkEvent(new ImpactEffectEvent("BulletImpactEffect", GetNetCoordinates(bounce))
-                {
-                    Surface = CMUImpactSurface.Ricochet,
-                    Heading = CMUHeading(outgoing),
-                }, Filter.Pvs(bounce, entityMan: EntityManager));
+                EntityManager.System<Content.Shared.CMU14.Particles.CMUParticleEffectSystem>().PlayImpact(
+                    new Content.Shared.CMU14.Particles.CMUImpactParticles(_transform.GetMapCoordinates(uid),
+                        outgoing.ToAngle(), null, null, 1f, Surface: CMUImpactSurface.Ricochet));
             }
             // CMU14 End
             SetShooter(uid, component, target);
@@ -278,6 +275,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         // RMC14
         var additionalHits = new AfterProjectileHitEvent(projectile, target);
+        // CMU14 Begin - batch the bullet sound and particles together, including predicted hits.
+        if (component.ImpactEffect?.Id == "BulletImpactEffect")
+            additionalHits.BulletSurface = CMULivingImpact(surface, modifiedDamage);
+        // CMU14 End
         RaiseLocalEvent(uid, ref additionalHits);
 
         if (component.ProjectileSpent && component.DeleteOnCollide)
@@ -300,16 +301,9 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         }
 
         var impactEffect = component.ImpactEffect; // CMU14: no blood splatter sprite on hard-piercing hits, the particles cover it
-        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null)
+        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null && additionalHits.BulletSurface == null) // CMU14: the particle batch owns bullet hits
         {
             var impactEffectEv = new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
-            // CMU14 Begin
-            if (component.ImpactEffect?.Id == "BulletImpactEffect")
-            {
-                impactEffectEv.Surface = CMULivingImpact(surface, modifiedDamage);
-                impactEffectEv.Heading = CMUHeading(incoming);
-            }
-            // CMU14 End
             if (_net.IsServer)
                 RaiseNetworkEvent(impactEffectEv, filter);
             else

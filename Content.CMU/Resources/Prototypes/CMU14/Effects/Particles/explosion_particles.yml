@@ -21,6 +21,7 @@
       - CMUExplosionWaterFallingTiny
       - CMUExplosionWaterSplashTiny
     - minPower: 50
+      blastScale: 0.72
       flash: CMUExplosionFlash
       effects:
       - CMUExplosionSmokeWaveSmall
@@ -41,6 +42,7 @@
       - CMUExplosionWaterFalling
       - CMUExplosionWaterSplashLarge
     - minPower: 100.001
+      blastScale: 1.05
       flash: CMUExplosionFlash
       effects:
       - CMUExplosionSmokeWave
@@ -61,6 +63,7 @@
       - CMUExplosionWaterFalling
       - CMUExplosionWaterSplashLarge
     - minPower: 300.001
+      blastScale: 1.5
       flash: CMUExplosionFlash
       effects:
       - CMUExplosionSmokeWaveDeva

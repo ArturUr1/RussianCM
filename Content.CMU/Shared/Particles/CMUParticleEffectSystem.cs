@@ -76,6 +76,10 @@ public sealed partial class CMUParticleEffectSystem : EntitySystem
             return;
         }
 
+        // A client projectile can be replayed during correction. Only the first pass owns cosmetics.
+        if (!_timing.IsFirstTimePredicted)
+            return;
+
         var impacts = new List<CMUImpactParticles> { impact };
         RaiseLocalEvent(new CMUParticleEffectBatchEvent(new List<NetEntity>(), new List<CMUParticleEffectEvent>(), impacts));
     }

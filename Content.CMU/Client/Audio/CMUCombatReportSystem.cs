@@ -1,7 +1,6 @@
 using Content.Client.CMU14.PlanetSky;
 using Content.Shared._RMC14.Areas;
 using Content.Shared.CMU14.Audio;
-using Content.Shared.Projectiles;
 using Robust.Client.Audio;
 using Robust.Client.Player;
 using Robust.Shared.Audio;
@@ -38,7 +37,6 @@ public sealed partial class CMUCombatReportSystem : EntitySystem
         base.Initialize();
         UpdatesOutsidePrediction = true;
         SubscribeNetworkEvent<CMUCombatReportEvent>(OnReport);
-        SubscribeAllEvent<ImpactEffectEvent>(OnHardImpact);
         SubscribeLocalEvent<AudioComponent, ComponentInit>(OnWarning);
     }
 

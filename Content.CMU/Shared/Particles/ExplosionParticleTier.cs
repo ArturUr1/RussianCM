@@ -9,6 +9,10 @@ public sealed partial class ExplosionParticleTier
     [DataField]
     public float MinPower;
 
+    /// <summary>Replace the generic land plume with a wind-driven burst at this scale.</summary>
+    [DataField]
+    public float? BlastScale;
+
     [DataField]
     public List<ProtoId<ParticleEffectPrototype>> Effects = new();
 

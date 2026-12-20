@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Shared._RMC14.Entrenching;
 using Content.Shared.Body.Components;
 using Content.Shared._RMC14.Armor;
@@ -25,13 +24,6 @@ public enum CMUImpactSurface : byte
     Armor,
     Ricochet,
     Flesh,
-}
-
-// Piggyback on the existing predicted impact, including its shooter exclusion and PVS filter.
-public sealed partial class ImpactEffectEvent
-{
-    public CMUImpactSurface Surface;
-    public byte Heading;
 }
 
 public abstract partial class SharedProjectileSystem
@@ -123,7 +115,4 @@ public abstract partial class SharedProjectileSystem
             ? CMUImpactSurface.Armor
             : CMUImpactSurface.None;
     }
-
-    internal static byte CMUHeading(Vector2 velocity) =>
-        unchecked((byte) (int) MathF.Round(MathF.Atan2(velocity.Y, velocity.X) * (256f / MathF.Tau)));
 }

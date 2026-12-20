@@ -1,5 +1,7 @@
 // Ported from RMC-14 (https://github.com/RMC-14/RMC-14/pull/11402), itself a port of funky-station/forky-station#67. MIT.
 using Content.Shared.CMU14.Explosion;
+using Content.Shared.CCVar;
+using Robust.Shared.Configuration;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Client.Explosion;
@@ -22,6 +24,7 @@ namespace Content.Client.CMU14.Particles.Visuals;
 /// </summary>
 public sealed partial class ExplosionParticleSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IComponentFactory _compFactory = default!;
     [Dependency] private ParticleSystem _particles = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -48,18 +51,21 @@ public sealed partial class ExplosionParticleSystem : EntitySystem
         if (!_prototype.TryIndex<ExplosionPrototype>(ent.Comp.ExplosionType, out var type))
             return;
 
-        // One owner for the startup event. Preserve explicitly authored directional and special effects.
-        if (ent.Comp.CMUParticlesOverride == null && type.Particles?.Id is null or "CMUExplosionParticlesDefault")
+        if (ent.Comp.Intensity.Count == 0)
+            return;
+
+        var stale = ent.Comp.CMUStartTime > TimeSpan.Zero && _timing.LastRealTime() - ent.Comp.CMUStartTime > MaxAge;
+        var power = CMUExplosionVisuals.EpicenterPower(ent.Comp.Intensity, type.PowerPerIntensity);
+        var pressure = type.PowerPerIntensity <= 0 || power < type.ShockWave.MinPower;
+        if (ent.Comp.CMUParticlesOverride == null && type.Particles == null)
         {
-            if (!_particles.ParticlesOff && ent.Comp.Intensity.Count != 0 &&
-                (ent.Comp.CMUStartTime <= TimeSpan.Zero || _timing.LastRealTime() - ent.Comp.CMUStartTime <= MaxAge))
-                EntityManager.System<CMU14.PlanetSky.CMUCombatParticleSystem>().Explosion(ent);
+            if (!_particles.ParticlesOff && !stale)
+                EntityManager.System<CMU14.PlanetSky.CMUCombatParticleSystem>().Explosion(ent, null, pressure);
             return;
         }
 
         if ((ent.Comp.CMUParticlesOverride ?? type.Particles) is not { } particlesId ||
-            !particlesId.TryGet(out var particles, _prototype, _compFactory) ||
-            ent.Comp.Intensity.Count == 0)
+            !particlesId.TryGet(out var particles, _prototype, _compFactory))
         {
             return;
         }
@@ -67,12 +73,12 @@ public sealed partial class ExplosionParticleSystem : EntitySystem
         if (!particles.SmokeWave && TryComp(ent, out ExplosionVisualsTexturesComponent? textures))
             textures.CMUHideSmokeWave = true;
 
-        if (ent.Comp.CMUStartTime > TimeSpan.Zero && _timing.LastRealTime() - ent.Comp.CMUStartTime > MaxAge)
+        if (stale || GetTier(particles, power) is not { } tier)
             return;
 
-        var power = CMUExplosionVisuals.EpicenterPower(ent.Comp.Intensity, type.PowerPerIntensity);
-        if (GetTier(particles, power) is { } tier)
-            PlayTier(tier, ent.Comp.Epicenter, ent.Comp.CMUDirection);
+        // Overrides keep their full authored effect, including shaped charges.
+        var burst = ent.Comp.CMUParticlesOverride == null && tier.BlastScale is > 0;
+        PlayTier(tier, ent.Comp.Epicenter, ent.Comp.CMUDirection, burst ? ent : null, pressure);
     }
 
     private void OnSpawnStartup(Entity<ParticleExplosionOnSpawnComponent> ent, ref ComponentStartup args)
@@ -111,7 +117,8 @@ public sealed partial class ExplosionParticleSystem : EntitySystem
         return lowest;
     }
 
-    private void PlayTier(ExplosionParticleTier tier, MapCoordinates coords, Vector2? direction = null)
+    private void PlayTier(ExplosionParticleTier tier, MapCoordinates coords, Vector2? direction = null,
+        Entity<ExplosionVisualsComponent>? burst = null, bool pressure = false)
     {
         // the explosion's map can be gone by the time its state reaches the client (round restart, test teardown)
         if (coords.MapId == MapId.Nullspace || !_mapSystem.MapExists(coords.MapId))
@@ -142,9 +149,18 @@ public sealed partial class ExplosionParticleSystem : EntitySystem
             surface = true;
         }
 
-        foreach (var effect in effects)
+        // Water and authored surfaces have their own spray. Land keeps CMU's tinted
+        // debris while the wind simulation owns the plume, flash and hot streaks.
+        var dynamicLand = burst != null && !water && !surface;
+        if (dynamicLand)
         {
-            _particles.CreateParticle(effect, coords);
+            if (!_particles.ParticlesOff && burst is { } explosion)
+                EntityManager.System<CMU14.PlanetSky.CMUCombatParticleSystem>().Explosion(explosion, tier.BlastScale, pressure);
+        }
+        else
+        {
+            foreach (var effect in effects)
+                _particles.CreateParticle(effect, coords);
         }
 
         if (!water && !surface)
@@ -159,7 +175,7 @@ public sealed partial class ExplosionParticleSystem : EntitySystem
             }
         }
 
-        if (!water && tier.Flash is { } flash)
+        if (!dynamicLand && !water && tier.Flash is { } flash && !_cfg.GetCVar(CCVars.DisableFlashEffect))
             Spawn(flash, coords, rotation: _random.NextAngle());
     }
 

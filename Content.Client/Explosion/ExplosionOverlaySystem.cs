@@ -85,11 +85,11 @@ public sealed partial class ExplosionOverlaySystem : EntitySystem
             _lights.SetColor(lightEntity, type.LightColor, light);
             textures.LightEntity = lightEntity;
 
-            // CMU14 Begin: the flash must expire independently of the replicated fire overlay.
-            // Start the fade after setting the energy, since LightFade captures it on startup.
-            const float flashSeconds = 0.32f;
+            // CMU14 Begin - only legacy lights need an animation. Powered blasts own their fade.
+            const float flashSeconds = CMU14.Explosion.CMUExplosionLightSystem.FlashLifetime;
             AddComp(lightEntity, new TimedDespawnComponent { Lifetime = flashSeconds });
-            AddComp(lightEntity, new LightFadeComponent { Duration = flashSeconds });
+            if (type.PowerPerIntensity <= 0)
+                AddComp(lightEntity, new LightFadeComponent { Duration = flashSeconds });
             // CMU14 End
         }
 

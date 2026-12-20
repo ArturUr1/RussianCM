@@ -253,17 +253,29 @@ public sealed partial class CMUCombatParticleSystem
         _landings.Enqueue((new MapCoordinates(point.Position + kick * .3f, point.MapId), Now + .3));
     }
 
+    private void ClearEmitters()
+    {
+        _barrels.Clear();
+        _landings.Clear();
+        _fireWind.Clear();
+        _fixtures.Clear();
+        _stale.Clear();
+        _glowEnd = _glowStrength = 0;
+        _lastDisturbance = double.NegativeInfinity;
+        _nextGust = _nextEmit = 0;
+        _step = 0;
+    }
+
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
         var now = Now;
         if (now < _nextEmit - 1)
         {
-            _barrels.Clear();
-            _landings.Clear();
-            _nextGust = _nextEmit = now;
-            _lastDisturbance = double.NegativeInfinity;
+            Particles.Clear();
+            ClearEmitters();
         }
+        Particles.Expire(now);
         if (now < _nextEmit)
             return;
         _nextEmit = now + .10;

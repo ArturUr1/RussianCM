@@ -24,7 +24,8 @@ public sealed partial class CMUCombatParticleSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
-    internal readonly CMUCombatParticles Particles = new();
+    [Dependency] private Particles.ParticleSystem _manager = default!;
+    internal CMUCombatParticles Particles => _manager.Combat;
     private bool _disableFlash;
     private bool _reducedMotion;
     private double _glowEnd;
@@ -39,13 +40,14 @@ public sealed partial class CMUCombatParticleSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, CCVars.DisableFlashEffect, value => _disableFlash = value, true);
         Subs.CVar(_cfg, CCVars.ReducedMotion, value => _reducedMotion = value, true);
-        SubscribeAllEvent<ImpactEffectEvent>(Impact);
+        _manager.Cleared += ClearEmitters;
         InitializeEmitters();
         _overlays.AddOverlay(new ParticleOverlay(this));
     }
 
     public override void Shutdown()
     {
+        _manager.Cleared -= ClearEmitters;
         _overlays.RemoveOverlay<ParticleOverlay>();
         base.Shutdown();
     }
@@ -71,20 +73,16 @@ public sealed partial class CMUCombatParticleSystem : EntitySystem
             HeatBarrel(gun, muzzle);
     }
 
-    private void Impact(ImpactEffectEvent ev)
+    internal void Impact(MapCoordinates point, CMUImpactSurface surface, Angle direction, float intensity)
     {
-        if (ParticleQuality == 0 || ev.Surface is CMUImpactSurface.None or CMUImpactSurface.Flesh || !TryGetEntity(ev.Coordinates.NetEntity, out var parent) || Deleted(parent))
-            return;
-
-        var point = _transform.ToMapCoordinates(GetCoordinates(ev.Coordinates));
         if (point.MapId == MapId.Nullspace || ParticleQuality == 0)
             return;
 
         Particles.Wind = _wind.Velocity(point);
-        Particles.Impact(point, ev.Surface, ev.Heading, _timing.CurTime.TotalSeconds);
+        Particles.Impact(point, surface, (float) direction.Theta, Now, intensity);
     }
 
-    internal void Explosion(Entity<ExplosionVisualsComponent> ent)
+    internal void Explosion(Entity<ExplosionVisualsComponent> ent, float? scale, bool pressure)
     {
         // Explosion visuals are globally replicated. Keep far-away strikes out of the local pool.
         var center = ent.Comp.Epicenter;
@@ -104,9 +102,12 @@ public sealed partial class CMUCombatParticleSystem : EntitySystem
             _glowMap = center.MapId;
         }
         DisturbWildlife();
+        // The local plume replaces the broad smoke overlay only when it can actually be drawn.
+        if (_manager.FreeSlots > 0 && TryComp(ent, out Content.Client.Explosion.ExplosionVisualsTexturesComponent? visuals))
+            visuals.CMUHideSmokeWave = true;
         Particles.Wind = _wind.Velocity(center);
         Particles.Explosion(center, ent.Comp.Intensity.Count, _timing.CurTime.TotalSeconds,
-            hot, Ground(center), enclosed);
+            hot, Ground(center), enclosed, scale, pressure);
     }
 
     private sealed class ParticleOverlay(CMUCombatParticleSystem system) : Overlay
@@ -140,7 +141,8 @@ public sealed partial class CMUCombatParticleSystem : EntitySystem
             }
 
             var fires = system.EntityManager.EntityQueryEnumerator<TileFireComponent, TransformComponent>();
-            var remaining = floor ? 0 : 64;
+            // Persistent tile flames are sampled directly, with no retained emitters.
+            var remaining = floor ? 0 : Math.Min(64, system._manager.FreeSlots / 6);
             while (remaining > 0 && fires.MoveNext(out var uid, out _, out var xform))
             {
                 if (xform.MapID != args.MapId)

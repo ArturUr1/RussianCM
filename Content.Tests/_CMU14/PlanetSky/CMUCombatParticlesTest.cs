@@ -25,12 +25,17 @@ public sealed class CMUCombatParticlesTest
     public void Surfaces(string id, CMUImpactSurface expected)
         => Assert.That(SharedProjectileSystem.CMUMaterial(id), Is.EqualTo(expected));
 
-    [TestCase(1, 0, 0)]
-    [TestCase(0, 1, 64)]
-    [TestCase(-1, 0, 128)]
-    [TestCase(0, -1, 192)]
-    public void Heading(int x, int y, int expected)
-        => Assert.That(SharedProjectileSystem.CMUHeading(new Vector2(x, y)), Is.EqualTo(expected));
+    [TestCase(1, 0)]
+    [TestCase(0, 1)]
+    [TestCase(-1, 0)]
+    [TestCase(0, -1)]
+    public void RicochetFollowsTheOutgoingAngle(int x, int y)
+    {
+        var scene = new CMUCombatParticles();
+        scene.Impact(Point, CMUImpactSurface.Ricochet, MathF.Atan2(y, x), 0);
+        Assert.That(scene.TrySample(0, .08, Point.MapId, out var streak), Is.True);
+        Assert.That(Vector2.Dot(streak.Center - Point.Position, new Vector2(x, y)), Is.Positive);
+    }
 
     [Test]
     public void MuzzleDetachesAndMortarLingers()

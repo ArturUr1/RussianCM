@@ -20,7 +20,7 @@ public sealed partial class CMUPlanetSkySystem : EntitySystem
     [Dependency] private CMUSharedZLevelsSystem _zLevels = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
-    private static readonly SoundSpecifier Wind = new SoundPathSpecifier("/Audio/Effects/Weather/wind_2_1.ogg",
+    private static readonly SoundSpecifier Wind = new SoundPathSpecifier("/Audio/CMU14/Colony/Soundscapes/wind.ogg",
         AudioParams.Default.WithVolume(-19));
 
     private readonly HashSet<EntityUid> _pendingShips = new();

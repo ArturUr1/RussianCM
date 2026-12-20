@@ -7,6 +7,8 @@ using Content.Shared.Explosion.Components;
 using Robust.Client.Graphics;
 using Robust.Client.Timing;
 using Robust.Shared.Enums;
+using Content.Shared.CCVar;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client.CMU14.Explosion;
@@ -14,6 +16,7 @@ namespace Content.Client.CMU14.Explosion;
 /// <summary>Screen-space distortion rings for particle explosions, timed from each explosion's visuals.</summary>
 public sealed partial class CMUExplosionShockWaveOverlay : Overlay
 {
+    [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IEntityManager _entMan = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private IClientGameTiming _timing = default!;
@@ -46,7 +49,7 @@ public sealed partial class CMUExplosionShockWaveOverlay : Overlay
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
     {
-        if (args.Viewport.Eye == null)
+        if (args.Viewport.Eye == null || _config.GetCVar(CCVars.ReducedMotion))
             return false;
 
         _count = 0;

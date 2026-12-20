@@ -20,4 +20,5 @@ public readonly record struct CMUImpactParticles(
     float Intensity,
     EntProtoId? Projectile = null,
     bool HitMob = false,
-    bool NoSmoke = false); // CMU14: debris only, no impact smoke or flash (trees)
+    bool NoSmoke = false,
+    Content.Shared.Projectiles.CMUImpactSurface? Surface = null);
