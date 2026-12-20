@@ -979,6 +979,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisSparks
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: spark
@@ -1010,6 +1011,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisWood
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: wood
@@ -1073,6 +1075,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisRock
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: rock
@@ -1104,6 +1107,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisGlass
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: glass
@@ -1166,6 +1170,7 @@
 
 - type: particleEffect
   id: CMUImpactDebrisSnow
+  directionalImpact: true
   sprites:
   - sprite: CMU14/Particles/debris.rsi
     state: snow
@@ -1714,7 +1719,7 @@
 # Blood & gibs
 
 - type: particleEffect
-  id: CMUParticleBloodSplatterSpray # CMU: the only blood on a hit, a faint mist of tiny flecks (RMC also drew two smoke-blob bursts)
+  id: CMUParticleBloodSplatterSpray
   sprites:
   - sprite: CMU14/Particles/blood_splatter.rsi
     state: splatter1
@@ -1735,16 +1740,16 @@
       value: 0.8
     - time: 1.0
       value: 0.0
-  lifetime: 0.4
-  lifetimeVariance: 0
+  lifetime: 0.46
+  lifetimeVariance: 0.09
   speed: 5.5
   speedVariance: 2.5
   drag: 5
-  particleSize: 0.16
-  maxCount: 4
+  particleSize: 0.27
+  maxCount: 7
   burst: true
-  spreadAngle: 70
-  sizeVariance: 0.05
+  spreadAngle: 55
+  sizeVariance: 0.11
   startRotationVariance: 180
   shape:
     type: CircleFill

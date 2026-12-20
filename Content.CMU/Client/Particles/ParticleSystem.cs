@@ -35,6 +35,11 @@ public sealed partial class ParticleSystem : EntitySystem
 
     private ParticleOverlay _overlay = default!;
     private int _liveParticleCount;
+
+    // Both renderers reserve from the same client budget, including delayed births.
+    internal PlanetSky.CMUCombatParticles Combat { get; private set; } = default!;
+    internal int FreeSlots => Math.Max(0, _globalBudget - LiveParticleCount);
+    internal event Action? Cleared;
     private readonly Dictionary<string, (Texture[] Frames, float[] Delays, Texture[][] Alternates)> _frameCache = new();
     private readonly HashSet<string> _frameResolveFailures = new();
     private int _quality;
@@ -54,6 +59,7 @@ public sealed partial class ParticleSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        Combat = new PlanetSky.CMUCombatParticles(this);
         _overlay = new ParticleOverlay(this);
         _overlayManager.AddOverlay(_overlay);
         Subs.CVar(_cfg, CMUParticleCVars.CMUParticleQuality, OnQualityChanged, true);
@@ -66,7 +72,6 @@ public sealed partial class ParticleSystem : EntitySystem
     private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
     {
         KillAll();
-        _pendingSubEmitters.Clear();
     }
 
     public override void Shutdown()
@@ -88,13 +93,23 @@ public sealed partial class ParticleSystem : EntitySystem
 
     private void OnGlobalBudgetChanged(int budget)
     {
-        _maxBudget = budget;
+        _maxBudget = Math.Max(0, budget);
+        if (_initialized && _maxBudget < LiveParticleCount)
+            KillAll();
         UpdateBudget();
     }
 
     private void UpdateBudget()
     {
+        var previous = _globalBudget;
         _globalBudget = (int) (_maxBudget * GetQualityMultiplier());
+        if (_initialized && _globalBudget < previous)
+        {
+            if (_quality == 0)
+                ClearCombat();
+            else if (LiveParticleCount > _globalBudget)
+                KillAll();
+        }
     }
 
     private float GetQualityMultiplier()
@@ -104,7 +119,7 @@ public sealed partial class ParticleSystem : EntitySystem
 
     private int GetBudget(ParticleEffectPrototype proto)
     {
-        return proto.IgnoreQualitySettings ? _maxBudget : _globalBudget;
+        return (proto.IgnoreQualitySettings ? _maxBudget : _globalBudget) - Combat.LiveCount;
     }
 
     public IReadOnlyList<ActiveEmitter> GetEmitters() => _emitters;
@@ -112,11 +127,19 @@ public sealed partial class ParticleSystem : EntitySystem
     /// <summary>CMU14: the player set particle quality to off.</summary>
     public bool ParticlesOff => _quality <= 0;
 
-    public int LiveParticleCount => _liveParticleCount;
+    public int LiveParticleCount => _liveParticleCount + Combat.LiveCount;
+
+    private void ClearCombat()
+    {
+        Combat.Clear();
+        Cleared?.Invoke();
+    }
 
     public int KillAll()
     {
-        var count = _emitters.Count;
+        var count = _emitters.Count + Combat.LiveCount;
+        ClearCombat();
+        _pendingSubEmitters.Clear();
         _emitters.Clear();
         _liveParticleCount = 0;
         if (_quality > 0)

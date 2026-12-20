@@ -11,6 +11,7 @@ namespace Content.Client.CMU14.Explosion;
 
 public sealed partial class CMUExplosionLightSystem : EntitySystem
 {
+    internal const float FlashLifetime = 0.32f;
     [Dependency] private SharedPointLightSystem _lights = default!;
     [Dependency] private IClientGameTiming _timing = default!;
 
@@ -32,11 +33,10 @@ public sealed partial class CMUExplosionLightSystem : EntitySystem
             var power = CMUExplosionVisuals.EpicenterPower(visuals.Intensity, type.PowerPerIntensity);
             var peak = Math.Clamp(power / settings.PowerPerEnergy, settings.MinEnergy, settings.MaxEnergy);
             var elapsed = (time - visuals.CMUStartTime).TotalSeconds;
-            var fadeEnd = CMUExplosionVisuals.SmokeEnd(type, visuals.Intensity);
-            var flashSeconds = settings.FlashDuration.TotalSeconds;
+            var flashSeconds = Math.Clamp(settings.FlashDuration.TotalSeconds, .001, FlashLifetime * .75);
 
             var flash = 1 + (settings.FlashMultiplier - 1) * (float) Math.Max(0, 1 - elapsed / flashSeconds);
-            var fade = 1 - SmoothStep(flashSeconds, fadeEnd, elapsed);
+            var fade = 1 - SmoothStep(flashSeconds, FlashLifetime, elapsed);
             var grow = settings.StartRadiusMultiplier + (1 - settings.StartRadiusMultiplier) * (float) Math.Min(elapsed / flashSeconds, 1);
 
             _lights.SetEnergy(textures.LightEntity, peak * flash * fade, light);

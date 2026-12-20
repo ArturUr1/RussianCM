@@ -56,6 +56,10 @@ public sealed partial class ParticleEffectPrototype : IPrototype, IInheritingPro
 {
     [IdDataField] public string ID { get; private set; } = default!;
 
+    /// <summary>Allow a directional bullet burst to replace this debris on recognised surfaces.</summary>
+    [DataField]
+    public bool DirectionalImpact;
+
     [ParentDataField(typeof(AbstractPrototypeIdArraySerializer<ParticleEffectPrototype>))]
     public string[]? Parents { get; private set; }
 

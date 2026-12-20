@@ -129,9 +129,20 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         // it's here so this check is only done once before possible hit
         var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
+        var incoming = ourBody.LinearVelocity; // CMU14
         RaiseLocalEvent(target, ref attemptEv);
         if (attemptEv.Cancelled)
         {
+            // CMU14 Begin: cancellation alone can also mean a shield absorbed the hit.
+            var outgoing = ourBody.LinearVelocity;
+            if (_net.IsServer && component.ImpactEffect?.Id == "BulletImpactEffect" &&
+                outgoing.LengthSquared() > 0.01f && outgoing != incoming)
+            {
+                EntityManager.System<Content.Shared.CMU14.Particles.CMUParticleEffectSystem>().PlayImpact(
+                    new Content.Shared.CMU14.Particles.CMUImpactParticles(_transform.GetMapCoordinates(uid),
+                        outgoing.ToAngle(), null, null, 1f, Surface: CMUImpactSurface.Ricochet));
+            }
+            // CMU14 End
             SetShooter(uid, component, target);
             return;
         }
@@ -161,6 +172,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         var coordinates = Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
+        // CMU14 Begin - a destructive hit can remove the target before its effect is sent.
+        var surface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
+            ? CMUHitSurface(target)
+            : CMUImpactSurface.None;
+        // CMU14 End
         var damageRequired = GetRemainingDestructionDamage(target);
         var modifiedDamage = _net.IsServer
             ? _damageableSystem.TryChangeDamage(target,
@@ -259,6 +275,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         // RMC14
         var additionalHits = new AfterProjectileHitEvent(projectile, target);
+        // CMU14 Begin - batch the bullet sound and particles together, including predicted hits.
+        if (component.ImpactEffect?.Id == "BulletImpactEffect")
+            additionalHits.BulletSurface = CMULivingImpact(surface, modifiedDamage);
+        // CMU14 End
         RaiseLocalEvent(uid, ref additionalHits);
 
         if (component.ProjectileSpent && component.DeleteOnCollide)
@@ -281,7 +301,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         }
 
         var impactEffect = component.ImpactEffect; // CMU14: no blood splatter sprite on hard-piercing hits, the particles cover it
-        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null)
+        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null && additionalHits.BulletSurface == null) // CMU14: the particle batch owns bullet hits
         {
             var impactEffectEv = new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)

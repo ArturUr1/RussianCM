@@ -42,7 +42,7 @@ public sealed partial class ProjectileImpactParticleSystem : EntitySystem
         if (_net.IsClient && !IsClientSide(ent))
             return;
 
-        if (GetImpact(ent, args.Target) is not { } impact)
+        if (GetImpact(ent, args.Target, args.BulletSurface) is not { } impact)
             return;
 
         ICommonSession? excluded = null;
@@ -52,31 +52,34 @@ public sealed partial class ProjectileImpactParticleSystem : EntitySystem
         _particleEffects.PlayImpact(impact, excluded);
     }
 
-    private CMUImpactParticles? GetImpact(Entity<ProjectileComponent> ent, EntityUid target)
+    private CMUImpactParticles? GetImpact(Entity<ProjectileComponent> ent, EntityUid target, CMUImpactSurface? surface)
     {
-        if (GetTravelDirection(ent, target) is not { } direction ||
+        var travel = GetTravelDirection(ent, target);
+        if (travel == null && surface == null ||
             !Settings.TryGet(out var settings, _prototype, _compFactory))
         {
             return null;
         }
 
+        var direction = travel ?? Angle.Zero;
         var coords = _transform.GetMapCoordinates(ent);
         var intensity = GetIntensity(settings, ent.Comp.Damage.GetTotal());
-        var mob = HasComp<MobStateComponent>(target);
+        var mob = surface is CMUImpactSurface.Flesh or CMUImpactSurface.Armor || HasComp<MobStateComponent>(target);
         if (HasComp<ParticleProjectileImpactComponent>(ent))
         {
             if (Prototype(ent) is not { } proto)
                 return null;
 
-            return new CMUImpactParticles(coords, direction, null, null, 1f, proto.ID, mob);
+            return new CMUImpactParticles(coords, direction, null, null, 1f, proto.ID, mob, Surface: surface);
         }
 
         if (mob)
         {
-            if (!settings.MobHitBlood || !_bloodColor.TryGetHitBloodColor(target, out var blood))
+            Color? tint = settings.MobHitBlood && _bloodColor.TryGetHitBloodColor(target, out var blood) ? blood : null;
+            if (tint == null && surface != CMUImpactSurface.Armor)
                 return null;
 
-            return new CMUImpactParticles(coords, direction, blood, null, intensity);
+            return new CMUImpactParticles(coords, direction, tint, null, intensity, HitMob: true, Surface: surface);
         }
 
         ProtoId<ParticleEffectPrototype>? debris = null;
@@ -93,7 +96,7 @@ public sealed partial class ProjectileImpactParticleSystem : EntitySystem
             debris = settings.MetalDebris;
         }
 
-        return new CMUImpactParticles(coords, direction, null, debris, intensity, NoSmoke: noSmoke);
+        return new CMUImpactParticles(coords, direction, null, debris, intensity, NoSmoke: noSmoke, Surface: surface);
     }
 
     /// <summary>CMU14: whether hits on mobs spray blood (<see cref="ProjectileImpactParticleSettingsComponent.MobHitBlood"/>).</summary>

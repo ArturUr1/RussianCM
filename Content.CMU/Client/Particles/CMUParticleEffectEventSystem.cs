@@ -1,7 +1,7 @@
 // Ported from RMC-14 (https://github.com/RMC-14/RMC-14/pull/11402), itself a port of funky-station/forky-station#67. MIT.
 using Content.Client.CMU14.Weapons.LaserBeam;
 using Content.Shared.CMU14.Particles;
-using Content.Shared.GameTicking;
+using Content.Shared.Projectiles;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -18,7 +18,6 @@ public sealed partial class CMUParticleEffectEventSystem : EntitySystem
 
     private static readonly ProtoId<ParticleEffectPrototype> ImpactSmoke = "CMUImpactSmoke";
     private static readonly ProtoId<ParticleEffectPrototype> ImpactFlash = "CMUImpactFlash";
-    // CMU: hits only throw a few small blood flecks; RMC also drew two bursts of smoke-blob blood
     private static readonly ProtoId<ParticleEffectPrototype> BloodSpray = "CMUParticleBloodSplatterSpray";
 
     private readonly Dictionary<NetEntity, List<ActiveEmitter>> _bySource = new();
@@ -29,7 +28,7 @@ public sealed partial class CMUParticleEffectEventSystem : EntitySystem
         SubscribeAllEvent<CMUParticleEffectEvent>(OnParticleEffect);
         SubscribeAllEvent<CMUParticleEffectStopEvent>(OnParticleEffectStop);
         SubscribeAllEvent<CMUParticleEffectBatchEvent>(OnParticleEffectBatch);
-        SubscribeNetworkEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
+        _particles.Cleared += _bySource.Clear;
     }
 
     private void OnParticleEffect(CMUParticleEffectEvent ev)
@@ -91,9 +90,11 @@ public sealed partial class CMUParticleEffectEventSystem : EntitySystem
         }
     }
 
-    private void OnRoundRestartCleanup(RoundRestartCleanupEvent ev)
+    public override void Shutdown()
     {
+        _particles.Cleared -= _bySource.Clear;
         _bySource.Clear();
+        base.Shutdown();
     }
 
     private void StopSource(NetEntity source)
@@ -124,6 +125,9 @@ public sealed partial class CMUParticleEffectEventSystem : EntitySystem
 
     private void PlayImpact(CMUImpactParticles impact)
     {
+        if (impact.Surface is { } material)
+            EntityManager.System<CMU14.Audio.CMUCombatReportSystem>().OnHardImpact(impact.Coords, material);
+
         var back = impact.Direction + Math.PI;
         if (impact.Projectile is { } projectile)
         {
@@ -135,8 +139,21 @@ public sealed partial class CMUParticleEffectEventSystem : EntitySystem
         {
             var bloodOverrides = new ParticleRuntimeOverrides { Intensity = impact.Intensity };
             _particles.CreateParticle(BloodSpray, impact.Coords, back, blood, bloodOverrides);
+        }
+
+        // An explicit projectile or debris prototype owns its hit. Only opted-in
+        // materials replace the entire smoke/flash/debris group with a directed burst.
+        if (!impact.NoSmoke && impact.Surface is { } surface &&
+            surface is not (CMUImpactSurface.Flesh or CMUImpactSurface.None) &&
+            (impact.Debris is not { } effect || _prototype.TryIndex(effect, out var debrisProto) && debrisProto.DirectionalImpact))
+        {
+            EntityManager.System<CMU14.PlanetSky.CMUCombatParticleSystem>()
+                .Impact(impact.Coords, surface, impact.Direction, impact.Intensity);
             return;
         }
+
+        if (impact.HitMob || impact.Blood != null)
+            return;
 
         var impactOverrides = new ParticleRuntimeOverrides { Intensity = impact.Intensity };
         if (!impact.NoSmoke)
