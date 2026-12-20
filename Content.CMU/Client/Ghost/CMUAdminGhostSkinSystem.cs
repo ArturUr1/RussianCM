@@ -4,7 +4,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client.CMU14.Ghost;
 
-public sealed class CMUAdminGhostSkinSystem : EntitySystem
+public sealed partial class CMUAdminGhostSkinSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SpriteSystem _sprites = default!;
