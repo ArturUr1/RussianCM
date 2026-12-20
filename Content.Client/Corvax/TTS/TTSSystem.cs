@@ -26,6 +26,12 @@ public sealed partial class TTSSystem : EntitySystem
     [Dependency] private readonly IConfigurationManager _cfg = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
 
+    // CMU14 Begin - avoid static span literals rejected by the client IL verifier.
+    private static readonly byte[] OggSignature = System.Text.Encoding.ASCII.GetBytes("OggS");
+    private static readonly byte[] RiffSignature = System.Text.Encoding.ASCII.GetBytes("RIFF");
+    private static readonly byte[] WaveSignature = System.Text.Encoding.ASCII.GetBytes("WAVE");
+    // CMU14 End
+
     private readonly Dictionary<EntityUid, PlayingSound> _playing = new();
     // Stop queues deletion. Keep the WAV alive until AudioSystem has disposed the source
     // in ComponentShutdown, even if the lane has already started another clip.
@@ -188,9 +194,9 @@ public sealed partial class TTSSystem : EntitySystem
         try
         {
             using var data = new MemoryStream(ev.Data, writable: false);
-            if (ev.Data.AsSpan(0, 4).SequenceEqual("OggS"u8))
+            if (ev.Data.AsSpan(0, 4).SequenceEqual(OggSignature))
                 stream = _audioManager.LoadAudioOggVorbis(data);
-            else if (ev.Data.AsSpan(0, 4).SequenceEqual("RIFF"u8) && ev.Data.AsSpan(8, 4).SequenceEqual("WAVE"u8))
+            else if (ev.Data.AsSpan(0, 4).SequenceEqual(RiffSignature) && ev.Data.AsSpan(8, 4).SequenceEqual(WaveSignature))
                 stream = _audioManager.LoadAudioWav(data);
             else
                 return false;
