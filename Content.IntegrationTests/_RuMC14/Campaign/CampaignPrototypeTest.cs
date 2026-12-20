@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Server.CMU14.Threats;
+using Content.Shared._RMC14.Marines.Skills; // CMU14: compare inherited embassy training
 using Content.Shared._RuMC14.Broadcast;
 using Content.Shared.CMU14.Threats;
 using Content.Shared.Dataset;
@@ -34,10 +35,21 @@ public sealed class CampaignPrototypeTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
+            SkillsComponent? commonTraining = null; // CMU14: compare the resolved profiles across missions
             foreach (var embassy in new[] { "CCA", "ICSC", "TWE", "UA", "UPP" })
             {
                 var job = prototypes.Index<JobPrototype>($"RuCMJobEmbassyIntelligence{embassy}");
                 Assert.That(job.Whitelisted, Is.True, embassy);
+                // CMU14 Begin: local language overrides must preserve shared training and clearance.
+                var ambassador = prototypes.Index<JobPrototype>($"AU14JobCivilianAmbassador{embassy}");
+                Assert.That(job.WhitelistParent, Is.Not.Null, embassy);
+                Assert.That(job.WhitelistParent, Is.EqualTo(ambassador.WhitelistParent), embassy);
+                var training = (SkillsComponent)job.RoundComponents["Skills"].Component;
+                Assert.That(training.Skills, Is.Not.Empty, embassy);
+                Assert.That(job.RoundComponents.ContainsKey("CMUExtraLanguages"), Is.True, embassy);
+                commonTraining ??= training;
+                Assert.That(training.Skills, Is.EqualTo(commonTraining.Skills), embassy);
+                // CMU14 End
             }
 
             var station = SEntMan.Spawn("RuCMBroadcastTransmitter");

@@ -5,12 +5,24 @@
   hidden: false
   setPreference: true
   whitelisted: true
+  whitelistParent: RuCMWhitelistHard # CMU14: same clearance as the ambassador
   hasIcon: false
   icon: AU14JobIconColonyColonist
   supervisors: rumc-embassy-intel-supervisors
   description: rumc-embassy-intel-description
   accessGroups:
   - Colonist
+  # CMU14 Begin: shared training for all embassy officers
+  roundComponents:
+  - type: Skills
+    skills:
+      RMCSkillCqc: 2
+      RMCSkillFirearms: 2
+      RMCSkillFireman: 1
+      RMCSkillVehicles: 1
+      RMCSkillIntel: 2
+      RMCSkillPolice: 1
+  # CMU14 End
 
 - type: entity
   parent: CMPaper
@@ -31,10 +43,7 @@
     prefix: au14-job-prefix-civiliancolonist
   - type: CMUExtraLanguages
     languages: [Swahili]
-  - type: Skills
-    skills:
-      RMCSkillIntel: 2
-      RMCSkillDomestics: 1
+  # CMU14: Skills moved to the base job, without RMCSkillDomestics: 1.
 
 - type: playTimeTracker
   id: RuCMJobEmbassyIntelligenceCCA
@@ -99,10 +108,7 @@
     prefix: au14-job-prefix-civiliancolonist
   - type: CMUExtraLanguages
     languages: [French]
-  - type: Skills
-    skills:
-      RMCSkillIntel: 2
-      RMCSkillDomestics: 1
+  # CMU14: Skills moved to the base job, without RMCSkillDomestics: 1.
 
 - type: playTimeTracker
   id: RuCMJobEmbassyIntelligenceICSC
@@ -167,10 +173,7 @@
     prefix: au14-job-prefix-civiliancolonist
   - type: CMUExtraLanguages
     languages: [English]
-  - type: Skills
-    skills:
-      RMCSkillIntel: 2
-      RMCSkillDomestics: 1
+  # CMU14: Skills moved to the base job, without RMCSkillDomestics: 1.
 
 - type: playTimeTracker
   id: RuCMJobEmbassyIntelligenceTWE
@@ -235,10 +238,7 @@
     prefix: au14-job-prefix-civiliancolonist
   - type: CMUExtraLanguages
     languages: [English]
-  - type: Skills
-    skills:
-      RMCSkillIntel: 2
-      RMCSkillDomestics: 1
+  # CMU14: Skills moved to the base job, without RMCSkillDomestics: 1.
 
 - type: playTimeTracker
   id: RuCMJobEmbassyIntelligenceUA
@@ -303,10 +303,7 @@
     prefix: au14-job-prefix-civiliancolonist
   - type: CMUExtraLanguages
     languages: [Russian]
-  - type: Skills
-    skills:
-      RMCSkillIntel: 2
-      RMCSkillDomestics: 1
+  # CMU14: Skills moved to the base job, without RMCSkillDomestics: 1.
 
 - type: playTimeTracker
   id: RuCMJobEmbassyIntelligenceUPP
