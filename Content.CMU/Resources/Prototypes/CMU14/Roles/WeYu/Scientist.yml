@@ -93,6 +93,7 @@
   - type: CMUSpawnPointExtraJobs
     jobs:
     - CMUJobCorporateLeadResearcher
+    - RuMCJobCorporateSynthetic # RuMC edit
   - type: Sprite
     state: syn_spawn
 

@@ -137,6 +137,7 @@
             CMUJobCorporateLeadResearcher: [1, 1]
             AU14JobCivilianScientist: [8, 8]
             AU14JobWYGuard: [8, 8]
+            RuMCJobCorporateSynthetic: [1, 1] # RuMC edit
 
             # Security/LEO
             AU14JobCivilianCMBMarshal: [1, 1]
