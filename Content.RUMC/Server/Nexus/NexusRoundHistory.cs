@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Content.Server._RuMC14.Nexus
 {
-    public sealed record NexusPlayerMatch(Guid Player, string Account, string? Discord);
+    public sealed record NexusPlayerMatch(Guid Player, string Account, string? Discord); // CMU14 - Include Discord in staff matches
 
     public sealed record NexusRoundHistory(int Round, DateTime? Started, string? Planet, string Preset,
         string Result, string Winner, int RoundDurationSeconds);
@@ -62,6 +62,7 @@ namespace Content.Server.Database
                 players = players.Where(player => participants.Contains(player.UserId));
             }
 
+            // CMU14 Begin - Resolve Discord for the search page
             var rows = await players.OrderBy(player => player.LastSeenUserName).ThenBy(player => player.UserId)
                 .Skip(Math.Clamp(offset, 0, 4975)).Take(25)
                 .Select(player => new
@@ -74,6 +75,7 @@ namespace Content.Server.Database
 
             return rows.Select(row => new NexusPlayerMatch(row.UserId, row.LastSeenUserName,
                 row.Discord?.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            // CMU14 End
         }
 
         public async Task<List<NexusRoundHistory>> GetNexusRoundHistory(Guid user, int offset, int limit, CancellationToken cancel)

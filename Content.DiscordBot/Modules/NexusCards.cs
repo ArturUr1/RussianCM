@@ -46,7 +46,7 @@ internal static partial class NexusCards
             case "staff/find":
                 var matches = Items(data, "players").Take(5).Select(row =>
                     $"**{SafeText(Text(row, "account"), 68)}**" +
-                    (Stamp(row, "lastSeen", "R") is { } seen ? $" · вход {seen}" : "") + "\n" + StaffDiscord(row)).ToArray();
+                    (Stamp(row, "lastSeen", "R") is { } seen ? $" · вход {seen}" : "") + "\n" + StaffDiscord(row)).ToArray(); // CMU14 - Staff search link
                 card.WithDescription(matches.Length == 0
                     ? "Совпадений нет. Проверь написание имени или попробуй другой способ поиска."
                     : string.Join("\n\n", matches));
@@ -382,6 +382,7 @@ internal static partial class NexusCards
         return Text(item, "body") ?? PlainText(body).Replace(@"\[", "[").Replace(@"\]", "]").Trim();
     }
 
+    // CMU14 method
     private static string StaffDiscord(JsonElement data)
     {
         var discord = Property(data, "discord");
@@ -400,7 +401,7 @@ internal static partial class NexusCards
         var status = online ? "**В игре**" : "**Вне игры**";
         if (Stamp(data, "lastSeen", "R") is { } last)
             status += $" · последний вход {last}";
-        card.WithTitle(SafeText(Text(data, "account"), 80)).WithDescription(status + "\n" + StaffDiscord(data))
+        card.WithTitle(SafeText(Text(data, "account"), 80)).WithDescription(status + "\n" + StaffDiscord(data)) // CMU14 - Staff profile link
             .WithColor(online ? Teal : Slate);
         if (online)
         {

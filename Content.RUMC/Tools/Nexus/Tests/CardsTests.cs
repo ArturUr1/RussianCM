@@ -138,11 +138,12 @@ public sealed class CardsTests
         var visible = Visible(NexusCards.Build("staff/profile", "Игрок", Profile(true), 1));
         Assert.That(visible, Does.Contain("Mistral").And.Contain("Ева Коул").And.Contain("Пилот").And.Contain("Кай Мор"));
         Assert.That(visible, Does.Not.Contain(Player.ToString()).And.Not.Contain("192.0.2.1")
-            .And.Contain("<@123456789012345678>").And.Contain("`123456789012345678`").And.Not.Contain("Личная информация"));
+            .And.Contain("<@123456789012345678>").And.Contain("`123456789012345678`").And.Not.Contain("Личная информация")); // CMU14 - Verify staff Discord visibility
         Assert.That(Visible(NexusCards.Build("staff/profile", "Игрок", Profile(false), 1)),
             Does.Not.Contain("Ева Коул").And.Not.Contain("Пилот"));
     }
 
+    // CMU14 method
     [Test]
     public void DiscordLinksAreVisibleOnlyInStaffCards()
     {
