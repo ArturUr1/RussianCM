@@ -28,14 +28,6 @@ public abstract partial class CMUSharedAudioBudgetSystem : EntitySystem
     private readonly Dictionary<ICommonSession, Voices> _active = new();
     private readonly Dictionary<EntityUid, (string File, List<ICommonSession> Listeners)> _owners = new();
 
-    public override void Initialize()
-    {
-        base.Initialize();
-        // The Z system handles shutdown. Return the budget slot on actual component removal,
-        // when the source can no longer be restarted.
-        SubscribeLocalEvent<AudioComponent, ComponentRemove>(OnAudioEnded);
-    }
-
     public virtual (EntityUid Entity, AudioComponent Component)? PlayPredicted(
         SoundSpecifier? sound, EntityUid source, EntityUid? user, AudioParams? parameters = null)
     {
@@ -76,7 +68,7 @@ public abstract partial class CMUSharedAudioBudgetSystem : EntitySystem
         }
     }
 
-    private void OnAudioEnded(Entity<AudioComponent> ent, ref ComponentRemove args)
+    protected void OnAudioEnded(Entity<AudioComponent> ent, ref ComponentRemove args)
     {
         if (!_owners.Remove(ent.Owner, out var owners))
             return;
