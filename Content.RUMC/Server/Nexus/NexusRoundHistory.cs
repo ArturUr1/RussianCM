@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Content.Server._RuMC14.Nexus
 {
-    public sealed record NexusPlayerMatch(Guid Player, string Account);
+    public sealed record NexusPlayerMatch(Guid Player, string Account, string? Discord);
 
     public sealed record NexusRoundHistory(int Round, DateTime? Started, string? Planet, string Preset,
         string Result, string Winner, int RoundDurationSeconds);
@@ -62,9 +62,18 @@ namespace Content.Server.Database
                 players = players.Where(player => participants.Contains(player.UserId));
             }
 
-            return await players.OrderBy(player => player.LastSeenUserName).ThenBy(player => player.UserId)
+            var rows = await players.OrderBy(player => player.LastSeenUserName).ThenBy(player => player.UserId)
                 .Skip(Math.Clamp(offset, 0, 4975)).Take(25)
-                .Select(player => new NexusPlayerMatch(player.UserId, player.LastSeenUserName)).ToListAsync(cancel);
+                .Select(player => new
+                {
+                    player.UserId,
+                    player.LastSeenUserName,
+                    Discord = db.RMCLinkedAccounts.Where(link => link.PlayerId == player.UserId)
+                        .Select(link => (ulong?) link.DiscordId).FirstOrDefault(),
+                }).ToListAsync(cancel);
+
+            return rows.Select(row => new NexusPlayerMatch(row.UserId, row.LastSeenUserName,
+                row.Discord?.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToList();
         }
 
         public async Task<List<NexusRoundHistory>> GetNexusRoundHistory(Guid user, int offset, int limit, CancellationToken cancel)

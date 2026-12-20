@@ -46,7 +46,7 @@ internal static partial class NexusCards
             case "staff/find":
                 var matches = Items(data, "players").Take(5).Select(row =>
                     $"**{SafeText(Text(row, "account"), 68)}**" +
-                    (Stamp(row, "lastSeen", "R") is { } seen ? $" · вход {seen}" : "")).ToArray();
+                    (Stamp(row, "lastSeen", "R") is { } seen ? $" · вход {seen}" : "") + "\n" + StaffDiscord(row)).ToArray();
                 card.WithDescription(matches.Length == 0
                     ? "Совпадений нет. Проверь написание имени или попробуй другой способ поиска."
                     : string.Join("\n\n", matches));
@@ -382,13 +382,25 @@ internal static partial class NexusCards
         return Text(item, "body") ?? PlainText(body).Replace(@"\[", "[").Replace(@"\]", "]").Trim();
     }
 
+    private static string StaffDiscord(JsonElement data)
+    {
+        var discord = Property(data, "discord");
+        if (discord.ValueKind == JsonValueKind.Null)
+            return "Discord · не привязан";
+
+        return discord.ValueKind == JsonValueKind.String &&
+            ulong.TryParse(discord.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id != 0
+            ? $"Discord · <@{id}> · ID `{id}`"
+            : "Discord · нет данных";
+    }
+
     private static void StaffProfile(EmbedBuilder card, JsonElement data, int page)
     {
         var online = Flag(data, "online");
         var status = online ? "**В игре**" : "**Вне игры**";
         if (Stamp(data, "lastSeen", "R") is { } last)
             status += $" · последний вход {last}";
-        card.WithTitle(SafeText(Text(data, "account"), 80)).WithDescription(status)
+        card.WithTitle(SafeText(Text(data, "account"), 80)).WithDescription(status + "\n" + StaffDiscord(data))
             .WithColor(online ? Teal : Slate);
         if (online)
         {
