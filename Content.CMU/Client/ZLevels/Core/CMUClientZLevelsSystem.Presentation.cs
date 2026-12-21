@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._RuMC14.ZLevels.Shot; // RuMC edit
 using Content.Shared.CMU14.ZLevels;
 using Content.Shared.CMU14.ZLevels.Core;
 using Content.Shared.CMU14.ZLevels.Core.Components;
@@ -15,6 +16,7 @@ public sealed partial class CMUClientZLevelsSystem
     private readonly Dictionary<EntityUid, PresentationReason> _presentationCandidates = new();
     private readonly List<SpritePresentation> _spritePresentation = new();
     private bool _renderingPresentation;
+    [Dependency] private RuMCZShotSystem _zShot = default!; // RuMC edit
 
     /// <summary>
     /// Number of entities with active elevation or a projectile/follower presentation component.
@@ -146,10 +148,10 @@ public sealed partial class CMUClientZLevelsSystem
         var worldOffset = Vector2.Zero;
         if ((reasons & PresentationReason.PredictedProjectile) != 0 &&
             TryComp(uid, out CMUZLevelPredictedProjectileVisualOffsetComponent? predicted))
-            worldOffset += predicted.Offset;
+            worldOffset += predicted.Offset * _zShot.GetFactor(uid, xform); // RuMC edit
         else if ((reasons & PresentationReason.Projectile) != 0 &&
             TryComp(uid, out CMUZLevelProjectileVisualOffsetComponent? projectile))
-            worldOffset += projectile.Offset;
+            worldOffset += projectile.Offset * _zShot.GetFactor(uid, xform); // RuMC edit
 
         if ((reasons & PresentationReason.Follower) != 0 && TryComp(uid, out CMUZVisualFollowerComponent? follower) &&
             TryGetVisualFollowerTarget(follower, xform, out var target) &&
