@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server.CMU14.ThreeD;
+using Content.Shared._RuMC14.ZLevels.LookDepth; // RuMC edit
 using Content.Shared.Timing;
 using Microsoft.Extensions.ObjectPool;
 using System.Linq;
@@ -31,6 +32,7 @@ public sealed partial class CMUZLevelsSystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private RuMCZLevelLookDepthSystem _lookDepth = default!; // RuMC edit
 
     private readonly EntProtoId _zEyeProto = "CMUZLevelEye";
     private const int ZProbeOpeningTileRadius = 24;
@@ -109,6 +111,7 @@ public sealed partial class CMUZLevelsSystem
         SubscribeLocalEvent<CMUZLevelViewerComponent, MetaFlagRemoveAttemptEvent>(OnViewerMetaFlagRemoveAttempt);
         SubscribeLocalEvent<CMUZLevelViewerComponent, MapUidChangedEvent>(OnViewerMapUidChanged);
         SubscribeLocalEvent<CMUZLevelViewerComponent, EntParentChangedMessage>(OnViewerParentChange);
+        SubscribeLocalEvent<CMUZLevelViewerComponent, RuMCZLevelLookDepthChangedEvent>(OnLookDepthChanged); // RuMC edit
         SubscribeLocalEvent<EyeComponent, EntityTerminatingEvent>(OnEyeTerminating);
         SubscribeLocalEvent<CMUZPhysicsComponent, CMUZLevelFallEvent>(OnZLevelFall);
         SubscribeLocalEvent<GridRemovalEvent>(OnGridShutdown);
@@ -177,6 +180,13 @@ public sealed partial class CMUZLevelsSystem
         Prof.WriteValue("CMU Z PVS Queued Viewers", _pendingProbeViewers.Count);
         WritePvsProfileCounters();
     }
+
+    // RuMC edit start
+    private void OnLookDepthChanged(Entity<CMUZLevelViewerComponent> ent, ref RuMCZLevelLookDepthChangedEvent args)
+    {
+        QueueProbeRefresh(ent);
+    }
+    // RuMC edit end
 
     private void QueueProbeRefresh(EntityUid uid)
     {
@@ -476,7 +486,7 @@ public sealed partial class CMUZLevelsSystem
         var stairPreviewUp = CanPreviewUpperZFromStair((ent.Owner, ent.Comp), xform, map.Value, globalPos,
             _stairPreviewPositions, out var previewGrid);
         SetStairPreviewUp(ent, stairPreviewUp, _stairPreviewPositions, previewGrid);
-        BuildWantedProbeDepths(map.Value, probeGlobalPos, _wantedProbeDepths, stairPreviewUp, ent.Comp.LookUp); // RuCM changes — CFB-05
+        BuildWantedProbeDepths(map.Value, probeGlobalPos, _wantedProbeDepths, stairPreviewUp, ent.Comp.LookUp ? _lookDepth.GetLookUpDepth(ent) + 1 : 0); // RuMC edit: next level preloaded
 
         if (!_viewerProbeEyes.TryGetValue(ent.Owner, out var probes))
         {
@@ -814,28 +824,28 @@ public sealed partial class CMUZLevelsSystem
             viewer.Eyes.Remove(ent.Owner);
     }
 
-    private void BuildWantedProbeDepths(EntityUid map, Vector2 globalPos, List<int> depths, bool forceUpperPreview, bool lookingUp) // RuCM changes — CFB-05
+    private void BuildWantedProbeDepths(EntityUid map, Vector2 globalPos, List<int> depths, bool forceUpperPreview, int lookUpDepth) // RuMC edit
     {
         if (!Prof.IsEnabled)
         {
-            BuildWantedProbeDepthsCore(map, globalPos, depths, forceUpperPreview, lookingUp); // RuCM changes — CFB-05
+            BuildWantedProbeDepthsCore(map, globalPos, depths, forceUpperPreview, lookUpDepth); // RuMC edit
             return;
         }
 
         using var profile = Prof.Group("CMU Z PVS BuildWantedDepths");
-        BuildWantedProbeDepthsCore(map, globalPos, depths, forceUpperPreview, lookingUp); // RuCM changes — CFB-05
+        BuildWantedProbeDepthsCore(map, globalPos, depths, forceUpperPreview, lookUpDepth); // RuMC edit
     }
 
-    private void BuildWantedProbeDepthsCore(EntityUid map, Vector2 globalPos, List<int> depths, bool forceUpperPreview, bool lookingUp) // RuCM changes — CFB-05
+    private void BuildWantedProbeDepthsCore(EntityUid map, Vector2 globalPos, List<int> depths, bool forceUpperPreview, int lookUpDepth) // RuMC edit
     {
         depths.Clear();
 
         var remainingProbes = _maxViewProbesPerPlayer;
         var upperPreviewReserved = false;
 
-        if (lookingUp) // RuCM changes — CFB-05
+        if (lookUpDepth > 0) // RuMC edit
         { // RuCM changes
-            var upperDepth = GetOpenUpperShotViewDepth(map, globalPos, Math.Min(remainingProbes, Math.Max(1, _maxRenderDepth))); // RuCM changes
+            var upperDepth = GetOpenUpperShotViewDepth(map, globalPos, Math.Min(Math.Min(remainingProbes, Math.Max(1, _maxRenderDepth)), lookUpDepth)); // RuMC edit
             for (var depth = 1; depth <= upperDepth; depth++) // RuCM changes
                 depths.Add(depth); // RuCM changes
 

@@ -10,6 +10,7 @@ using Content.Shared._RMC14.Weapons.Ranged;
 using Content.Shared._RMC14.Weapons.Ranged.Flamer;
 using Content.Shared._RMC14.Weapons.Ranged.Prediction;
 using Content.Shared._RMC14.Vehicle;
+using Content.Shared._RuMC14.ZLevels.Shot; // RuMC edit
 using Content.Shared.CMU14.Weapons.Ranged; // CMU14
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
 using Content.Shared.ActionBlocker;
@@ -93,6 +94,7 @@ public abstract partial class SharedGunSystem : EntitySystem
     [Dependency] private VehicleWeaponsSystem _rmcVehicleWeapons = default!;
     [Dependency] private RMCSharedWeaponControllerSystem _rmcSharedWeaponController = default!;
     [Dependency] private CMUZLevelShootingSystem _zLevelShooting = default!;
+    [Dependency] private RuMCZShotSystem _zShot = default!; // RuMC edit
     [Dependency] private CMUSharedZLevelsSystem _zLevels = default!;
 
     /// <summary>
@@ -560,6 +562,7 @@ public abstract partial class SharedGunSystem : EntitySystem
                 predictedProjectiles,
                 userSession);
             _zLevelShooting.ApplyProjectileVisualOffset(projectiles, projectileVisualOffset);
+            _zShot.Apply(projectiles, projectileVisualOffset, fromCoordinates, toCoordinates.Value); // RuMC edit
             _zLevelShooting.ApplyCrossZShotOrigin(projectiles, sourceFromCoordinates, fromCoordinates); // CMU14
         }
 
