@@ -73,6 +73,7 @@ public sealed partial class CMUZLevelAimSystem : EntitySystem
 
         // the hotkey has its own flag, this one is only the cursor's opinion
         var aimDown = !_shooting.IsShootDownEnabled(user) &&
+            !IsLookingUp(user) && // RuMC edit
             _input.MouseScreenPosition.IsValid &&
             ResolveAim(user, _eye.PixelToMap(_input.MouseScreenPosition), out _) < 0;
 
@@ -112,7 +113,7 @@ public sealed partial class CMUZLevelAimSystem : EntitySystem
             return ResolveStackAim(user, map, -1, cursor, out aim, out _); // RuCM changes
 
         if (TryComp<CMUZLevelViewerComponent>(user, out var viewer) && viewer.LookUp) // RuCM changes
-            return ResolveStackAim(user, map, 1, cursor, out aim, out _); // RuCM changes
+            return ResolveLookUpAim(user, map, cursor, out aim); // RuMC edit
 
         var level = 0; // RuCM changes — CFB-05
         if (!_config.GetCVar(CMUZLevelsCVars.LookAim) ||
