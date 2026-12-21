@@ -21,7 +21,7 @@ public sealed partial class CMUZLevelShootingSystem
         var source = Transform(gun).MapID;
         return TryGetShotMapOffset(source, target, out var offset) &&
             offset is < -1 or > 1 &&
-            offset <= _shotLookDepth.GetLookUpDepth(shooter) && // RuMC edit
+            offset <= _shotLookDepth.GetShotDepthLimit(shooter) && // RuMC edit
             Math.Sign(offset) == GetRequestedShotOffset(shooter, requireReadyGunForLookUp: true);
     }
 
@@ -54,7 +54,7 @@ public sealed partial class CMUZLevelShootingSystem
         if (sourceMap is not { } map || Transform(map).MapID != source.MapId ||
             !TryGetShotMapOffset(source.MapId, target.MapId, out var selected) ||
             Math.Sign(selected) != offset || // RuMC edit
-            selected > _shotLookDepth.GetLookUpDepth(shooter)) // RuMC edit
+            selected > _shotLookDepth.GetShotDepthLimit(shooter)) // RuMC edit
             return false;
 
         offset = selected;

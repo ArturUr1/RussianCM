@@ -186,6 +186,23 @@ public sealed partial class CMUZLevelsSystem
     {
         QueueProbeRefresh(ent);
     }
+
+    // a hull loads the deepest look up of its crew
+    private int GetProbeLookUpDepth(Entity<CMUZLevelViewerComponent> ent)
+    {
+        var depth = ent.Comp.LookUp ? _lookDepth.GetLookUpDepth(ent) : 0;
+        if (_extraViewerProbeSubscribers.TryGetValue(ent, out var subscribers))
+        {
+            foreach (var session in subscribers.Keys)
+            {
+                if (session.AttachedEntity is { } user)
+                    depth = Math.Max(depth, _lookDepth.GetCrewLookUpDepth(user, ent));
+            }
+        }
+
+        // next level preloaded
+        return depth > 0 ? depth + 1 : 0;
+    }
     // RuMC edit end
 
     private void QueueProbeRefresh(EntityUid uid)
@@ -486,7 +503,7 @@ public sealed partial class CMUZLevelsSystem
         var stairPreviewUp = CanPreviewUpperZFromStair((ent.Owner, ent.Comp), xform, map.Value, globalPos,
             _stairPreviewPositions, out var previewGrid);
         SetStairPreviewUp(ent, stairPreviewUp, _stairPreviewPositions, previewGrid);
-        BuildWantedProbeDepths(map.Value, probeGlobalPos, _wantedProbeDepths, stairPreviewUp, ent.Comp.LookUp ? _lookDepth.GetLookUpDepth(ent) + 1 : 0); // RuMC edit: next level preloaded
+        BuildWantedProbeDepths(map.Value, probeGlobalPos, _wantedProbeDepths, stairPreviewUp, GetProbeLookUpDepth(ent)); // RuMC edit
 
         if (!_viewerProbeEyes.TryGetValue(ent.Owner, out var probes))
         {

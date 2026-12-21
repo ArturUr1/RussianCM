@@ -41,6 +41,26 @@ public sealed class RuMCZLevelLookDepthSystem : EntitySystem
         return _depthQuery.TryComp(viewer, out var comp) ? comp.Depth : 1;
     }
 
+    /// <summary>
+    /// Highest level the shooter may shoot at. Unlimited without a chosen depth.
+    /// </summary>
+    public int GetShotDepthLimit(EntityUid shooter)
+    {
+        return _depthQuery.TryComp(shooter, out var comp) ? comp.Depth : int.MaxValue;
+    }
+
+    /// <summary>
+    /// Look up depth of a crewman seeing through this hull, else 0.
+    /// </summary>
+    public int GetCrewLookUpDepth(EntityUid user, EntityUid hull)
+    {
+        return user != hull &&
+            _viewerQuery.TryComp(user, out var viewer) && viewer.LookUp &&
+            _vehicleView.GetViewSource(user) == hull
+            ? GetLookUpDepth(user)
+            : 0;
+    }
+
     // given up front so the client can predict the depth from the first step
     private void OnPlayerAttached(PlayerAttachedEvent ev)
     {
@@ -112,6 +132,11 @@ public sealed class RuMCZLevelLookDepthSystem : EntitySystem
     {
         var ev = new RuMCZLevelLookDepthChangedEvent();
         RaiseLocalEvent(user, ref ev);
+
+        // the hull loads levels for its crew
+        var source = _vehicleView.GetViewSource(user);
+        if (source != user)
+            RaiseLocalEvent(source, ref ev);
     }
 
     private void SetDepth(EntityUid user, int depth)
