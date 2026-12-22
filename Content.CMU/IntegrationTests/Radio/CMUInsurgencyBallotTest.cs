@@ -62,14 +62,18 @@ public sealed class CMUInsurgencyBallotTest : GameTest
                 SEntMan.EnsureComponent<InsurgencyPendingFactionSelectionComponent>(body);
                 Server.PlayerMan.SetAttachedEntity(member, body);
             }
-            var any = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotAny"); // RuMC edit
-            var available = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotAvailable"); // RuMC edit
-            var unavailable = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotUnavailable"); // RuMC edit
-            Assert.That(ballot.Vote(lead, any.BallotId), Is.True); // RuMC edit
+            // RuMC edit start
+            var any = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotAny");
+            var available = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotAvailable");
+            var unavailable = SProtoMan.Index<CMUInsurgencyFactionPrototype>("RuMCTestBallotUnavailable");
+            Assert.That(ballot.Vote(lead, any.BallotId), Is.True);
+            // RuMC edit end
             Assert.That(ballot.Vote(lead, unavailable.BallotId), Is.False);
-            Assert.That(ballot.Vote(recruits[0], available.BallotId), Is.True); // RuMC edit
-            ballot.SetExclusions(recruits[1], [available.BallotId]); // RuMC edit
-            Assert.That(ballot.Vote(recruits[1], available.BallotId), Is.False); // RuMC edit
+            // RuMC edit start
+            Assert.That(ballot.Vote(recruits[0], available.BallotId), Is.True);
+            ballot.SetExclusions(recruits[1], [available.BallotId]);
+            Assert.That(ballot.Vote(recruits[1], available.BallotId), Is.False);
+            // RuMC edit end
             ballot.SetExclusions(recruits[1], []);
             Assert.That(ballot.Vote(recruits[1], available.BallotId), Is.True); // RuMC edit
         });
