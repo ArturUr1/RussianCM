@@ -266,7 +266,7 @@ namespace Content.Client.Lobby
         {
             // Shared with the cmu.panel_preview=ready harness, so what that shows is what this
             // does. They drifted apart once already and the harness quietly showed the wrong state.
-            CmuReadyToggle.Apply(Lobby!.ReadyButton, Lobby!.ReadyButton.Pressed);
+            Lobby!.RefreshReadyAppearance(); // CMU14: the desktop labels the action, classic shows the state.
         }
 
         public override void FrameUpdate(FrameEventArgs e)
