@@ -18,6 +18,10 @@ using Content.Client.Graphics;
 using Content.Client.CMU14.Lighting.Configuration;
 using Robust.Client.ResourceManagement;
 using Moq;
+using Robust.Shared.ContentPack;
+using Robust.Shared.Graphics.RSI;
+using Robust.Shared.Utility;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.IntegrationTests.CMU14.Lighting;
 
@@ -101,6 +105,48 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(controls.Direct && controls.Glow && controls.Atmosphere, Is.True);
             controls.Reset();
             Assert.That(controls.EnabledMask, Is.EqualTo(63));
+        });
+    }
+
+    [Test]
+    public async Task EachTubeCropContainsAnEmittingStripeInAllFourDirections()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var resources = Client.ResolveDependency<IResourceManager>();
+            var mask = CProtoMan.Index<CMUCinematicEmissionMaskPrototype>("CMUTubeMask");
+            foreach (var state in new[] { "tube1", "btube1", "ptube1", "bptube1" })
+            {
+                using var file = resources.ContentFileRead(new ResPath($"{mask.Rsi}/{state}.png"));
+                using var image = SixLabors.ImageSharp.Image.Load<Rgba32>(file);
+                var size = mask.FrameSize;
+                var columns = image.Width / size.X;
+                foreach (var (direction, crop) in mask.Directions)
+                {
+                    var id = direction switch
+                    {
+                        RsiDirection.North => "CMUIndustrial",
+                        RsiDirection.South => "CMUFixture",
+                        _ => "CMUTechnicalFixture",
+                    };
+                    var profile = CProtoMan.Index<CMUCinematicLightProfilePrototype>(id);
+                    var startX = (int) direction % columns * size.X;
+                    var startY = (int) direction / columns * size.Y;
+                    var lit = 0;
+                    for (var x = (int) (crop.X * size.X); x < crop.Z * size.X; x++)
+                    for (var y = (int) (crop.Y * size.Y); y < crop.W * size.Y; y++)
+                    {
+                        var pixel = image[startX + x, startY + size.Y - 1 - y];
+                        if (pixel.A < 128)
+                            continue;
+                        var linear = Color.FromSrgb(new Color(pixel.R, pixel.G, pixel.B));
+                        var brightness = linear.R * 0.2126f + linear.G * 0.7152f + linear.B * 0.0722f;
+                        if (brightness >= profile.Threshold + 0.08f)
+                            lit++;
+                    }
+                    Assert.That(lit, Is.GreaterThanOrEqualTo(12), $"{state} {direction} lost its luminous stripe.");
+                }
+            }
         });
     }
 

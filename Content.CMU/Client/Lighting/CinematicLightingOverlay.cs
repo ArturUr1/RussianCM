@@ -63,6 +63,8 @@ public sealed partial class CinematicLightingOverlay : Overlay
 
     internal bool Prepare(in OverlayDrawArgs args, bool gatherSources = true)
     {
+        if (gatherSources)
+            _lastResources = null;
         if (!_system.IsEligible(args.Viewport, _lights)
             || !_entities.TryGetComponent<MapComponent>(args.MapUid, out var map) || !map.LightingEnabled)
         {
@@ -70,9 +72,9 @@ public sealed partial class CinematicLightingOverlay : Overlay
         }
         var resources = _resources.GetForViewport(args.Viewport, _factory);
         if (!gatherSources)
-            return resources.SurfacePrepared;
+            return resources.SurfacePrepared && resources == _lastResources && resources.Frame.Map == args.MapId
+                && resources.Frame.Viewport == args.Viewport && resources.Blockers.Size == args.Viewport.Size;
         resources.SurfacePrepared = false;
-        _lastResources = null;
         var start = Stopwatch.GetTimestamp();
         _system.CollectSources(args.MapId, args.WorldAABB, args.Viewport.Eye!, resources.Frame.Sources);
         _prepareCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -96,6 +98,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
         if (!resources.Occlusion.Update(args.MapId, args.WorldAABB.Enlarged(7f)))
             return false;
         resources.Occlusion.BeginMeshes();
+        resources.Occlusion.ApplyWallVisibility(_system.Quality);
         resources.Occlusion.RenderBlockers(resources.Blockers);
         return true;
     }

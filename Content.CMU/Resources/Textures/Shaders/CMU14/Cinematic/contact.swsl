@@ -1,13 +1,14 @@
 light_mode unshaded;
 blend_mode add;
 
-#include "/Textures/Shaders/CMU14/Cinematic/frame.swsl"
+#include "/Textures/Shaders/CMU14/Cinematic/source.swsl"
 
 uniform highp vec2 contact_origin;
 uniform highp vec2 contact_center;
 uniform highp vec2 contact_axis;
 uniform highp vec2 contact_size;
 uniform highp float contact_strength;
+uniform bool projected;
 
 void fragment()
 {
@@ -15,9 +16,21 @@ void fragment()
     if (visibleAt(contact_origin) < 0.5 || visibleAt(world) < 0.5)
         discard;
     highp vec2 delta = world - contact_center;
-    highp vec2 normal = vec2(-contact_axis.y, contact_axis.x);
-    highp vec2 local = vec2(dot(delta, contact_axis), dot(delta, normal)) / (contact_size * 0.5);
-    highp float shadow = contact_strength * (1.0 - smoothstep(0.15, 1.4, length(local)));
+    highp float shadow = contact_strength;
+    if (projected)
+    {
+        highp float depth = dot(delta, contact_axis) / contact_size.x;
+        if (depth < -0.06 || depth > 1.0 || visibleAt(source_position) < 0.5)
+            discard;
+        highp float coverage = texture2D(TEXTURE, UV).a;
+        shadow *= coverage * sourceMask(contact_origin, 1.0) * (1.0 - smoothstep(0.35, 1.15, depth));
+    }
+    else
+    {
+        highp vec2 normal = vec2(-contact_axis.y, contact_axis.x);
+        highp vec2 local = vec2(dot(delta, contact_axis), dot(delta, normal)) / (contact_size * 0.5);
+        shadow *= 1.0 - smoothstep(0.15, 1.4, length(local));
+    }
     if (shadow < 0.001)
         discard;
     // RG remain the exact blocker and front-surface receiver. B is a separate contact term.

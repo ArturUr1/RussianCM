@@ -150,8 +150,13 @@ public static class CinematicLightingGeometry
         angles.Sort();
 
         vertices.Add(origin);
+        var lastAngle = float.NegativeInfinity;
         foreach (var angle in angles)
         {
+            // Adjacent tiles share corners. Cast each identical ray just once.
+            if (angle == lastAngle)
+                continue;
+            lastAngle = angle;
             var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             var distance = radius;
             foreach (var edge in localEdges)
@@ -161,6 +166,162 @@ public static class CinematicLightingGeometry
 
         vertices.Add(vertices[1]);
         return true;
+    }
+
+    /// <summary>
+    /// Clyde rounds each vertex to the target pixel grid. At a silhouette corner the near and
+    /// far rays can swap angular order after rounding. A backwards triangle in an additive
+    /// fan would light the same pixels three times. Keep the nearer boundary in each fold.
+    /// Zero-length rays split the fan at the origin, preserving fully occluded sectors.
+    /// </summary>
+    internal static void SnapFan(ReadOnlySpan<Vector2> world, Matrix3x2 transform, List<Vector2> pixels)
+    {
+        pixels.Clear();
+        if (world.Length < 5)
+            return;
+        var origin = Snap(world[0], transform);
+        var winding = transform.GetDeterminant() < 0f ? -1f : 1f;
+        pixels.Add(origin);
+        for (var i = 1; i < world.Length - 1; i++)
+        {
+            var point = Snap(world[i], transform);
+            var ray = point - origin;
+            var keep = true;
+            while (pixels.Count > 1)
+            {
+                var previous = pixels[^1] - origin;
+                if (previous == ray)
+                {
+                    keep = false;
+                    break;
+                }
+                if (Cross(previous, ray) * winding >= 0f)
+                    break;
+                if (previous.LengthSquared() <= ray.LengthSquared())
+                {
+                    keep = false;
+                    break;
+                }
+                pixels.RemoveAt(pixels.Count - 1);
+            }
+            if (keep)
+                pixels.Add(point);
+        }
+
+        // Handle the same subpixel inversion across the -pi/+pi seam.
+        while (pixels.Count > 3 && Cross(pixels[^1] - origin, pixels[1] - origin) * winding < 0f)
+        {
+            pixels.RemoveAt(Vector2.DistanceSquared(pixels[1], origin) < Vector2.DistanceSquared(pixels[^1], origin)
+                ? pixels.Count - 1 : 1);
+        }
+        if (pixels.Count > 3)
+            pixels.Add(pixels[1]);
+        else
+            pixels.Clear();
+
+        static Vector2 Snap(Vector2 p, Matrix3x2 m)
+        {
+            var v = Vector2.Transform(p, m);
+            return new Vector2(MathF.Floor(v.X + 0.5f), MathF.Floor(v.Y + 0.5f));
+        }
+    }
+
+    /// <summary>RMC fixtures occupy the adjacent open tile. Their native offset points into the mount.</summary>
+    internal static Vector2 Facing(Vector2 position, Vector2 tileCenter, Vector2 fallback)
+    {
+        var intoRoom = tileCenter - position;
+        return intoRoom.LengthSquared() > 0.0001f ? Vector2.Normalize(intoRoom) : fallback;
+    }
+
+    /// <summary>
+    /// Some copies of the RMC tube are suspended over an open floor. An offset alone is not
+    /// a mounting surface. Only use the mount normal when the back actually meets an edge.
+    /// </summary>
+    internal static Vector2 MountNormal(Vector2 point, Vector2 center, ReadOnlySpan<Edge> edges)
+    {
+        var facing = Facing(point, center, Vector2.Zero);
+        if (facing == Vector2.Zero)
+            return Vector2.Zero;
+        foreach (ref readonly var edge in edges)
+        {
+            if (RayDistance(point, -facing, edge, 0.12f) < 0.12f)
+                return facing;
+        }
+        return Vector2.Zero;
+    }
+
+    /// <summary>
+    /// Reduce the extra light on the visible side of an occluder silhouette. The aperture
+    /// narrows towards the lamp so the mounting wall does not hide a lamp head-on.
+    /// Native FOV is still applied per pixel. This gain never reveals a hidden source.
+    /// </summary>
+    internal static float WallVisibility(Vector2 eye, Vector2 lamp, Vector2 facing, ReadOnlySpan<Vector2> corners)
+    {
+        var view = eye - lamp;
+        var distance = view.Length();
+        if (distance < 0.001f)
+            return 1f;
+        var ray = view / distance;
+        var front = Vector2.Dot(view, facing);
+        var clearance = Math.Clamp(front / Math.Min(0.52f, 0.16f + 0.08f * distance), 0f, 1f);
+        if (clearance <= 0f)
+            return 0f;
+        foreach (var corner in corners)
+        {
+            var delta = corner - lamp;
+            var along = Vector2.Dot(delta, ray);
+            if (along < 0.1f || along >= distance)
+                continue;
+            var across = MathF.Abs(Cross(delta, ray));
+            if (across >= 0.36f)
+                continue;
+            clearance = Math.Min(clearance, across / (0.025f + 0.335f * along / distance));
+        }
+        return clearance * clearance * (3f - 2f * clearance);
+    }
+
+    /// <summary>
+    /// Certify the bright stripe separately from its halo. A side lamp at a wall end has
+    /// space for the tube even when the full extra margin would exit through the corner.
+    /// </summary>
+    internal static float ReceiverExtent(Vector2 origin, Vector2 point, Vector2 axis, float span,
+        ReadOnlySpan<Edge> edges)
+    {
+        var normal = new Vector2(-axis.Y, axis.X);
+        var depth = Vector2.Dot(point - origin, normal);
+        var guarded = point + normal * (MathF.Sign(depth) * 0.16f);
+        if (ReceiverRouteIsSafe(origin, guarded, axis, span + 0.16f, edges))
+            return span + 0.16f;
+        return ReceiverRouteIsSafe(origin, guarded, axis, span, edges) ? span : 0f;
+    }
+
+    /// <summary>Project screen-up onto the floor away from the light, preserving the foot pivot.</summary>
+    internal static Matrix3x2 ShadowProjection(Vector2 foot, Vector2 right, Vector2 up, Vector2 direction, float scale)
+    {
+        var lateral = new Vector2(direction.Y, -direction.X);
+        if (Vector2.Dot(lateral, right) < 0f)
+            lateral = -lateral;
+        var x = lateral * right.X + direction * (up.X * scale);
+        var y = lateral * right.Y + direction * (up.Y * scale);
+        var offset = foot - x * foot.X - y * foot.Y;
+        return new Matrix3x2(x.X, x.Y, y.X, y.Y, offset.X, offset.Y);
+    }
+
+    internal static float ShadowReach(Vector2 source, Vector2 origin, Vector2 foot, Vector2 direction,
+        float requested, float halfWidth, ReadOnlySpan<Edge> edges)
+    {
+        var distance = Vector2.Distance(source, origin);
+        var side = new Vector2(direction.Y, -direction.X) * halfWidth;
+        var reach = requested;
+        foreach (ref readonly var edge in edges)
+        {
+            if (RayDistance(source, direction, edge, distance) < distance)
+                return 0f;
+            reach = RayDistance(foot, direction, edge, reach);
+            reach = RayDistance(foot + side, direction, edge, reach);
+            reach = RayDistance(foot - side, direction, edge, reach);
+        }
+        return reach;
     }
 
     private static void AddAngles(Vector2 delta, List<float> angles)

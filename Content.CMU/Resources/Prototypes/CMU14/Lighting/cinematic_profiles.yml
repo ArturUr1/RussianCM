@@ -10,7 +10,7 @@
     West: CMUTechnicalFixture
   color: "#F0E9DD"
   tint: 0.65
-  threshold: 0.64
+  threshold: 0.43
   core: 5
   emissionSize: 0.55, 0.10
   bloom: 1.1
@@ -32,7 +32,7 @@
   tint: 0.85
   shape: Linear
   wallMounted: true
-  threshold: 0.64
+  threshold: 0.43
   core: 4.5
   emissionSize: 0.55, 0.10
   emissionMask: CMUTubeMask
@@ -50,7 +50,7 @@
   id: CMUIndustrial
   color: "#FFBE80"
   tint: 0.85
-  threshold: 0.64
+  threshold: 0.43
   core: 5.5
   emissionSize: 0.65, 0.10
   bloom: 1.2

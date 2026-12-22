@@ -5,10 +5,11 @@
   frameSize: 64, 64
   rsi: /Textures/_RMC14/Structures/Wallmounts/LightingOffset/light_tube.rsi
   directions:
-    South: 0.125, 0.40625, 0.40625, 0.453125
-    North: 0.109375, 0.1875, 0.390625, 0.234375
-    East: 0.125, 0.109375, 0.171875, 0.390625
-    West: 0.296875, 0.109375, 0.34375, 0.390625
+    # Cover the actual single, blue and twin stripes. Thresholding still excludes the housing.
+    South: 0.125, 0.390625, 0.40625, 0.46875
+    North: 0.109375, 0.15625, 0.390625, 0.234375
+    East: 0.078125, 0.109375, 0.171875, 0.390625
+    West: 0.296875, 0.109375, 0.390625, 0.390625
 
 - type: cmuCinematicEmissionMask
   id: CMUTerminalMask

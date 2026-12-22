@@ -103,6 +103,33 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
         return true;
     }
 
+    public void ApplyWallVisibility(Configuration.CinematicLightingQuality quality)
+    {
+        var eye = _frame.Viewport.Eye!;
+        if (!eye.DrawFov)
+            return;
+        var position = eye.Position.Position;
+        var sources = CollectionsMarshal.AsSpan(_frame.Sources);
+        foreach (ref var source in sources)
+        {
+            if (!source.Profile.WallMounted)
+                continue;
+            var mesh = GetMesh(source, quality);
+            var facing = mesh.MountNormal;
+            if (!mesh.Valid || facing == Vector2.Zero)
+                continue;
+            // Most frames have a stationary camera. Reuse the measured angular clearance.
+            if (mesh.ViewHash != _geometryHash || mesh.ViewEye != position || mesh.ViewFacing != facing)
+            {
+                mesh.ViewHash = _geometryHash;
+                mesh.ViewEye = position;
+                mesh.ViewFacing = facing;
+                mesh.ViewGain = WallVisibility(position, source.Position, facing, CollectionsMarshal.AsSpan(_vertices));
+            }
+            source = source with { Energy = source.Energy * mesh.ViewGain };
+        }
+    }
+
     public void RenderBlockers(IRenderTexture target) => _frame.Render(target, _drawBlockers, CinematicRenderContext.ClearColor);
 
     private void DrawBlockers()
@@ -141,10 +168,9 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
                 mesh.ReceiverPoint = point;
                 mesh.ReceiverAxis = source.LuminousAxis;
                 mesh.ReceiverSpan = source.LuminousSpan;
-                var into = point - source.Position;
-                var guarded = into.LengthSquared() > 0.0001f ? point + Vector2.Normalize(into) * 0.16f : point;
-                mesh.ReceiverValid = ReceiverRouteIsSafe(source.Position, guarded, source.LuminousAxis,
-                    source.LuminousSpan + 0.16f, CollectionsMarshal.AsSpan(_edges));
+                mesh.ReceiverExtent = ReceiverExtent(source.Position, point, source.LuminousAxis,
+                    source.LuminousSpan, CollectionsMarshal.AsSpan(mesh.Edges));
+                mesh.ReceiverValid = mesh.ReceiverExtent > 0f;
                 foreach (var polygon in _polygons)
                 {
                     if (PointInsidePolygon(source.Position,
@@ -160,7 +186,7 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
             var shader = _receivers.Get(slot);
             _frame.BindFrame(shader);
             shader.SetParameter("emission_texture", _receiverEmission);
-            var binding = new ReceiverBinding(source.Position, point, source.LuminousAxis, source.LuminousSpan);
+            var binding = new ReceiverBinding(source.Position, point, source.LuminousAxis, source.LuminousSpan, mesh.ReceiverExtent);
             if (_receiverBindings[slot] != binding)
             {
                 _receiverBindings[slot] = binding;
@@ -168,6 +194,7 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
                 shader.SetParameter("face_luminous", binding.Point);
                 shader.SetParameter("face_axis", binding.Axis);
                 shader.SetParameter("face_span", binding.Span);
+                shader.SetParameter("face_extent", binding.Extent);
             }
             _frame.Handle.UseShader(shader);
             var extent = new Vector2(source.LuminousSpan + 0.2f);
@@ -202,7 +229,8 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
             mesh = new Mesh();
             _meshes.Add(source.Uid, mesh);
         }
-        if (mesh.Origin == source.Position && mesh.Radius == source.GeometryRadius)
+        if (mesh.Origin == source.Position && mesh.Radius == source.GeometryRadius
+            && mesh.MountCenter == (source.Profile.WallMounted ? source.EntityPosition : null))
         {
             if (mesh.Hash == _geometryHash)
                 return mesh;
@@ -216,6 +244,8 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
             }
         }
         MeshRebuilds++;
+        mesh.PixelTransform = null;
+        mesh.ViewHash = null;
         mesh.Hash = _geometryHash;
         mesh.Origin = source.Position;
         mesh.Radius = source.GeometryRadius;
@@ -224,6 +254,9 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
         mesh.Edges.Clear();
         if (mesh.Valid)
             mesh.Edges.AddRange(_localEdges);
+        mesh.MountCenter = source.Profile.WallMounted ? source.EntityPosition : null;
+        mesh.MountNormal = mesh.MountCenter is { } center
+            ? MountNormal(source.Position, center, CollectionsMarshal.AsSpan(mesh.Edges)) : Vector2.Zero;
         mesh.SurfaceDirection = mesh.Valid ? SurfaceDirection(CollectionsMarshal.AsSpan(mesh.Vertices)) : Vector2.Zero;
         return mesh;
     }
@@ -243,9 +276,20 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
 
     public void DrawMesh(Mesh mesh)
     {
-        if (mesh.Valid)
-            _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan,
-                CollectionsMarshal.AsSpan(mesh.Vertices), Color.White);
+        if (!mesh.Valid)
+            return;
+        var transform = _frame.WorldToTarget;
+        if (mesh.PixelTransform != transform)
+        {
+            SnapFan(CollectionsMarshal.AsSpan(mesh.Vertices), transform, mesh.Pixels);
+            mesh.PixelTransform = transform;
+        }
+        if (mesh.Pixels.Count == 0)
+            return;
+        _frame.Handle.SetTransform(Matrix3x2.Identity);
+        _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan,
+            CollectionsMarshal.AsSpan(mesh.Pixels), Color.White);
+        _frame.Handle.SetTransform(transform);
     }
 
     public void Clear() => _meshes.Clear();
@@ -255,17 +299,26 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
         Clear();
     }
 
-    private readonly record struct ReceiverBinding(Vector2 Origin, Vector2 Point, Vector2 Axis, float Span);
+    private readonly record struct ReceiverBinding(Vector2 Origin, Vector2 Point, Vector2 Axis, float Span, float Extent);
 
     internal sealed class Mesh
     {
         public readonly List<Edge> Edges = new();
         public readonly List<Vector2> Vertices = new(256);
+        public readonly List<Vector2> Pixels = new();
+        public Matrix3x2? PixelTransform;
         public ulong Hash;
         public Vector2 Origin;
         public float Radius;
         public bool Valid;
         public Vector2 SurfaceDirection;
+        public Vector2? MountCenter;
+        public Vector2 MountNormal;
+        public ulong? ViewHash;
+        public Vector2 ViewEye;
+        public Vector2 ViewFacing;
+        public float ViewGain;
+        public float ReceiverExtent;
         public ulong ReceiverHash;
         public Vector2 ReceiverOrigin;
         public Vector2 ReceiverPoint;

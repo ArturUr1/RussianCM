@@ -60,7 +60,17 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     {
         base.Initialize();
         InitializeWater();
+        _prototypes.PrototypesReloaded += ReloadLighting;
         Subs.CVar(_config, CCVars.CMUCinematicLighting, OnQualityChanged, true);
+    }
+
+    private void ReloadLighting(PrototypesReloadedEventArgs args)
+    {
+        // Shader instances and cached masks belong to the old prototype generation.
+        if (Quality.Level != 0 && (args.WasModified<ShaderPrototype>() || args.WasModified<LightMaskPrototype>()
+            || args.WasModified<CMUCinematicLightProfilePrototype>() || args.WasModified<CMUCinematicEmissionMaskPrototype>()
+            || args.WasModified<CMUCinematicMaterialPrototype>()))
+            OnQualityChanged(Quality.Level);
     }
 
     private void OnQualityChanged(int value)
@@ -92,6 +102,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
 
     public override void Shutdown()
     {
+        _prototypes.PrototypesReloaded -= ReloadLighting;
         RemoveOverlay();
         _activeViewport = null;
         base.Shutdown();

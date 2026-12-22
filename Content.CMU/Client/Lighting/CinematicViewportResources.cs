@@ -66,7 +66,7 @@ internal sealed class CinematicViewportResources : IDisposable
             Material = new CinematicMaterialRenderer(entities, prototypes, tiles, Frame);
             Water = new CinematicWaterSurfaceRenderer(entities, prototypes, Frame, Material);
             Material.Water = Water;
-            Contact = new CinematicContactRenderer(entities, prototypes, Frame, Material);
+            Contact = new CinematicContactRenderer(entities, prototypes, Frame, Material, Occlusion, quality);
             Atmosphere = new CinematicAtmosphereRenderer(entities, config, prototypes, Frame, Occlusion, quality);
             SurfaceComposite = prototypes.Index(SurfaceShader).InstanceUnique();
         }

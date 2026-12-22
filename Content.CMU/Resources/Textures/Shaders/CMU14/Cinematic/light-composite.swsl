@@ -16,6 +16,13 @@ highp vec3 wallProbe(highp vec2 uv, highp vec2 offset)
     return texture2D(irradiance_texture, point).rgb * free_surface;
 }
 
+highp vec3 roomLight(highp vec2 uv, highp vec2 step_uv)
+{
+    highp vec3 horizontal = max(wallProbe(uv, vec2(step_uv.x, 0.0)), wallProbe(uv, vec2(-step_uv.x, 0.0)));
+    highp vec3 vertical = max(wallProbe(uv, vec2(0.0, step_uv.y)), wallProbe(uv, vec2(0.0, -step_uv.y)));
+    return max(horizontal, vertical);
+}
+
 void fragment()
 {
     highp vec2 uv = frameUv(FRAGCOORD.xy);
@@ -28,13 +35,14 @@ void fragment()
     {
         // Receive room-side light on the visible opaque wall face. This never expands the
         // source visibility mesh or writes light to the floor on the far side of a thin wall.
-        highp vec2 near_step = vec2(0.20) / max(vec2(length(world_x), length(world_y)), vec2(0.001));
-        highp vec2 far_step = near_step * 2.25;
-        highp vec3 face = max(wallProbe(uv, vec2(near_step.x, 0.0)), wallProbe(uv, vec2(-near_step.x, 0.0)));
-        face = max(face, max(wallProbe(uv, vec2(0.0, near_step.y)), wallProbe(uv, vec2(0.0, -near_step.y))));
-        highp vec3 outer = max(wallProbe(uv, vec2(far_step.x, 0.0)), wallProbe(uv, vec2(-far_step.x, 0.0)));
-        outer = max(outer, max(wallProbe(uv, vec2(0.0, far_step.y)), wallProbe(uv, vec2(0.0, -far_step.y))));
-        radiance = max(radiance, max(face * 0.8, outer * 0.45));
+        // Integrate the falloff over the visible face. The previous maximum of two
+        // probes produced two sharp shelves parallel to the wall.
+        highp vec2 stride = vec2(0.1125) / max(vec2(length(world_x), length(world_y)), vec2(0.001));
+        highp vec3 face = roomLight(uv, stride) * 0.31;
+        face += roomLight(uv, stride * 2.0) * 0.26;
+        face += roomLight(uv, stride * 3.0) * 0.17;
+        face += roomLight(uv, stride * 4.0) * 0.08;
+        radiance = max(radiance, face);
     }
     radiance *= local_exposure;
     highp float peak = max(max(radiance.r, radiance.g), radiance.b);

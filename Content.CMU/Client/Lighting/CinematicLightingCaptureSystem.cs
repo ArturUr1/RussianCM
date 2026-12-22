@@ -71,6 +71,30 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
         }
     }
 
+    internal void Snapshot()
+    {
+        if (_active || _eyes.MainViewport is not ScalingViewport viewport)
+            return;
+        var path = new ResPath($"/cinematic-lighting/viewport-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.png");
+        _resources.UserData.CreateDir(new ResPath("/cinematic-lighting"));
+        viewport.Screenshot(image =>
+        {
+            using (image)
+            {
+                try
+                {
+                    using var output = _resources.UserData.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    image.SaveAsPng(output);
+                    WriteLog($"Saved actual world viewport: {path}, {image.Width}x{image.Height}.");
+                }
+                catch (IOException ex)
+                {
+                    WriteLog(ex.Message);
+                }
+            }
+        });
+    }
+
     public void Start(int seconds)
     {
         if (_active)

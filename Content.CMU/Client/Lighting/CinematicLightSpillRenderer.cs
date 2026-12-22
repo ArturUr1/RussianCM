@@ -116,11 +116,12 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
                 }
                 var direction = mesh.SurfaceDirection.LengthSquared() > 0f
                     ? mesh.SurfaceDirection : -Vector2.Normalize(_frame.WorldY);
+                if (mesh.MountNormal != Vector2.Zero)
+                    direction = mesh.MountNormal;
                 if (source.Profile.Shape == Content.Shared.CMU14.Lighting.CMUCinematicSourceShape.Cone && source.Mask == null)
                     direction = source.Rotation.RotateVec(Vector2.UnitY);
                 shader.SetParameter("light_direction", direction);
-                if (_quality.SurfaceEffects)
-                    shader.SetParameter("luminous_axis", source.LuminousAxis * source.LuminousSpan);
+                shader.SetParameter("luminous_axis", source.LuminousAxis * source.LuminousSpan);
             }
             shader.SetParameter("reflection_pass", _reflections);
             if (_reflections)

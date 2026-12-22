@@ -67,10 +67,13 @@ internal sealed class CinematicRenderContext
         Handle.RenderInRenderTarget(target, _draw, clear);
     }
 
+    public Matrix3x2 WorldToTarget { get; private set; }
+
     private void DrawPass()
     {
         var scale = Viewport.RenderScale * (_target.Size / (Vector2) Viewport.Size);
-        Handle.SetTransform(_target.GetWorldToLocalMatrix(Viewport.Eye!, scale) * RegionMatrix());
+        WorldToTarget = _target.GetWorldToLocalMatrix(Viewport.Eye!, scale);
+        Handle.SetTransform(WorldToTarget);
         _pass();
         Handle.UseShader(null);
     }
@@ -79,8 +82,7 @@ internal sealed class CinematicRenderContext
 
     public void SetWorldTransform(Matrix3x2 transform)
     {
-        var scale = Viewport.RenderScale * (_target.Size / (Vector2) Viewport.Size);
-        Handle.SetTransform(transform * _target.GetWorldToLocalMatrix(Viewport.Eye!, scale) * RegionMatrix());
+        Handle.SetTransform(transform * WorldToTarget);
     }
 
     // Local atlas projection affects only the current pass. Frame uniforms still describe
@@ -88,7 +90,9 @@ internal sealed class CinematicRenderContext
     public void SetRegion(Vector4 region)
     {
         Region = region;
-        SetWorldTransform(Matrix3x2.Identity);
+        var scale = Viewport.RenderScale * (_target.Size / (Vector2) Viewport.Size);
+        WorldToTarget = _target.GetWorldToLocalMatrix(Viewport.Eye!, scale) * RegionMatrix();
+        Handle.SetTransform(WorldToTarget);
     }
 
     private Matrix3x2 RegionMatrix() => Matrix3x2.CreateScale(Region.Z, Region.W)

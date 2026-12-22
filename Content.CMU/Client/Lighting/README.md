@@ -9,7 +9,7 @@ the viewport resources. People who used the experimental V4 values should resele
 | 0 | Off | Original renderer | 0 | 0 |
 | 1 | Low | Emissive layers and bloom | 16 | 0 |
 | 2 | Medium | Low plus local light | 24 | 0 |
-| 3 | High | Medium plus surface response, contacts and air scattering | 40 | 6 |
+| 3 | High | Medium plus surface response, projected shadows and air scattering | 40 | 6 |
 | 4 | Ultra (experimental) | More samples, lights and larger occlusion budgets | 64 | 12 |
 
 ## How the image is made
@@ -22,6 +22,17 @@ the viewport resources. People who used the experimental V4 values should resele
   down the screen from the luminous element. A nearby door can clip the highlight without
   steering it. This is a screen-space approximation of emitter reflections. It does not trace
   scene geometry or duplicate actor sprites.
+- High and Ultra draw contact shading and project current sprite alpha onto the floor below
+  actors and solid furniture. One eligible lamp drives each projection. Ray tests against
+  its cached edges limit the length. The shader clips the result to the light mask, visible
+  floor and native FOV. A contact patch remains when there is no suitable nearby source.
+  Actors have priority. The budgets are 48 casters and 144 layers on High, 72 and 256 on
+  Ultra. This is a local approximation. Casts can change direction when the dominant source
+  changes. Platforms, cloaked characters, contained sprites and occluders are excluded.
+- The visibility fan is checked in the target's pixel grid after rounding. Near a wall end
+  the receiver can shrink to the stripe without granting bloom through the opposite face.
+  Visible lamp intensity ramps up with angular clearance at a corner. Power loss still
+  removes the source immediately.
 - Materials are inherited from tile definitions. Missing material data gives zero specular
   response. Current puddle and floor-water sprite alpha limit the wet mask. Water's native
   submersion shader samples the same response. The late pass runs below carpets and actors.
@@ -48,10 +59,17 @@ and the review command moves the named player.
 cmu_cinematic_demo <player> reference
 cmu_cinematic_demo <player> capture 3
 cmu_cinematic_demo <player> resume
+cmu_cinematic_demo <player> bush
 cmu_cinematic_demo <player> materials
 cmu_cinematic_demo <player> water
 cmu_cinematic_demo <player> industrial-static
 ```
+
+In the reference hall use `view 224.5 -138.5` to check a marine under street lights and
+`view 105.5 -105.5` for blue tubes. Move from `view 223.9 -145.5` to `view 224.5 -145.5`
+in small steps to check the reveal at the wall. The `bush` scene loads the main USSBush
+deck in isolation. Use `cmu_cinematic_debug contacts` on High to inspect the ground mask
+and `cmu_cinematic_debug snapshot` for one unaltered viewport PNG.
 
 Wait for the player to arrive before starting a capture. The capture pauses the review map
 and holds the player still. After the client reports completion, use `resume` to release the

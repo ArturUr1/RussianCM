@@ -34,6 +34,7 @@ namespace Content.Server.CMU14.Light;
 public sealed partial class CMUCinematicDemoCommand : LocalizedEntityCommands
 {
     private static readonly ProtoId<ReagentPrototype> Water = "Water";
+    private static readonly ResPath Bush = new("/Maps/CMU14/Ships/Legacy/USSBush.yml");
     private static readonly ResPath Almayer = new("/Maps/CMU14/Ships/Legacy/almayer_rucm.yml");
     private static readonly ResPath ReferenceHall = new("/Maps/CMU14/Planets/StableGarrison/StableGarrisonMultiZ0.yml");
     [Dependency] private AtmosphereSystem _atmosphere = default!;
@@ -151,6 +152,12 @@ public sealed partial class CMUCinematicDemoCommand : LocalizedEntityCommands
         {
             var mapUid = EntityManager.GetComponent<TransformComponent>(actor).MapUid!.Value;
             _transform.SetCoordinates(actor, new EntityCoordinates(mapUid, new Vector2(x, y)));
+            return;
+        }
+        if (mode == "bush")
+        {
+            // Two opposing blue fixtures on a shared wall next to a shutter.
+            LoadReviewMap(shell, session, Bush, new Vector2(16.5f, -7.5f));
             return;
         }
         if (mode is "almayer" or "reference")

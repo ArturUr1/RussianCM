@@ -81,6 +81,120 @@ public sealed class CinematicLightingGeometryTest
         Assert.That(CinematicAtmosphereRenderer.CombineDensity(user, room), Is.EqualTo(expected).Within(0.0001f));
     }
 
+    [TestCase(32f, 0f)]
+    [TestCase(21f, 0.31f)]
+    [TestCase(48f, -1.2f)]
+    public void SnappedCornerRaysNeverDoubleLightAPixel(float scale, float angle)
+    {
+        var origin = new Vector2(226, -138.5f);
+        Edge[] edges =
+        [
+            new(new Vector2(225, -143), new Vector2(225, -142)),
+            new(new Vector2(225, -143), new Vector2(228, -143)),
+            new(new Vector2(228, -143), new Vector2(228, -142)),
+        ];
+        var world = BuildMesh(edges, origin);
+        var pixels = new List<Vector2>();
+        for (var i = 0; i < 12; i++)
+        {
+            var transform = Matrix3x2.CreateTranslation(-origin) * Matrix3x2.CreateRotation(angle)
+                * Matrix3x2.CreateScale(scale, -scale) * Matrix3x2.CreateTranslation(320 + i / 12f, 176);
+            SnapFan(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(world), transform, pixels);
+            Assert.That(pixels.Count, Is.GreaterThan(4));
+            Assert.That(pixels[1], Is.EqualTo(pixels[^1]));
+            for (var j = 1; j < pixels.Count - 1; j++)
+            {
+                Assert.That(Cross(pixels[j] - pixels[0], pixels[j + 1] - pixels[0]), Is.LessThanOrEqualTo(0f),
+                    "A folded triangle would add the same light more than once.");
+            }
+        }
+    }
+
+    [TestCase(0, 1)]
+    [TestCase(0, -1)]
+    [TestCase(1, 0)]
+    [TestCase(-1, 0)]
+    public void LampFacesItsRoomEvenWithAnAsymmetricOpening(float x, float y)
+    {
+        var facing = new Vector2(x, y);
+        var center = new Vector2(124.5f, -33.5f);
+        var point = center - facing * 0.495f;
+        Assert.That(Facing(point, center, -facing), Is.EqualTo(facing));
+        Assert.That(Facing(center, center, facing), Is.EqualTo(facing));
+    }
+
+    [TestCase(1, 0)]
+    [TestCase(0, -1)]
+    [TestCase(-0.6f, 0.8f)]
+    public void ShadowFollowsLightKeepingFeetFixed(float x, float y)
+    {
+        var foot = new Vector2(226.5f, -140.93f);
+        var away = new Vector2(x, y);
+        var right = new Vector2(0.6f, -0.8f);
+        var up = new Vector2(0.8f, 0.6f);
+        var projection = ShadowProjection(foot, right, up, away, 1.2f);
+        Assert.That(Vector2.Distance(Vector2.Transform(foot, projection), foot), Is.LessThan(0.0001f));
+        Assert.That(Vector2.Distance(Vector2.Transform(foot + up, projection), foot + away * 1.2f), Is.LessThan(0.0001f));
+        Assert.That(Vector2.TransformNormal(right, projection).Length(), Is.EqualTo(1f).Within(0.0001f));
+    }
+
+    [Test]
+    public void ShadowStopsAtADoorAndCannotStartBehindIt()
+    {
+        var door = new Edge(new Vector2(1.5f, -1), new Vector2(1.5f, 1));
+        Assert.That(ShadowReach(Vector2.Zero, Vector2.UnitX, Vector2.UnitX, Vector2.UnitX, 1f, 0.2f, [door]),
+            Is.EqualTo(0.5f));
+        Assert.That(ShadowReach(Vector2.Zero, Vector2.UnitX * 2f, Vector2.UnitX * 2f, Vector2.UnitX, 1f, 0.2f, [door]),
+            Is.Zero);
+    }
+
+    [Test]
+    public void SuspendedTubeHasNoBackFaceWithoutAnAdjacentWall()
+    {
+        var lamp = new Vector2(0, 0.005f);
+        var tile = new Vector2(0, 0.5f);
+        Assert.That(MountNormal(lamp, tile, []), Is.EqualTo(Vector2.Zero));
+        Assert.That(MountNormal(lamp, tile, [new Edge(new Vector2(-1, 1), new Vector2(1, 1))]),
+            Is.EqualTo(Vector2.Zero));
+        Assert.That(MountNormal(lamp, tile, [new Edge(new Vector2(-1, 0), new Vector2(1, 0))]),
+            Is.EqualTo(Vector2.UnitY));
+    }
+
+    [Test]
+    public void WallLightRampsUpOnlyOnTheVisibleSideOfTheCorner()
+    {
+        var lamp = new Vector2(0.005f, 0);
+        Vector2[] corners = [new(0, 0.5f), new(0, 2.5f)];
+        var last = 0f;
+        for (var i = -5; i <= 50; i++)
+        {
+            var value = WallVisibility(new Vector2(i * 0.02f, 4), lamp, Vector2.UnitX, corners);
+            if (i <= 0)
+                Assert.That(value, Is.Zero);
+            Assert.That(value, Is.InRange(last, last + 0.12f));
+            last = value;
+        }
+        Assert.That(last, Is.EqualTo(1f));
+    }
+
+    [Test]
+    public void SideTubeRetainsItsSafeStripeAtAWallEnd()
+    {
+        Edge[] tile =
+        [
+            new(new Vector2(0, -0.5f), new Vector2(1, -0.5f)),
+            new(new Vector2(1, -0.5f), new Vector2(1, 0.5f)),
+            new(new Vector2(1, 0.5f), new Vector2(0, 0.5f)),
+            new(new Vector2(0, 0.5f), new Vector2(0, -0.5f)),
+        ];
+        var origin = new Vector2(-0.005f, 0);
+        Assert.That(ReceiverExtent(origin, new Vector2(0.20f, 0.20f), Vector2.UnitY, 0.28125f, tile),
+            Is.EqualTo(0.28125f));
+        Assert.That(ReceiverExtent(origin, new Vector2(0.20f, 0.32f), Vector2.UnitY, 0.28125f, tile), Is.Zero);
+        Assert.That(ReceiverExtent(origin, new Vector2(0.20f, 0), Vector2.UnitY, 0.28125f, tile),
+            Is.GreaterThan(0.28125f));
+    }
+
     [Test]
     public void RayStopsAtTheFirstOpaqueSurface()
     {

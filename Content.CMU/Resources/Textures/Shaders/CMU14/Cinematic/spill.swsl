@@ -69,6 +69,8 @@ void fragment()
         discard;
     highp float mask = sourceMask(world, 1.0);
     highp vec2 tangent = vec2(-light_direction.y, light_direction.x);
+    if (wall_mounted && length(luminous_axis) > 0.001)
+        tangent = normalize(luminous_axis);
     highp float along = dot(delta, light_direction);
     if (wall_mounted)
         mask *= smoothstep(-0.15, 0.12, along);

@@ -41,6 +41,11 @@ public sealed partial class CinematicLightingDebugCommand : IConsoleCommand
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
+        if (args is ["snapshot"])
+        {
+            _entities.System<CinematicLightingCaptureSystem>().Snapshot();
+            return;
+        }
         if (args.Length == 2 && args[0] == "quality" && int.TryParse(args[1], out var quality)
             && quality is >= 0 and <= 4)
         {
