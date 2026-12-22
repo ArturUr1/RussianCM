@@ -1,0 +1,20 @@
+light_mode unshaded;
+blend_mode none;
+
+// The four probes are inside the current frame, including when it lives on an RSI atlas.
+// A solid rectangular helper layer on an actor must never fill in the silhouette.
+uniform highp vec4 frame_corners;
+
+void fragment()
+{
+    if (texture2D(TEXTURE, UV).a < 0.45)
+        discard;
+    if (frame_corners.z > 0.0 &&
+        texture2D(TEXTURE, frame_corners.xy).a > 0.95 &&
+        texture2D(TEXTURE, frame_corners.zy).a > 0.95 &&
+        texture2D(TEXTURE, frame_corners.xw).a > 0.95 &&
+        texture2D(TEXTURE, frame_corners.zw).a > 0.95)
+        discard;
+    // Binary union. Additional opaque clothing layers cannot darken the same pixel twice.
+    COLOR = vec4(1.0);
+}

@@ -27,7 +27,9 @@ void fragment()
         coverage += texture2D(blocker_texture, uv - texel).b * 0.15;
         coverage += texture2D(blocker_texture, uv + vec2(texel.x, -texel.y)).b * 0.15;
         coverage += texture2D(blocker_texture, uv + vec2(-texel.x, texel.y)).b * 0.15;
-        shadow = min(coverage, 0.52) * visible;
+        // Make the weaker of two projections legible on asphalt while retaining floor detail
+        // at their shared contact point. Keep the response continuous through overlaps.
+        shadow = min(0.68, (1.95 * coverage) / (1.0 + 1.10 * coverage)) * visible;
     }
     highp vec3 specular = texture2D(reflection_texture, uv).rgb;
     highp vec3 radiance = specular * local_exposure * visible * step(0.005, material.r);

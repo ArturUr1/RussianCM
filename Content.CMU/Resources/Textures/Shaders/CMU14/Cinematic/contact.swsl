@@ -8,7 +8,16 @@ uniform highp vec2 contact_center;
 uniform highp vec2 contact_axis;
 uniform highp vec2 contact_size;
 uniform highp float contact_strength;
-uniform bool projected;
+uniform highp float shadow_reach;
+uniform bool grounded;
+uniform sampler2D silhouette_texture;
+uniform highp vec4 silhouette_mapping;
+uniform highp vec4 silhouette_cell;
+
+highp float silhouette(highp vec2 uv)
+{
+    return texture2D(silhouette_texture, clamp(uv, silhouette_cell.xy, silhouette_cell.zw)).r;
+}
 
 void fragment()
 {
@@ -16,23 +25,42 @@ void fragment()
     if (visibleAt(contact_origin) < 0.5 || visibleAt(world) < 0.5)
         discard;
     highp vec2 delta = world - contact_center;
+    highp vec2 normal = vec2(-contact_axis.y, contact_axis.x);
     highp float shadow = contact_strength;
-    if (projected)
+    if (shadow_reach > 0.0)
     {
-        highp float depth = dot(delta, contact_axis) / contact_size.x;
-        if (depth < -0.06 || depth > 1.0 || visibleAt(source_position) < 0.5)
+        highp float along = dot(delta, contact_axis);
+        if ((!grounded && (along < -0.04 || along > shadow_reach)) || visibleAt(source_position) < 0.5)
             discard;
-        highp float coverage = texture2D(TEXTURE, UV).a;
-        shadow *= coverage * sourceMask(contact_origin, 1.0) * (1.0 - smoothstep(0.35, 1.15, depth));
+        highp float depth = max(along / contact_size.x, 0.0);
+        highp vec2 point = vec2(dot(delta, normal), depth * contact_size.y);
+        if (grounded)
+        {
+            highp vec2 offset_world = delta - contact_axis * shadow_reach;
+            point = vec2(dot(offset_world, normalize(world_x)), dot(offset_world, normalize(world_y)));
+            depth = 0.45;
+        }
+        highp vec2 uv = silhouette_mapping.xy + point * silhouette_mapping.zw;
+        // Sharp near the base, softer farther along the projection. Clamp taps to the
+        // transparent gutter so adjacent actors never share a silhouette.
+        highp vec2 offset = silhouette_mapping.zw * (0.009 + 0.045 * depth * depth);
+        highp vec2 opposite = vec2(offset.x, -offset.y);
+        highp float coverage = silhouette(uv) * 0.24;
+        coverage += (silhouette(uv + offset) + silhouette(uv - offset)
+            + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.09;
+        coverage += (silhouette(uv + vec2(offset.x, 0.0)) + silhouette(uv - vec2(offset.x, 0.0))
+            + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.10;
+        shadow *= coverage * sourceMask(contact_origin, 1.0)
+            * (1.0 - 0.30 * depth);
+        if (!grounded)
+            shadow *= 1.0 - smoothstep(0.91, 1.0, along / shadow_reach);
     }
     else
     {
-        highp vec2 normal = vec2(-contact_axis.y, contact_axis.x);
         highp vec2 local = vec2(dot(delta, contact_axis), dot(delta, normal)) / (contact_size * 0.5);
-        shadow *= 1.0 - smoothstep(0.15, 1.4, length(local));
+        shadow *= 1.0 - smoothstep(0.1, 1.5, length(local));
     }
     if (shadow < 0.001)
         discard;
-    // RG remain the exact blocker and front-surface receiver. B is a separate contact term.
     COLOR = vec4(0.0, 0.0, shadow, 1.0);
 }

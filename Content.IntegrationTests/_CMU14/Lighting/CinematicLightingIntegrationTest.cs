@@ -35,7 +35,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         await Client.WaitAssertion(() =>
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
-                "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicContact", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
+                "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
                 using var shader = CProtoMan.Index<ShaderPrototype>(id).InstanceUnique();
@@ -415,6 +415,80 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
+    public async Task OffsetTrafficLightCastsFromItsBaseUnderTwoLamps()
+    {
+        var testMap = await Pair.CreateTestMap();
+        NetEntity trafficNet = default;
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, testMap.Grid.Owner);
+            trafficNet = SEntMan.GetNetEntity(SEntMan.SpawnEntity("RMCTrafficLight", testMap.GridCoords));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var traffic = CEntMan.GetEntity(trafficNet);
+            var sprite = CEntMan.GetComponent<SpriteComponent>(traffic);
+            var coords = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(traffic);
+            var xform = CEntMan.GetComponent<TransformComponent>(traffic);
+            var clyde = Client.ResolveDependency<IClyde>();
+            using var viewport = clyde.CreateViewport(new Vector2i(256, 192));
+            viewport.Eye = new ClientEye { Position = coords };
+            using var resources = new CinematicViewportResources(clyde, CEntMan, CProtoMan,
+                Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(3));
+            resources.EnsureSize(viewport.Size, coords.MapId);
+            var frame = resources.Frame;
+            frame.Viewport = viewport;
+            frame.Map = coords.MapId;
+            frame.Bounds = new Box2Rotated(Box2.CenteredAround(coords.Position, new Vector2(8)), Angle.Zero);
+            frame.WorldX = Vector2.UnitX * 8f;
+            frame.WorldY = Vector2.UnitY * 6f;
+            var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
+            drawing.Setup(h => h.RenderInRenderTarget(It.IsAny<IRenderTarget>(), It.IsAny<Action>(), It.IsAny<Color?>()))
+                .Callback((IRenderTarget _, Action draw, Color? _) => draw());
+            var quads = new List<Box2>();
+            drawing.Setup(h => h.DrawRect(It.IsAny<Box2>(), It.IsAny<Color>(), true))
+                .Callback((Box2 box, Color _, bool _) => quads.Add(box));
+            frame.Handle = drawing.Object;
+            var profile = CProtoMan.Index<CMUCinematicLightProfilePrototype>("CMUFloodlight");
+            frame.Sources.Add(Lamp(xform.GridUid!.Value, Vector2.UnitX * 2));
+            frame.Sources.Add(Lamp(xform.MapUid!.Value, -Vector2.UnitX * 2));
+            Draw();
+            Assert.That(quads, Has.Count.EqualTo(3), "Contact plus two opposing projections.");
+            Assert.That(Vector2.Distance(quads[0].Center, coords.Position), Is.LessThan(0.001f),
+                "The off-centre 64px art must not move the pole base.");
+            frame.Sources.RemoveAt(1);
+            Draw();
+            Assert.That(quads, Has.Count.EqualTo(2));
+            frame.Sources[0] = frame.Sources[0] with { Uid = traffic };
+            Draw();
+            Assert.That(quads, Has.Count.EqualTo(1), "An emitter cannot cast a shadow of itself.");
+            CEntMan.System<SpriteSystem>().SetVisible((traffic, sprite), false);
+            Draw();
+            Assert.That(quads, Is.Empty, "A hidden sprite must leave no contact or projection.");
+
+            CinematicLightSource Lamp(EntityUid uid, Vector2 offset)
+            {
+                var at = coords.Position + offset;
+                return new CinematicLightSource(uid, at, at, 6, Color.White, 1, Angle.Zero, null,
+                    profile, 1, xform.GridUid, null, at, Angle.Zero, Color.White, 6, 1, 1, 1);
+            }
+
+            void Draw()
+            {
+                quads.Clear();
+                resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
+            }
+        });
+        await Server.WaitPost(() =>
+        {
+            SEntMan.DeleteEntity(SEntMan.GetEntity(trafficNet));
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+        });
+    }
+
+    [Test]
     public async Task MediumAllocatesNoSurfaceOrAtmosphereBuffers()
     {
         await Client.WaitAssertion(() =>
@@ -430,6 +504,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.Reflections, Is.Null);
             Assert.That(resources.AtmosphereTarget, Is.Null);
             Assert.That(resources.Water, Is.Null);
+            Assert.That(resources.Silhouettes, Is.Null);
         });
     }
 
@@ -445,7 +520,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 It.IsAny<TextureSampleParameters?>(), It.IsAny<string>())).Returns(
                 (Vector2i size, RenderTargetFormatParameters format, TextureSampleParameters? sample, string name) =>
                 {
-                    if (name != "cmu-cinematic-blockers" && name != "cmu-cinematic-materials")
+                    if (name is not ("cmu-cinematic-blockers" or "cmu-cinematic-materials" or "cmu-cinematic-silhouettes"))
                         Assert.That(format.ColorFormat, Is.EqualTo(RenderTargetColorFormat.R11FG11FB10F),
                             "Clyde Add uses DstAlpha: radiance must use HDR RGB so overlapping sources cannot amplify alpha.");
                     if (name == "cmu-cinematic-emission")
@@ -469,7 +544,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.Emission.Size, Is.EqualTo(new Vector2i(33, 17)));
             Assert.That(resources.OpticalSeeds.Size, Is.EqualTo(new Vector2i(66, 17)),
                 "Odd viewport sizes must give both atlas fields exactly the same integer texel grid.");
-            Assert.That(resources.TargetCount, Is.EqualTo(12));
+            Assert.That(resources.Silhouettes!.Size, Is.EqualTo(resources.Contact!.AtlasSize));
+            Assert.That(resources.TargetCount, Is.EqualTo(13));
             var clears = new List<Color?>();
             var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
             drawing.Setup(h => h.RenderInRenderTarget(It.IsAny<IRenderTarget>(), It.IsAny<Action>(), It.IsAny<Color?>()))
@@ -478,11 +554,11 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             resources.Occlusion.RenderBlockers(resources.Blockers);
             resources.Bloom.Render(resources.Emission, resources.OpticalSeeds, resources.Pyramid, resources.Blockers.Texture);
             resources.Material!.Render(resources.Materials!);
-            resources.Contact!.Render(resources.Blockers);
+            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
             resources.Spill!.RenderIrradiance(resources.Irradiance!);
             resources.Spill.RenderReflections(resources.Reflections!, resources.Materials!.Texture);
             resources.Atmosphere!.Render(resources.AtmosphereTarget!);
-            Assert.That(clears.Count, Is.EqualTo(resources.Pyramid.Length + 8));
+            Assert.That(clears.Count, Is.EqualTo(resources.Pyramid.Length + 9));
             Assert.That(clears.Count(clear => clear == null), Is.EqualTo(1),
                 "The contact B contribution must preserve the blocker R and receiver G channels.");
             foreach (var clear in clears)

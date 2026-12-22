@@ -153,7 +153,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
             return;
         var frame = resources.Frame;
         resources.Material!.Render(resources.Materials!);
-        resources.Contact!.Render(resources.Blockers);
+        resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
         resources.Spill!.RenderReflections(resources.Reflections!, resources.Materials!.Texture, resources.Emission.Texture);
         var shader = resources.SurfaceComposite!;
         frame.BindFrame(shader);

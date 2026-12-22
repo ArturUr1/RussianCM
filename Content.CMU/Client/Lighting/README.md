@@ -22,13 +22,20 @@ the viewport resources. People who used the experimental V4 values should resele
   down the screen from the luminous element. A nearby door can clip the highlight without
   steering it. This is a screen-space approximation of emitter reflections. It does not trace
   scene geometry or duplicate actor sprites.
-- High and Ultra draw contact shading and project current sprite alpha onto the floor below
-  actors and solid furniture. One eligible lamp drives each projection. Ray tests against
-  its cached edges limit the length. The shader clips the result to the light mask, visible
-  floor and native FOV. A contact patch remains when there is no suitable nearby source.
-  Actors have priority. The budgets are 48 casters and 144 layers on High, 72 and 256 on
-  Ultra. This is a local approximation. Casts can change direction when the dominant source
-  changes. Platforms, cloaked characters, contained sprites and occluders are excluded.
+- High and Ultra union each visible caster's live sprite alpha into its own padded atlas cell.
+  Opaque helper layers on actors and upright poles, blank layers, shader parameter copies and
+  white placeholders do not provide silhouette coverage. Gear layers cannot add darkness
+  repeatedly. The private atlas is cleared each frame and excluded from diagnostic captures.
+- Each eligible light projects the same silhouette away from the source. The shadow has a
+  sharper contact edge, then a wider penumbra. The per-light budget accounts for distance,
+  intensity and other nearby lights. A wall can shorten a projection without rescaling the
+  body. Native FOV, light masks and the floor mask still clip the result. A freestanding
+  traffic signal uses its world pivot despite its off-centre artwork. Grounded bodies and
+  dropped items use short offsets without rotating the silhouette.
+- The High budget is 48 casters, 144 sprite layers and up to three projections per caster.
+  Ultra allows 72, 256 and four, respectively. Actors have priority over props and loose
+  items. A caster without a suitable lamp or remaining layer budget keeps contact shading.
+  Platforms, cloaked characters, contained sprites and occluders are excluded.
 - The visibility fan is checked in the target's pixel grid after rounding. Near a wall end
   the receiver can shrink to the stripe without granting bloom through the opposite face.
   Visible lamp intensity ramps up with angular clearance at a corner. Power loss still
@@ -70,6 +77,12 @@ In the reference hall use `view 224.5 -138.5` to check a marine under street lig
 in small steps to check the reveal at the wall. The `bush` scene loads the main USSBush
 deck in isolation. Use `cmu_cinematic_debug contacts` on High to inspect the ground mask
 and `cmu_cinematic_debug snapshot` for one unaltered viewport PNG.
+
+For the road crossing on StableGarrison, run `cmu_cinematic_demo <player> view 199.25 -135.4`.
+Compare all three traffic lights in the viewport and in `cmu_cinematic_debug contacts`.
+At `view 222 -138.5`, look for the two projections on opposite sides of the marine.
+Step across the midpoint and verify the two strengths change without flipping the body.
+Use `cmu_cinematic_debug all` to leave the diagnostic view.
 
 Wait for the player to arrive before starting a capture. The capture pauses the review map
 and holds the player still. After the client reports completion, use `resume` to release the

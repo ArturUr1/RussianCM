@@ -298,24 +298,45 @@ public static class CinematicLightingGeometry
     /// <summary>Project screen-up onto the floor away from the light, preserving the foot pivot.</summary>
     internal static Matrix3x2 ShadowProjection(Vector2 foot, Vector2 right, Vector2 up, Vector2 direction, float scale)
     {
-        var lateral = new Vector2(direction.Y, -direction.X);
-        if (Vector2.Dot(lateral, right) < 0f)
-            lateral = -lateral;
+        // Keep the basis continuous when a lamp crosses screen-horizontal.
+        var lateral = new Vector2(-direction.Y, direction.X);
         var x = lateral * right.X + direction * (up.X * scale);
         var y = lateral * right.Y + direction * (up.Y * scale);
         var offset = foot - x * foot.X - y * foot.Y;
         return new Matrix3x2(x.X, x.Y, y.X, y.Y, offset.X, offset.Y);
     }
 
+    // Smooth range rolloff. Relative weights also leave room for ambient and other lamps.
+    internal static float ShadowWeight(float distanceSquared, float radius, float energy)
+    {
+        if (radius <= 0f || energy <= 0f || distanceSquared >= radius * radius)
+            return 0f;
+        var fade = 1f - distanceSquared / (radius * radius);
+        return energy * Math.Min(1f, distanceSquared * 3f) * fade * fade / (1f + distanceSquared * 0.22f);
+    }
+
+    internal static float ShadowStrength(float weight, float total, float cutoff)
+    {
+        if (weight <= 0f || total <= 0f)
+            return 0f;
+        // Fade the last slot as a challenger catches up, avoiding a hard direction swap.
+        var margin = Math.Clamp((weight - cutoff) / (weight * 0.35f), 0f, 1f);
+        return 0.57f * weight / (total + 0.11f) * margin * margin * (3f - 2f * margin);
+    }
+
     internal static float ShadowReach(Vector2 source, Vector2 origin, Vector2 foot, Vector2 direction,
         float requested, float halfWidth, ReadOnlySpan<Edge> edges)
     {
-        var distance = Vector2.Distance(source, origin);
+        var incoming = origin - source;
+        var distance = incoming.Length();
+        if (distance <= 0.001f)
+            return 0f;
+        incoming /= distance;
         var side = new Vector2(direction.Y, -direction.X) * halfWidth;
         var reach = requested;
         foreach (ref readonly var edge in edges)
         {
-            if (RayDistance(source, direction, edge, distance) < distance)
+            if (RayDistance(source, incoming, edge, distance) < distance)
                 return 0f;
             reach = RayDistance(foot, direction, edge, reach);
             reach = RayDistance(foot + side, direction, edge, reach);

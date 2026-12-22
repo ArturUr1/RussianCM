@@ -139,6 +139,57 @@ public sealed class CinematicLightingGeometryTest
     }
 
     [Test]
+    public void CrossingALampDoesNotMirrorTheSilhouette()
+    {
+        var above = Vector2.Normalize(new Vector2(1f, 0.001f));
+        var below = Vector2.Normalize(new Vector2(1f, -0.001f));
+        var left = ShadowProjection(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, above, 1f);
+        var right = ShadowProjection(Vector2.Zero, Vector2.UnitX, Vector2.UnitY, below, 1f);
+        var hand = new Vector2(0.25f, 0.6f);
+        Assert.That(Vector2.Distance(Vector2.Transform(hand, left), Vector2.Transform(hand, right)),
+            Is.LessThan(0.01f), "A movement of a few pixels must not swap the two hands.");
+    }
+
+    [Test]
+    public void SecondLampFillsTheFirstShadowWithoutDoublingDarkness()
+    {
+        var near = ShadowWeight(4, 6, 1);
+        var far = ShadowWeight(16, 6, 1);
+        var alone = ShadowStrength(near, near, 0);
+        var primary = ShadowStrength(near, near + far, 0);
+        var secondary = ShadowStrength(far, near + far, 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(primary, Is.LessThan(alone));
+            Assert.That(secondary, Is.GreaterThan(0).And.LessThan(primary));
+            Assert.That(primary + secondary, Is.LessThan(0.6f));
+            Assert.That(ShadowStrength(near, 2 * near, 0), Is.InRange(alone * 0.45f, alone * 0.65f));
+            Assert.That(ShadowWeight(1, 6, 0), Is.Zero);
+            Assert.That(ShadowWeight(36, 6, 1), Is.Zero);
+            Assert.That(ShadowWeight(49, 6, 1), Is.Zero);
+        });
+    }
+
+    [Test]
+    public void CrossingTwoEqualLightsContinuouslyTransfersDarkness()
+    {
+        var left = ShadowWeight(2.01f * 2.01f, 5f, 1f);
+        var right = ShadowWeight(1.99f * 1.99f, 5f, 1f);
+        Assert.That(ShadowStrength(left, left + right, 0),
+            Is.EqualTo(ShadowStrength(right, left + right, 0)).Within(0.01f));
+        Assert.That(ShadowStrength(left, 4 * left, left * 0.99f), Is.LessThan(0.01f));
+    }
+
+    [Test]
+    public void OffsetStreetlightTestsIncomingRaySeparatelyFromItsShadow()
+    {
+        var origin = new Vector2(1f, 0f);
+        var wall = new Edge(new Vector2(0.5f, 0.38f), new Vector2(0.5f, 0.62f));
+        Assert.That(ShadowReach(Vector2.UnitY, origin, origin, Vector2.UnitX, 1f, 0.12f, [wall]), Is.Zero);
+        Assert.That(ShadowReach(Vector2.Zero, origin, origin, Vector2.UnitX, 1f, 0.12f, [wall]), Is.Positive);
+    }
+
+    [Test]
     public void ShadowStopsAtADoorAndCannotStartBehindIt()
     {
         var door = new Edge(new Vector2(1.5f, -1), new Vector2(1.5f, 1));

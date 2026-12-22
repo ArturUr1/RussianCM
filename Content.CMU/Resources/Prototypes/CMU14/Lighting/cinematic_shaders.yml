@@ -41,6 +41,12 @@
   id: CMUCinematicWallReceiver
   kind: source
   path: /Textures/Shaders/CMU14/Cinematic/receiver.swsl
+
+- type: shader
+  id: CMUCinematicSilhouette
+  kind: source
+  path: /Textures/Shaders/CMU14/Cinematic/silhouette.swsl
+
 - type: shader
   id: CMUCinematicContact
   kind: source
