@@ -15,10 +15,30 @@ public sealed class CMUChatSanitizeTest : GameTest
             var chat = Server.System<CMChatSystem>();
             var marine = SEntMan.SpawnAttachedTo("CMMobHuman", map.GridCoords);
             var xeno = SEntMan.SpawnAttachedTo("CMXenoDrone", map.GridCoords);
-            const string message = "Sniper, synth, medic, m34, m54, radio, carp, parasites, hiveys";
+            static string Capitalize(string word) => char.ToUpperInvariant(word[0]) + word[1..];
+
+            var message = string.Join(", ",
+                Capitalize(Loc.GetString("cm-chatsan-word-sniper")),
+                Loc.GetString("cm-chatsan-word-synth"),
+                Loc.GetString("cm-chatsan-word-medic"),
+                Loc.GetString("cm-chatsan-word-m34"),
+                Loc.GetString("cm-chatsan-word-m54"),
+                Loc.GetString("cm-chatsan-word-radio"),
+                Loc.GetString("cm-chatsan-word-carp"),
+                Loc.GetString("cm-chatsan-word-parasites"),
+                Loc.GetString("cm-chatsan-word-hiveys"));
+            var expected = string.Join(", ",
+                Capitalize(Loc.GetString("cm-chatsan-replacement-sniper")),
+                Loc.GetString("cm-chatsan-replacement-synth"),
+                Loc.GetString("cm-chatsan-replacement-medic"),
+                Loc.GetString("cm-chatsan-replacement-m34"),
+                Loc.GetString("cm-chatsan-word-replacement-m54"),
+                Loc.GetString("cm-chatsan-replacement-console"),
+                Loc.GetString("cm-chatsan-replacement-fish"),
+                Loc.GetString("cm-chatsan-replacement-parasites"),
+                Loc.GetString("cm-chatsan-word-replacement-hiveys"));
             Assert.That(chat.SanitizeMessageReplaceWords(marine, message), Is.EqualTo(message));
-            Assert.That(chat.SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(
-                "Long spitter, fake host, tall healer, fire spitter, fire spitter, talk box, aquatic creature, children, hivelords"));
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(expected));
         });
     }
 

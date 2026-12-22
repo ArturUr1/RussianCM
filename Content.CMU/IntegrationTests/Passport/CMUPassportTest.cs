@@ -1,4 +1,5 @@
 using System.Globalization;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 using Content.IntegrationTests.Pair;
 using Content.Server.CMU14.Passport;
@@ -63,7 +64,7 @@ public sealed class CMUPassportTest
             var comp = entities.GetComponent<CMUPassportComponent>(passport!.Value);
             Assert.That(comp.Holder, Is.EqualTo("Ellen Louise Ripley"));
             Assert.That(comp.Number, Does.Match("^U[0-9]{8}$"));
-            Assert.That(comp.PlaceOfBirth, Does.Contain("JAPAN"));
+            Assert.That(comp.PlaceOfBirth, Is.EqualTo(Loc.GetString("origin-twe-japan-name").ToUpperInvariant()));
             var issued = DateTime.ParseExact(comp.IssueDate, "dd MMM yyyy", CultureInfo.InvariantCulture);
             Assert.That(issued.Year, Is.InRange(2172, 2182));
 
