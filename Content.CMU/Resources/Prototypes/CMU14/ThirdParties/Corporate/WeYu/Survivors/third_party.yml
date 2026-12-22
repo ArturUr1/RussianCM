@@ -14,7 +14,6 @@
 - type: thirdParty
   id: WEYUSurvLarge
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: Weyland-Yutani Survivors
   partyspawn: WEYUSurvSpawnLarge
   blacklistedGamemodes:
@@ -44,7 +43,6 @@
 - type: thirdParty
   id: WEYUSurvMedium
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: Weyland-Yutani Survivors
   partyspawn: WEYUSurvSpawnMedium
   blacklistedGamemodes:
@@ -73,7 +71,6 @@
 - type: thirdParty
   id: WEYUSurvSmall
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: Weyland-Yutani Survivors
   partyspawn: WEYUSurvSpawnSmall
   blacklistedGamemodes:

@@ -12,7 +12,6 @@
   id: CLFSurvsBig
   startingCash: null # the cell carries no colony cash
   announceAsSurvivors: true
-  allowSavedCharacters: true
   partyspawn: CLFSurvsSpawnBig
   blacklistedGamemodes:
     - insurgency
@@ -40,7 +39,6 @@
   id: CLFSurvsMedium
   startingCash: null # the cell carries no colony cash
   announceAsSurvivors: true
-  allowSavedCharacters: true
   partyspawn: CLFSurvsSpawnMedium
   blacklistedGamemodes:
     - insurgency
@@ -68,7 +66,6 @@
   id: CLFSurvsSmall
   startingCash: null # the cell carries no colony cash
   announceAsSurvivors: true
-  allowSavedCharacters: true
   partyspawn: CLFSurvsSpawnSmall
   blacklistedGamemodes:
     - insurgency

@@ -16,7 +16,6 @@
 - type: thirdParty
   id: USArmy
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: US Army Infantry (Full Squad)
   partyspawn: USArmySpawn
   blacklistedGamemodes:
@@ -45,7 +44,6 @@
 - type: thirdParty
   id: USArmyAlt
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: US Army Infantry (Small Team)
   partyspawn: USArmySpawnAlt
   blacklistedGamemodes:
@@ -76,7 +74,6 @@
 - type: thirdParty
   id: USArmyAlt2
   announceAsSurvivors: true
-  allowSavedCharacters: true
   displayName: US Army Infantry (Medium Team)
   partyspawn: USArmySpawnAlt2
   blacklistedGamemodes:
