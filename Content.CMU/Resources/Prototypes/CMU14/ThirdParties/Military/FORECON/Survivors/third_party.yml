@@ -15,6 +15,7 @@
 - type: thirdParty
   id: FORECON
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: FORECONSpawn
   blacklistedGamemodes:
     - insurgency
@@ -45,6 +46,7 @@
 - type: thirdParty
   id: FORECONAlt
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: FORECONSpawnAlt
   blacklistedGamemodes:
     - insurgency
@@ -75,6 +77,7 @@
 - type: thirdParty
   id: FORECONAlt2
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: FORECONSpawnAlt2
   blacklistedGamemodes:
     - insurgency

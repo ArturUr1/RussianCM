@@ -13,6 +13,7 @@
   id: ProdigySurvLarge
   allegiance: Prodigy
   announceAsSurvivors: true
+  allowSavedCharacters: true
   displayName: Prodigy Survivors
   partyspawn: ProdigySurvSpawnLarge
   blacklistedGamemodes:
@@ -42,6 +43,7 @@
   id: ProdigySurvMedium
   allegiance: Prodigy
   announceAsSurvivors: true
+  allowSavedCharacters: true
   displayName: Prodigy Survivors
   partyspawn: ProdigySurvSpawnMedium
   blacklistedGamemodes:
@@ -71,6 +73,7 @@
   id: ProdigySurvSmall
   allegiance: Prodigy
   announceAsSurvivors: true
+  allowSavedCharacters: true
   displayName: Prodigy Survivors
   partyspawn: ProdigySurvSpawnSmall
   blacklistedGamemodes:
