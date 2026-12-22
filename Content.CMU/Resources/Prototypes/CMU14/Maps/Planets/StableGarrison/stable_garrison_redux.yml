@@ -135,12 +135,15 @@
             AU14JobCivilianCorporateAssistant: [1, 1]
 
             CMUJobCorporateLeadResearcher: [1, 1]
-            AU14JobCivilianScientist: [8, 8]
+            AU14JobCivilianScientist: [7, 7] # RuMC edit 8 -> 7
             AU14JobWYGuard: [8, 8]
+            RuMCJobCorporateSynthetic: [1, 1] # RuMC edit
 
             # Security/LEO
             AU14JobCivilianCMBMarshal: [1, 1]
             AU14JobCivilianCMBDeputy: [5, 5]
+            CMUJobCMBWarden: [1, 1]
+            CMUJobCMBGuard: [1, 1]
             AU14JobCivilianCMBDetective: [1, 1]
 
             # Engineering/Logi

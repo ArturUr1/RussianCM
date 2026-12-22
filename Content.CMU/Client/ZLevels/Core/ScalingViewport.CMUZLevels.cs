@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Content.Client._RuMC14.ZLevels.LookDepth; // RuMC edit
 using Content.Client.Examine;
 using Content.Shared.CMU14.ZLevels;
 using Content.Client.CMU14.ZLevels.Core;
@@ -217,7 +218,10 @@ public sealed partial class ScalingViewport
         _crop = _cfg.GetCVar(CMUZRenderSettings.Crop);
         // RuCM CFB-05: preserve the open line of sight through multiple floors.
         var lookUp = lookingUp
-            ? _zLevels.GetOpenUpperShotViewDepth(viewXform.MapUid.Value, fallbackEye.Position.Position, Math.Max(1, maxDepth))
+            // RuMC edit start
+            ? _zLevels.GetOpenUpperShotViewDepth(viewXform.MapUid.Value, fallbackEye.Position.Position,
+                Math.Min(Math.Max(1, maxDepth), _entityManager.System<RuMCZLevelLookDepthClientSystem>().GetRenderDepth(viewEntity)))
+            // RuMC edit end
             : upperMap == null ? 0 : 1;
         var maxOpeningRects = Math.Max(0, _cfg.GetCVar(CMUZLevelsCVars.MaxOpeningRectsPerPass));
         var lowestDepth = 0;

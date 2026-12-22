@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._RuMC14.ZLevels.LookDepth; // RuMC edit
 using Content.Shared.CMU14.ZLevels.Core.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Physics;
@@ -13,12 +14,14 @@ public sealed partial class CMUZLevelShootingSystem
 
     [Dependency] private SharedMapSystem _shotMapLookup = default!;
     [Dependency] private SharedInteractionSystem _shotInteraction = default!;
+    [Dependency] private RuMCZLevelLookDepthSystem _shotLookDepth = default!; // RuMC edit
 
     public bool CanSelectShotMap(EntityUid shooter, EntityUid gun, MapId target)
     {
         var source = Transform(gun).MapID;
         return TryGetShotMapOffset(source, target, out var offset) &&
             offset is < -1 or > 1 &&
+            offset <= _shotLookDepth.GetShotDepthLimit(shooter) && // RuMC edit
             Math.Sign(offset) == GetRequestedShotOffset(shooter, requireReadyGunForLookUp: true);
     }
 
@@ -50,7 +53,8 @@ public sealed partial class CMUZLevelShootingSystem
 
         if (sourceMap is not { } map || Transform(map).MapID != source.MapId ||
             !TryGetShotMapOffset(source.MapId, target.MapId, out var selected) ||
-            Math.Sign(selected) != offset)
+            Math.Sign(selected) != offset || // RuMC edit
+            selected > _shotLookDepth.GetShotDepthLimit(shooter)) // RuMC edit
             return false;
 
         offset = selected;
