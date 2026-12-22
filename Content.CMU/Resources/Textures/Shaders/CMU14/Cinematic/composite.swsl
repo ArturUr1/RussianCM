@@ -11,6 +11,7 @@ uniform sampler2D bloom_compact;
 uniform sampler2D bloom_medium;
 uniform sampler2D bloom_wide;
 uniform bool atmospheric_effects;
+uniform highp float atmosphere_gain;
 uniform highp float local_exposure;
 uniform highp int debug_view;
 uniform bool glow_enabled;
@@ -37,7 +38,7 @@ void fragment()
     highp float air = 1.0 - receiver.r * (1.0 - clamp(receiver.g, 0.0, 1.0));
     highp vec3 radiance = glow_enabled
         ? core * 0.8 + (compact * 0.95 + medium * 0.25 + wide * 0.75) * air : vec3(0.0);
-    radiance += atmosphere * air * 0.24;
+    radiance += atmosphere * air * 0.24 * atmosphere_gain;
     // Visibility comes from native FOV and geometry, never from the brightness of the old frame.
     radiance *= local_exposure * visible;
     highp float peak = max(max(radiance.r, radiance.g), radiance.b);

@@ -9,9 +9,11 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Standing;
 using Content.Shared.Stealth.Components;
 using Content.Shared.Tag;
+using Content.Shared.Vehicle.Components;
 using Robust.Client.ComponentTrees;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.Utility;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
@@ -131,13 +133,15 @@ internal sealed class CinematicContactRenderer : IDisposable
         var actor = _entities.HasComponent<MobStateComponent>(uid);
         _entities.TryGetComponent<CMUCinematicContactComponent>(uid, out var contact);
         var item = !actor && sprite.DrawDepth == (int) Depth.Items && _entities.HasComponent<ItemComponent>(uid);
-        if (!actor && contact == null)
+        // CollisionWake disables physics for a sleeping item on a grid. Its visible
+        // footprint must survive that transition until the item is actually picked up.
+        if (!actor && !item && contact == null)
         {
             // Freestanding poles use Mobs to sort their tall sprites above the player.
-            if (!item && sprite.DrawDepth is not ((int) Depth.Objects or (int) Depth.SmallObjects
+            if (sprite.DrawDepth is not ((int) Depth.Objects or (int) Depth.SmallObjects
                     or (int) Depth.LargeObjects or (int) Depth.Mobs)
                 || !_entities.TryGetComponent<PhysicsComponent>(uid, out var physics)
-                || !physics.CanCollide || !item && !physics.Hard || _tags.HasTag(uid, Platform))
+                || !physics.CanCollide || !physics.Hard || _tags.HasTag(uid, Platform))
                 return true;
         }
         if (!_visibility.VisibleSurface(uid, xform)
@@ -148,8 +152,10 @@ internal sealed class CinematicContactRenderer : IDisposable
             return true;
 
         var (origin, rotation) = _transform.GetWorldPositionRotation(xform);
+        // Reserve the front of the list for actors. Give props a small distance advantage
+        // without letting a distant chair displace a weapon at the viewer's feet.
         var score = Vector2.DistanceSquared(origin, _frame.Viewport.Eye!.Position.Position)
-            + (actor ? -1024f : item ? 512f : 0f);
+            + (actor ? -1024f : item ? 6.25f : 0f);
         var index = _casters.Count;
         while (index > 0 && (_casters[index - 1].Score > score
             || _casters[index - 1].Score == score && _casters[index - 1].Uid.Id > uid.Id))
@@ -178,14 +184,35 @@ internal sealed class CinematicContactRenderer : IDisposable
         var foot = center - _up * (height * 0.36f);
         var size = new Vector2(width, 0.25f);
         var strength = 0.27f;
-        var standing = !caster.Actor && sprite.DrawDepth == (int) Depth.Mobs;
-        var flat = caster.Item || caster.Actor && _standing.IsDown(caster.Uid);
-        if (flat)
+        // Mobs also sorts tall props and multi-tile vehicles above players. Only the
+        // former stand on a narrow pivot. A tank casts its whole, already top-down hull.
+        var longest = Math.Max(bounds.Width, bounds.Height);
+        var hull = !caster.Actor && !caster.Item && caster.Contact == null
+            && (longest > 2.5f || _entities.HasComponent<VehicleComponent>(caster.Uid));
+        var small = caster.Actor && sprite.DrawDepth == (int) Depth.SmallMobs;
+        var standing = !caster.Actor && !hull && sprite.DrawDepth == (int) Depth.Mobs;
+        var groundReach = 0f;
+        if (hull)
         {
-            // A prone body or dropped weapon stays on the floor in its rendered orientation.
             foot = center;
-            size = caster.Actor ? new Vector2(0.85f, 0.33f) : new Vector2(Math.Min(width, 0.42f), 0.12f);
-            strength = caster.Actor ? 0.26f : 0.13f;
+            size = bounds.Size * 0.6f;
+            groundReach = Math.Clamp(longest * 0.12f, 0.2f, 0.5f);
+        }
+        else if (small || caster.Item)
+        {
+            // SmallMobs occupy only part of a padded frame. Preserve the sprite's
+            // orientation and use a short sweep from the actual silhouette.
+            foot = center;
+            size = new Vector2(Math.Min(width, 0.42f), 0.12f);
+            strength = 0.13f;
+            groundReach = small ? 0.1f : 0.075f;
+        }
+        else if (caster.Actor && _standing.IsDown(caster.Uid))
+        {
+            foot = center;
+            size = new Vector2(0.85f, 0.33f);
+            strength = 0.26f;
+            groundReach = 0.14f;
         }
         else if (caster.Actor)
         {
@@ -214,11 +241,15 @@ internal sealed class CinematicContactRenderer : IDisposable
         var offset = foot - center;
         var pivot = new Vector2(Vector2.Dot(offset, _right), Vector2.Dot(offset, _up));
         var local = sprite.LocalMatrix * Matrix3Helpers.CreateTransform(Vector2.Zero, rendered + eye);
-        local.Translation = Vector2.Zero;
-        var scale = MathF.Min(EyeManager.PixelsPerMeter,
-            (Cell - 8f) / Math.Max(0.1f, Math.Max(bounds.Width, bounds.Height)));
-        var span = Math.Clamp(Math.Max(bounds.Width, bounds.Height) * 0.5f + 0.08f, 0.3f, 1.5f);
-        return new Pose(foot, pivot, axis, size, strength, height, scale, local, standing, flat, span);
+        // Leave a transparent border even while a multi-tile hull turns between cardinals.
+        if (hull)
+        {
+            var axisX = Vector2.Normalize(Vector2.TransformNormal(Vector2.UnitX, local));
+            longest *= MathF.Abs(axisX.X) + MathF.Abs(axisX.Y);
+        }
+        var scale = MathF.Min(EyeManager.PixelsPerMeter, (Cell - 8f) / Math.Max(0.1f, longest));
+        var span = Math.Clamp(longest * 0.5f + 0.08f, 0.3f, hull ? 4f : 1.5f);
+        return new Pose(foot, pivot, axis, size, strength, height, scale, local, standing, groundReach, span);
     }
 
     private bool DrawSilhouette(int slot, in Caster caster, in Pose pose, ref int used)
@@ -242,13 +273,29 @@ internal sealed class CinematicContactRenderer : IDisposable
             if (layer.ActualRsi?.TryGetState(layers[i].RsiState, out var state) == true)
             {
                 facing = SpriteComponent.Layer.GetDirection(state.RsiDirections, angle);
-                var dir = layer.EffectiveDirection(state, angle, sprite.EnableDirectionOverride ? sprite.DirectionOverride : null);
+                // Apply the same directional bias and override order as SpriteSystem.RenderLayer.
+                var dir = sprite.EnableDirectionOverride ? sprite.DirectionOverride.Convert(state.RsiDirections) : facing;
+                dir = dir.OffsetRsiDir(layer.DirOffset);
                 texture = state.GetFrame(dir, layers[i].AnimationFrame);
             }
             if (texture == null || texture == Texture.White)
                 continue;
             layer.GetLayerDrawMatrix(facing, out var local);
-            var transform = local * pose.Local * target;
+            // Vehicles set NoRotation on the sprite, then opt individual layers back
+            // into world rotation. Their manually counter-rotated RSI frames need both.
+            var parent = pose.Local;
+            if (sprite.GranularLayersRendering && layer.RenderingStrategy != LayerRenderingStrategy.UseSpriteStrategy)
+            {
+                var rotation = layer.RenderingStrategy switch
+                {
+                    LayerRenderingStrategy.NoRotation => Angle.Zero,
+                    LayerRenderingStrategy.SnapToCardinals => angle - angle.RoundToCardinalAngle(),
+                    _ => angle,
+                };
+                parent = sprite.LocalMatrix * Matrix3Helpers.CreateTransform(Vector2.Zero, rotation);
+            }
+            parent.Translation -= pose.Local.Translation;
+            var transform = local * parent * target;
             var rect = Box2.CenteredAround(Vector2.Zero, texture.Size / (float) EyeManager.PixelsPerMeter);
             // Oversized or rotated overlays must never write into a neighbouring cell.
             var region = transform.TransformBox(rect);
@@ -257,7 +304,7 @@ internal sealed class CinematicContactRenderer : IDisposable
                 continue;
 
             var shader = _masks.Get(used);
-            var corners = caster.Actor || pose.Standing ? FrameCorners(texture) : Vector4.Zero;
+            var corners = caster.Actor || pose.Standing || pose.Flat ? FrameCorners(texture) : Vector4.Zero;
             if (_corners[used] != corners)
             {
                 _corners[used] = corners;
@@ -317,7 +364,7 @@ internal sealed class CinematicContactRenderer : IDisposable
             var extent = MathF.Min(pose.Height * scale * Math.Clamp(0.28f + 0.29f * distance, 0.34f, 1.52f),
                 source.Radius - distance);
             if (pose.Flat)
-                extent = Math.Min(extent, caster.Item ? 0.075f : 0.14f);
+                extent = Math.Min(extent, pose.GroundReach);
             var free = CinematicLightingGeometry.ShadowReach(source.Position, caster.Origin, pose.Foot, ray,
                 extent, pose.Size.X * 0.5f, CollectionsMarshal.AsSpan(mesh.Edges));
             if (free < 0.06f)
@@ -363,11 +410,16 @@ internal sealed class CinematicContactRenderer : IDisposable
             ref readonly var caster = ref casters[slot];
             ref readonly var prepared = ref _prepared[slot];
             var pose = prepared.Pose;
-            var binding = new Binding(caster.Origin, pose.Foot, pose.Axis, pose.Size, pose.Strength, 0f, false, default, default);
-            Bind(slot, binding);
-            _frame.SetWorldTransform(Matrix3x2.Identity);
-            var extent = Vector2.Abs(pose.Axis) * pose.Size.X + Vector2.Abs(new Vector2(-pose.Axis.Y, pose.Axis.X)) * pose.Size.Y;
-            _frame.Handle.DrawRect(Box2.CenteredAround(pose.Foot, extent * 1.6f), Color.White);
+            // Ground projections already cover their point of contact. Drawing another
+            // ellipse at the frame centre can produce a detached spot beside the sprite.
+            if (!pose.Flat || prepared.Start == prepared.End)
+            {
+                var binding = new Binding(caster.Origin, pose.Foot, pose.Axis, pose.Size, pose.Strength, 0f, false, default, default);
+                Bind(slot, binding);
+                _frame.SetWorldTransform(Matrix3x2.Identity);
+                var extent = Vector2.Abs(pose.Axis) * pose.Size.X + Vector2.Abs(new Vector2(-pose.Axis.Y, pose.Axis.X)) * pose.Size.Y;
+                _frame.Handle.DrawRect(Box2.CenteredAround(pose.Foot, extent * 1.6f), Color.White);
+            }
             if (prepared.Start == prepared.End)
                 continue;
 
@@ -388,8 +440,9 @@ internal sealed class CinematicContactRenderer : IDisposable
                 if (pose.Flat)
                 {
                     _frame.SetWorldTransform(Matrix3x2.Identity);
-                    var shifted = pose.Foot + cast.Direction * cast.Reach;
-                    _frame.Handle.DrawRect(Box2.CenteredAround(shifted, new Vector2(pose.Span * 2f)), Color.White);
+                    var sweep = cast.Direction * cast.Reach;
+                    var area = new Vector2(pose.Span * 2f) + Vector2.Abs(sweep);
+                    _frame.Handle.DrawRect(Box2.CenteredAround(pose.Foot + sweep * 0.5f, area), Color.White);
                     continue;
                 }
                 var projection = CinematicLightingGeometry.ShadowProjection(Vector2.Zero,
@@ -436,7 +489,10 @@ internal sealed class CinematicContactRenderer : IDisposable
     private readonly record struct Prepared(Pose Pose, int Start, int End);
     private readonly record struct Projection(int Source, Vector2 Direction, float Length, float Reach, float Strength);
     private readonly record struct Pose(Vector2 Foot, Vector2 Pivot, Vector2 Axis, Vector2 Size, float Strength,
-        float Height, float Scale, Matrix3x2 Local, bool Standing, bool Flat, float Span);
+        float Height, float Scale, Matrix3x2 Local, bool Standing, float GroundReach, float Span)
+    {
+        public bool Flat => GroundReach > 0f;
+    }
     private readonly record struct Caster(EntityUid Uid, SpriteComponent Sprite, Vector2 Origin, Angle Rotation,
         bool Actor, bool Item, CMUCinematicContactComponent? Contact, float Score);
 }

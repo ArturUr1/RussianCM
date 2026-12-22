@@ -8,6 +8,13 @@ uniform highp float source_energy;
 uniform highp float source_rotation;
 uniform bool has_light_mask;
 uniform sampler2D light_mask;
+// XY is the live barrel direction, zero for all other sources. Z enables exhaust.
+uniform highp vec3 muzzle_axis;
+
+highp vec2 muzzleLocal(highp vec2 delta)
+{
+    return vec2(dot(delta, muzzle_axis.xy), dot(delta, vec2(-muzzle_axis.y, muzzle_axis.x)));
+}
 
 highp float sourceMaskRadius(highp vec2 position, highp float width, highp float radius)
 {

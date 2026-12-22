@@ -1,7 +1,8 @@
+using System.Numerics;
+using Content.Client.CMU14.PlanetSky;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Lighting;
 using Robust.Shared.Configuration;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Client.CMU14.Lighting;
@@ -9,6 +10,10 @@ namespace Content.Client.CMU14.Lighting;
 /// <summary>Reuses native muzzle/explosion entities and the replicated light state; sends no messages.</summary>
 public sealed partial class CinematicReactiveLightSystem : EntitySystem
 {
+    private const string MuzzleProfile = "CMUMuzzleFlash";
+    private const string LauncherProfile = "CMULauncherFlash";
+
+    [Dependency] private CMUCombatParticleSystem _particles = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IConfigurationManager _config = default!;
     private readonly Dictionary<EntityUid, ColorState> _colors = new();
@@ -31,14 +36,32 @@ public sealed partial class CinematicReactiveLightSystem : EntitySystem
     }
 
     /// <summary>Called where the existing client muzzle light has actually been configured.</summary>
-    public void MuzzleFlash(EntityUid uid)
+    public void MuzzleFlash(EntityUid uid, EntityUid gun)
     {
         if (_config.GetCVar(CCVars.CMUCinematicLighting) == 0)
             return;
+
+        // Use the cached family lookup, independent of the particle quality and the
+        // first-person prediction path. The base-game RPG-7 is outside the RMC tree.
+        var launcher = MetaData(gun).EntityPrototype is { } weapon
+            && (weapon.ID == "WeaponLauncherRocket" || _particles.HasBackblast(weapon.ID));
         var emitter = EnsureComp<CMUCinematicEmitterComponent>(uid);
         emitter.NetSyncEnabled = false;
-        emitter.Profile = "CMUMuzzleFlash";
+        emitter.Profile = launcher ? LauncherProfile : MuzzleProfile;
         emitter.PulseStarted = _timing.CurTime;
+        EntityManager.System<CinematicLightingCaptureSystem>().OnMuzzleFlash();
+    }
+
+    // The effect transform follows the tracked barrel. The independent mask
+    // rotation of the native point light is usually zero even on a moving turret.
+    internal static Vector3 MuzzleAxis(in CinematicLightSource source)
+    {
+        return source.Profile.ID switch
+        {
+            MuzzleProfile => new Vector3(source.EntityRotation.ToVec(), 0f),
+            LauncherProfile => new Vector3(source.EntityRotation.ToVec(), 1f),
+            _ => Vector3.Zero,
+        };
     }
 
     public float GetPulse(CMUCinematicEmitterComponent emitter, CMUCinematicLightProfilePrototype profile)

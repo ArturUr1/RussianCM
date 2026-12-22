@@ -1,4 +1,6 @@
+using System.Linq;
 using System.Numerics;
+using Content.Client._RMC14.Vehicle;
 using Content.Client.CMU14.Lighting;
 using Content.Client.Power.Components;
 using Content.Client.Viewport;
@@ -12,6 +14,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Graphics;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using ClientEye = Robust.Shared.Graphics.Eye;
 using Content.Client.Graphics;
@@ -415,22 +418,43 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
-    public async Task OffsetTrafficLightCastsFromItsBaseUnderTwoLamps()
+    public Task OffsetTrafficLightCastsFromItsBaseUnderTwoLamps() =>
+        CheckShadowGeometry("RMCTrafficLight", upright: true);
+
+    [TestCase("RuMCVehicleCLFTank")]
+    [TestCase("CMMobRat")]
+    [TestCase("CMWeaponPistolM1984Empty")]
+    [TestCase("RMCWeaponRifleM54C")]
+    public Task FloorShadowsStayAttachedToTheSprite(string prototype) =>
+        CheckShadowGeometry(prototype, upright: false);
+
+    private async Task CheckShadowGeometry(string prototype, bool upright)
     {
         var testMap = await Pair.CreateTestMap();
-        NetEntity trafficNet = default;
+        NetEntity casterNet = default;
         await Server.WaitPost(() =>
         {
             Server.PlayerMan.SetAttachedEntity(ServerSession!, testMap.Grid.Owner);
-            trafficNet = SEntMan.GetNetEntity(SEntMan.SpawnEntity("RMCTrafficLight", testMap.GridCoords));
+            casterNet = SEntMan.GetNetEntity(SEntMan.SpawnEntity(prototype, testMap.GridCoords));
         });
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
         {
-            var traffic = CEntMan.GetEntity(trafficNet);
-            var sprite = CEntMan.GetComponent<SpriteComponent>(traffic);
-            var coords = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(traffic);
-            var xform = CEntMan.GetComponent<TransformComponent>(traffic);
+            var caster = CEntMan.GetEntity(casterNet);
+            var sprite = CEntMan.GetComponent<SpriteComponent>(caster);
+            var coords = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(caster);
+            var xform = CEntMan.GetComponent<TransformComponent>(caster);
+            if (prototype == "RuMCVehicleCLFTank")
+            {
+                CEntMan.System<SharedTransformSystem>().SetWorldRotation(caster, Angle.FromDegrees(-90));
+                CEntMan.System<VehicleExactCardinalDirectionSystem>().FrameUpdate(0f);
+                Assert.That(sprite.DirectionOverride, Is.EqualTo(Direction.West));
+            }
+            else if (prototype == "RMCWeaponRifleM54C")
+            {
+                // Sleeping ground items on a grid are still visible after CollisionWake disables collision.
+                CEntMan.System<SharedPhysicsSystem>().SetCanCollide(caster, false);
+            }
             var clyde = Client.ResolveDependency<IClyde>();
             using var viewport = clyde.CreateViewport(new Vector2i(256, 192));
             viewport.Eye = new ClientEye { Position = coords };
@@ -455,16 +479,49 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             frame.Sources.Add(Lamp(xform.GridUid!.Value, Vector2.UnitX * 2));
             frame.Sources.Add(Lamp(xform.MapUid!.Value, -Vector2.UnitX * 2));
             Draw();
-            Assert.That(quads, Has.Count.EqualTo(3), "Contact plus two opposing projections.");
-            Assert.That(Vector2.Distance(quads[0].Center, coords.Position), Is.LessThan(0.001f),
-                "The off-centre 64px art must not move the pole base.");
+            if (upright)
+            {
+                Assert.That(quads, Has.Count.EqualTo(3), "Contact plus two opposing projections.");
+                Assert.That(Vector2.Distance(quads[0].Center, coords.Position), Is.LessThan(0.001f),
+                    "The off-centre 64px art must not move the pole base.");
+            }
+            else
+            {
+                Assert.That(quads, Has.Count.EqualTo(2), "Each lamp sweeps the footprint from the sprite itself.");
+                var bounds = CEntMan.System<SpriteSystem>().GetLocalBounds((caster, sprite));
+                var centre = coords.Position + sprite.Offset;
+                if (prototype == "RuMCVehicleCLFTank")
+                {
+                    // A west-facing hull already has horizontal art. The layer's counterrotation
+                    // and the world rotation must cancel before writing it into the atlas.
+                    var firstLayer = drawing.Invocations.First(c =>
+                        c.Method.Name == nameof(DrawingHandleWorld.DrawTextureRectRegion));
+                    var transform = (Matrix3x2) drawing.Invocations.TakeWhile(c => c != firstLayer)
+                        .Last(c => c.Method.Name == nameof(DrawingHandleWorld.SetTransform)).Arguments[0];
+                    var hull = sprite[0];
+                    Assert.That(firstLayer.Arguments[0], Is.SameAs(hull.ActualRsi![hull.RsiState]
+                        .GetFrame(RsiDirection.West, hull.AnimationFrame)));
+                    Assert.That(transform.M11, Is.Positive);
+                    Assert.That(transform.M12, Is.EqualTo(0f).Within(0.001f));
+                }
+                var maxShift = prototype == "RuMCVehicleCLFTank" ? 0.3f : 0.065f;
+                foreach (var quad in quads)
+                {
+                    Assert.That(quad.Width, Is.GreaterThanOrEqualTo(bounds.Width),
+                        "A wide hull cannot be clipped to the width of a pole.");
+                    Assert.That(quad.Height, Is.GreaterThanOrEqualTo(bounds.Height));
+                    Assert.That(Vector2.Distance(quad.Center, centre), Is.InRange(0.01f, maxShift),
+                        "A floor sprite's shadow must not move to a humanoid foot pivot.");
+                }
+                Assert.That((quads[0].Center.X - centre.X) * (quads[1].Center.X - centre.X), Is.Negative);
+            }
             frame.Sources.RemoveAt(1);
             Draw();
-            Assert.That(quads, Has.Count.EqualTo(2));
-            frame.Sources[0] = frame.Sources[0] with { Uid = traffic };
+            Assert.That(quads, Has.Count.EqualTo(upright ? 2 : 1));
+            frame.Sources[0] = frame.Sources[0] with { Uid = caster };
             Draw();
             Assert.That(quads, Has.Count.EqualTo(1), "An emitter cannot cast a shadow of itself.");
-            CEntMan.System<SpriteSystem>().SetVisible((traffic, sprite), false);
+            CEntMan.System<SpriteSystem>().SetVisible((caster, sprite), false);
             Draw();
             Assert.That(quads, Is.Empty, "A hidden sprite must leave no contact or projection.");
 
@@ -483,7 +540,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         });
         await Server.WaitPost(() =>
         {
-            SEntMan.DeleteEntity(SEntMan.GetEntity(trafficNet));
+            SEntMan.DeleteEntity(SEntMan.GetEntity(casterNet));
             Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
         });
     }

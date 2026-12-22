@@ -71,6 +71,19 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
         }
     }
 
+    private long? _armedShot;
+
+    internal void ArmShot() => _armedShot = Stopwatch.GetTimestamp();
+
+    internal void OnMuzzleFlash()
+    {
+        if (_armedShot is not { } started)
+            return;
+        _armedShot = null;
+        if (Stopwatch.GetElapsedTime(started).TotalSeconds < 10)
+            Snapshot();
+    }
+
     internal void Snapshot()
     {
         if (_active || _eyes.MainViewport is not ScalingViewport viewport)

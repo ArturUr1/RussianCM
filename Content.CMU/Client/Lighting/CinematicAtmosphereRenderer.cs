@@ -28,6 +28,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     private readonly CinematicOcclusionRenderer _occlusion;
     private readonly CinematicLightingQuality _quality;
     private readonly CinematicShaderPool _shaders;
+    private readonly (int Index, float Score)[] _beams;
     private readonly Action _draw;
     public int LastSources { get; private set; }
 
@@ -45,6 +46,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         _occlusion = occlusion;
         _quality = quality;
         _shaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicAtmosphere"), quality.AtmosphericSources);
+        _beams = new (int, float)[quality.AtmosphericSources + 1];
         _draw = Draw;
     }
 
@@ -58,7 +60,12 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         var strength = _config.GetCVar(CCVars.CMUCinematicAtmosphere);
         if (strength <= 0f)
             return;
+        var count = SelectBeams();
+        if (count == 0)
+            return;
+        var cutoff = count == _beams.Length ? _beams[--count].Score : 0f;
         var sky = _wind.Sample(_frame.MapUid);
+        var reducedMotion = _config.GetCVar(CCVars.ReducedMotion);
         var haze = Math.Clamp(0.35f * sky.Storm + 0.5f * (sky.Ash + sky.Sand + sky.Snow), 0f, 0.85f);
         _smoke.Clear();
         _clouds.Clear();
@@ -73,13 +80,18 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
             if (_clouds.Count >= 64)
                 break;
         }
-        foreach (var source in _frame.Sources)
+        for (var i = 0; i < count; i++)
         {
-            if (source.Profile.Atmosphere <= 0f || LastSources >= _quality.AtmosphericSources)
+            var (index, score) = _beams[i];
+            var gain = BeamGain(score, cutoff);
+            if (gain <= 0f)
                 continue;
+            var source = _frame.Sources[index];
+            var outside = (sky.Outdoor || source.Profile.BeamCone)
+                && !_space.Enclosed(new MapCoordinates(source.Position, _frame.Map));
             var roomDensity = _entities.TryGetComponent<CMUCinematicAtmosphereComponent>(source.Grid ?? _frame.MapUid, out var room)
                 ? room.Density : 0.12f;
-            if (haze > 0f && !_space.Enclosed(new MapCoordinates(source.Position, _frame.Map)))
+            if (outside)
                 roomDensity += haze;
             var density = CombineDensity(strength, roomDensity);
             if (density <= 0f)
@@ -102,16 +114,54 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
                 min = distance;
                 cloudStrength = strength;
             }
+            shader.SetParameter("haze_flow", HazeFlow(outside, reducedMotion, sky.Outdoor, sky.Drift));
             shader.SetParameter("cloud_position", nearest);
             shader.SetParameter("cloud_density", cloudStrength);
             shader.SetParameter("atmosphere_density", Math.Clamp(density, 0f, 1f));
-            shader.SetParameter("atmosphere_strength", Math.Clamp(source.Profile.Atmosphere, 0f, 4f));
+            shader.SetParameter("atmosphere_strength", Math.Clamp(source.Profile.Atmosphere, 0f, 4f) * gain);
             shader.SetParameter("beam_width", Math.Clamp(source.Profile.BeamWidth, 0.2f, 2f));
             shader.SetParameter("beam_falloff", Math.Clamp(source.Profile.BeamFalloff, 0.2f, 5f));
             shader.SetParameter("beam_cone", source.Profile.BeamCone);
             _frame.Handle.UseShader(shader);
             _occlusion.DrawMesh(mesh);
         }
+    }
+
+    // Keep one challenger so that the last visible beam fades before the slots swap.
+    // Wall reveal can change energy after the main list has already been sorted.
+    private int SelectBeams()
+    {
+        var count = 0;
+        for (var i = 0; i < _frame.Sources.Count; i++)
+        {
+            var source = _frame.Sources[i];
+            if (source.Profile.Atmosphere <= 0f || source.Energy <= 0f)
+                continue;
+            var score = source.Score * Math.Min(1f, source.Energy) * Math.Min(1f, source.Profile.Atmosphere * 2f);
+            var slot = count;
+            while (slot > 0 && _beams[slot - 1].Score < score)
+                slot--;
+            if (slot >= _beams.Length)
+                continue;
+            count = Math.Min(count + 1, _beams.Length);
+            for (var j = count - 1; j > slot; j--)
+                _beams[j] = _beams[j - 1];
+            _beams[slot] = (i, score);
+        }
+        return count;
+    }
+
+    internal static float BeamGain(float score, float cutoff) => CinematicLightingGeometry.BudgetGain(score, cutoff);
+
+    // XY is integrated wind displacement. Z enables a gentle breeze on maps without
+    // a climate clock. W keeps the outdoor pattern visible even with reduced motion.
+    internal static Vector4 HazeFlow(bool outside, bool reducedMotion, bool hasClimate, Vector2 drift)
+    {
+        if (!outside)
+            return Vector4.Zero;
+        if (reducedMotion)
+            return Vector4.UnitW;
+        return hasClimate ? new Vector4(drift * 0.24f, 0f, 1f) : new Vector4(0f, 0f, 1f, 1f);
     }
 
     internal static float CombineDensity(float userDensity, float roomDensity) =>

@@ -118,13 +118,14 @@ internal sealed class CinematicRenderContext
     {
         var emission = source.LuminousPosition ?? source.EmissionPosition;
         var binding = new SourceBinding(source.Position, emission, source.Radius,
-            source.Color, source.Energy, source.Rotation, source.Mask);
+            source.Color, source.Energy, source.Rotation, source.Mask, CinematicReactiveLightSystem.MuzzleAxis(source));
         if (_sourceBindings.TryGetValue(shader, out var previous) && previous == binding)
             return;
         _sourceBindings[shader] = binding;
         shader.SetParameter("source_position", source.Position);
         shader.SetParameter("emission_position", emission);
         shader.SetParameter("source_radius", source.Radius);
+        shader.SetParameter("muzzle_axis", binding.MuzzleAxis);
         var linear = Color.FromSrgb(source.Color);
         shader.SetParameter("source_color", new Vector3(linear.R, linear.G, linear.B));
         shader.SetParameter("source_energy", source.Energy);
@@ -146,5 +147,5 @@ internal sealed class CinematicRenderContext
     private readonly record struct FrameBinding(Vector2i Size, Vector2 Origin, Vector2 X, Vector2 Y,
         Vector2 Eye, bool DrawFov, Texture Fov);
     private readonly record struct SourceBinding(Vector2 Position, Vector2 Emission, float Radius,
-        Color Color, float Energy, Angle Rotation, ProtoId<LightMaskPrototype>? Mask);
+        Color Color, float Energy, Angle Rotation, ProtoId<LightMaskPrototype>? Mask, Vector3 MuzzleAxis);
 }

@@ -4,12 +4,38 @@ blend_mode add;
 #include "/Textures/Shaders/CMU14/Cinematic/source.swsl"
 
 uniform highp float atmosphere_density;
+uniform highp vec4 haze_flow;
 uniform highp vec2 cloud_position;
 uniform highp float cloud_density;
 uniform highp float atmosphere_strength;
 uniform highp float beam_width;
 uniform highp float beam_falloff;
 uniform bool beam_cone;
+
+// Evaluate the four corners of one value-noise cell together. All lights sample
+// the same continuous field, so overlapping beams illuminate the same wisps.
+highp float airNoise(highp vec2 point)
+{
+    highp vec2 cell = floor(point);
+    highp vec2 f = fract(point);
+    f = f * f * (3.0 - 2.0 * f);
+    highp vec4 x = fract((cell.x + vec4(0.0, 1.0, 0.0, 1.0)) * 0.1031);
+    highp vec4 y = fract((cell.y + vec4(0.0, 0.0, 1.0, 1.0)) * 0.11369);
+    highp vec4 h = x * (y + 33.33) + y * (x + 33.33);
+    h = fract((h + x) * (h + y));
+    return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
+highp float airCoverage(highp vec2 world)
+{
+    highp vec2 drift = haze_flow.xy + vec2(0.14, -0.035) * (TIME * haze_flow.z);
+    highp vec2 p = world - drift;
+    highp float bank = airNoise(vec2(0.62 * p.x - 0.12 * p.y, 0.24 * p.x + 1.48 * p.y));
+    p -= 0.22 * drift;
+    highp float strand = airNoise(vec2(1.12 * p.x + 0.42 * p.y, -0.46 * p.x + 3.16 * p.y) + bank);
+    highp float cover = smoothstep(0.32, 0.78, mix(bank, strand, 0.42));
+    return 0.025 + 0.88 * cover * cover;
+}
 
 void fragment()
 {
@@ -28,12 +54,15 @@ void fragment()
         beam *= (1.0 - smoothstep(0.35, 0.65, across / max(along, 0.01)))
             * smoothstep(0.0, 0.35, along);
     }
-    // Optical depth avoids multiplying several small artistic sliders into invisibility.
+    if (beam <= 0.001 || radial <= 0.0)
+        discard;
+    // Thin, broken banks in the open air. Local smoke still scatters in clear gaps.
     highp float density = atmosphere_density;
+    if (haze_flow.w > 0.5 || beam_cone)
+        density *= airCoverage(world) * (1.0 - smoothstep(0.45, 1.0, distance / source_radius));
     if (cloud_density > 0.0 && visibleAt(cloud_position) > 0.5)
         density += cloud_density * (1.0 - smoothstep(0.25, 1.25, length(world - cloud_position)));
     highp float scattering = 1.0 - exp(-min(density, 1.0) * atmosphere_strength * 5.5);
     highp float depth = pow(radial, beam_falloff) * smoothstep(0.02, 0.45, distance);
-    highp float dust = 0.98 + 0.02 * sin(dot(world, vec2(1.7, 0.63))) * sin(dot(world, vec2(-0.41, 2.2)));
-    COLOR = vec4(source_color * scattering * depth * beam * source_energy * dust, 1.0);
+    COLOR = vec4(source_color * scattering * depth * beam * source_energy, 1.0);
 }

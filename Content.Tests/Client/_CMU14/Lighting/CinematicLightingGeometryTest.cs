@@ -139,6 +139,41 @@ public sealed class CinematicLightingGeometryTest
     }
 
     [Test]
+    public void FractionalPanMovesTheLightAndCornerByTheSamePixelCount()
+    {
+        var lamp = new Vector2(199.5f, -133.495f);
+        var corner = new Vector2(201f, -135f);
+        var basis = Matrix3x2.CreateScale(32, -32);
+        var world = BuildMesh([new Edge(corner, corner + Vector2.UnitY)], lamp);
+        var points = new List<Vector2>();
+        SnapFan(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(world), basis, points);
+        Assert.That(points.Count, Is.GreaterThan(4));
+        var origin = Vector2.Transform(lamp, basis);
+        for (var k = 0; k < 40; k++)
+        {
+            var camera = FanCamera(basis * Matrix3x2.CreateTranslation(-origin + new Vector2(k * 0.07f, k * 0.03f)));
+            var moved = Vector2.Transform(points[0], camera);
+            Assert.That(Vector2.Distance(moved, new Vector2(k * 0.07f, k * 0.03f)), Is.LessThan(1.42f));
+            foreach (var point in points)
+            {
+                var pixel = Vector2.Transform(point, camera);
+                Assert.That(pixel.X, Is.EqualTo(MathF.Round(pixel.X)));
+                Assert.That(pixel - moved, Is.EqualTo(point - points[0]));
+            }
+        }
+    }
+
+    [Test]
+    public void ADisplayFadesBeforeTheBudgetSlotChangesHands()
+    {
+        Assert.That(BudgetGain(1f, 0), Is.EqualTo(1f));
+        Assert.That(BudgetGain(1f, 1f), Is.Zero);
+        Assert.That(BudgetGain(1f, 1.1f), Is.Zero);
+        Assert.That(BudgetGain(1f, 0.99f), Is.LessThan(0.01f));
+        Assert.That(BudgetGain(1f, 0.85f), Is.InRange(0.25f, 0.75f));
+    }
+
+    [Test]
     public void CrossingALampDoesNotMirrorTheSilhouette()
     {
         var above = Vector2.Normalize(new Vector2(1f, 0.001f));

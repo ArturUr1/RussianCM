@@ -29,6 +29,14 @@ public static class CinematicLightingGeometry
         return fraction < 1f ? (1f - fraction) * (1f - fraction) : 0f;
     }
 
+    internal static float BudgetGain(float score, float cutoff)
+    {
+        if (score <= cutoff)
+            return 0f;
+        var t = Math.Clamp((score - cutoff) / (0.3f * score), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
     public static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
     public static float RayDistance(Vector2 origin, Vector2 direction, in Edge edge, float maximum)
@@ -167,6 +175,11 @@ public static class CinematicLightingGeometry
         vertices.Add(vertices[1]);
         return true;
     }
+
+    // Round just the camera translation. Otherwise a fractional pan changes which
+    // rays collapse together, bending the edge all the way from a corner to the floor.
+    internal static Matrix3x2 FanCamera(Matrix3x2 transform) => Matrix3x2.CreateTranslation(
+        MathF.Floor(transform.M31 + 0.5f), MathF.Floor(transform.M32 + 0.5f));
 
     /// <summary>
     /// Clyde rounds each vertex to the target pixel grid. At a silhouette corner the near and

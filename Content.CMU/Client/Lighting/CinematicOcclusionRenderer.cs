@@ -279,14 +279,16 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
         if (!mesh.Valid)
             return;
         var transform = _frame.WorldToTarget;
-        if (mesh.PixelTransform != transform)
+        var basis = transform;
+        basis.Translation = Vector2.Zero;
+        if (mesh.PixelTransform != basis)
         {
-            SnapFan(CollectionsMarshal.AsSpan(mesh.Vertices), transform, mesh.Pixels);
-            mesh.PixelTransform = transform;
+            SnapFan(CollectionsMarshal.AsSpan(mesh.Vertices), basis, mesh.Pixels);
+            mesh.PixelTransform = basis;
         }
         if (mesh.Pixels.Count == 0)
             return;
-        _frame.Handle.SetTransform(Matrix3x2.Identity);
+        _frame.Handle.SetTransform(FanCamera(transform));
         _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan,
             CollectionsMarshal.AsSpan(mesh.Pixels), Color.White);
         _frame.Handle.SetTransform(transform);

@@ -211,7 +211,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
         if (!resources.SurfacePrepared)
             resources.Bloom.Render(resources.Emission, resources.OpticalSeeds, resources.Pyramid,
                 resources.Blockers.Texture, resources.Blockers);
-        var atmosphere = resources.AtmosphereTarget != null && !_system.Reduced;
+        var atmosphere = resources.AtmosphereTarget != null && _system.BudgetBlend < 1f;
         if (atmosphere)
             resources.Atmosphere!.Render(resources.AtmosphereTarget!);
         resources.Occlusion.EndMeshes();
@@ -224,6 +224,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
         composite.SetParameter("emission_texture", resources.Emission.Texture);
         composite.SetParameter("atmosphere_texture", (resources.AtmosphereTarget ?? resources.Emission).Texture);
         composite.SetParameter("atmospheric_effects", atmosphere);
+        composite.SetParameter("atmosphere_gain", 1f - _system.BudgetBlend);
         composite.SetParameter("bloom_compact", resources.Pyramid[0].Texture);
         composite.SetParameter("bloom_medium", resources.Pyramid[Math.Min(1, resources.Pyramid.Length - 1)].Texture);
         composite.SetParameter("bloom_wide", resources.Pyramid[^1].Texture);

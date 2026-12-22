@@ -41,6 +41,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     private int _flashes;
     private int _candidates;
     private int _limit;
+    internal float BudgetBlend { get; private set; }
     private bool _suppressFlashes;
     private long? _activeViewport;
     private CinematicLightingOverlay? _overlay;
@@ -77,6 +78,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     {
         Quality = CinematicLightingQuality.For(value);
         _budget = default;
+        BudgetBlend = 0f;
         _flashes = _candidates = 0;
         RemoveOverlay();
         _reactive.Clear();
@@ -158,7 +160,11 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     {
         _budget.Update(Quality.Irradiance && _config.GetCVar(CCVars.CMUCinematicAdaptive),
             (float) _timing.RealFrameTime.TotalSeconds, _candidates, _flashes);
-        _limit = Reduced ? Quality.Sources / 2 : Quality.Sources;
+        // Keep the larger list just during the transition. Power loss and visibility still
+        // take effect immediately: this blend never retains a source across frames.
+        var step = Math.Clamp((float) _timing.RealFrameTime.TotalSeconds * 4f, 0f, 0.2f);
+        BudgetBlend = Math.Clamp(BudgetBlend + (Reduced ? step : -step), 0f, 1f);
+        _limit = BudgetBlend >= 1f ? Quality.Sources / 2 : Quality.Sources;
         _suppressFlashes = _config.GetCVar(CCVars.ReducedMotion) || _config.GetCVar(CCVars.DisableFlashEffect);
         _flashes = _candidates = 0;
         sources.Clear();
@@ -176,13 +182,31 @@ public sealed partial class CinematicLightingSystem : EntitySystem
 
         // Non-light emissive screens use the spatial lookup, never a global entity enumeration.
         _equipment.Clear();
-        _lookup.GetEntitiesIntersecting(map, bounds, _equipment);
+        _lookup.GetEntitiesIntersecting(map, bounds.Enlarged(3f), _equipment);
         foreach (var entity in _equipment)
         {
             if (_seen.Contains(entity.Owner) || !TryComp<TransformComponent>(entity, out var xform))
                 continue;
             TryComp<PointLightComponent>(entity, out var light);
             AddSource(entity, entity.Comp, xform, light, map, bounds, eye, sources);
+        }
+
+        // One extra candidate fixes the boundary in score space. Two lamps trading
+        // places reach zero contribution at the tie instead of swapping at full power.
+        var half = Quality.Sources / 2;
+        var reducedCutoff = sources.Count > half ? sources[half].Score : 0f;
+        var cutoff = sources.Count > _limit ? sources[_limit].Score : 0f;
+        if (sources.Count > _limit)
+            sources.RemoveAt(_limit);
+        if (cutoff <= 0f && BudgetBlend <= 0f)
+            return;
+        for (var i = 0; i < sources.Count; i++)
+        {
+            var source = sources[i];
+            var gain = CinematicLightingGeometry.BudgetGain(source.Score, cutoff);
+            if (BudgetBlend > 0f)
+                gain = MathHelper.Lerp(gain, CinematicLightingGeometry.BudgetGain(source.Score, reducedCutoff), BudgetBlend);
+            sources[i] = source with { Energy = source.Energy * gain };
         }
     }
 
@@ -303,7 +327,11 @@ public sealed partial class CinematicLightingSystem : EntitySystem
         if (light is { MaskAutoRotate: true })
             maskRotation += rotation;
         var distance = Vector2.DistanceSquared(position, eye.Position.Position + eye.Offset);
-        var score = coverage * (1f + Math.Clamp(profile.Priority, 0, 5)) * energy * radius / (1f + distance * 0.035f);
+        // Local screens have no native light to fall back on. A large street light
+        // outside the room must not displace a whole row of visible displays.
+        var screen = profile.Shape == CMUCinematicSourceShape.EmissiveSurface;
+        var reach = screen ? Math.Max(7f, radius) : radius;
+        var score = coverage * (1f + Math.Clamp(profile.Priority, 0, 5)) * energy * reach / (1f + distance * 0.105f);
         var source = new CinematicLightSource(uid, position, emissionPosition, radius, color, energy,
             maskRotation, light?.LightMask, profile, score, xform.GridUid, sprite, entityPosition, rotation,
             light?.Color ?? Color.Black, light?.Radius ?? 0f, light?.Energy ?? 0f,
@@ -314,7 +342,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
         while (index > 0 && (sources[index - 1].Score < score
             || sources[index - 1].Score == score && sources[index - 1].Uid.Id > uid.Id))
             index--;
-        if (index >= _limit)
+        if (index > _limit)
             return;
         if (profile.PulseDuration > 0f && _flashes > _limit / 4)
         {
@@ -330,7 +358,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             }
         }
         sources.Insert(index, source);
-        if (sources.Count > _limit)
+        if (sources.Count > _limit + 1)
             sources.RemoveAt(sources.Count - 1);
     }
 

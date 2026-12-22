@@ -199,18 +199,36 @@
 
 - type: cmuCinematicLightProfile
   id: CMUMuzzleFlash
-  emissionSize: 0.23, 0.23
-  core: 6
-  bloom: 1.2
-  spill: 3.2
-  reflection: 2.0
+  emissionSize: 0.78, 0.13
+  core: 4.5
+  bloom: 0.8
+  spill: 1.2
+  indirect: 0
+  reflection: 0.85
   radius: 2
   proceduralEmission: true
   requirePower: false
   pulseDuration: 0.16
   priority: 3
-  innerGlow: 2.0
-  outerGlow: 0.6
+  innerGlow: 1.2
+  outerGlow: 0.22
+
+- type: cmuCinematicLightProfile
+  id: CMULauncherFlash
+  emissionSize: 1.4, 0.21
+  core: 5
+  bloom: 0.9
+  spill: 1.65
+  indirect: 0
+  reflection: 1.15
+  radius: 2
+  falloff: 1.7
+  proceduralEmission: true
+  requirePower: false
+  pulseDuration: 0.25
+  priority: 4
+  innerGlow: 1.35
+  outerGlow: 0.3
 
 - type: cmuCinematicLightProfile
   id: CMUExplosion

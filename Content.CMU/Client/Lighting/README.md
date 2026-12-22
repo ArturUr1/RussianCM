@@ -36,7 +36,11 @@ the viewport resources. People who used the experimental V4 values should resele
   Ultra allows 72, 256 and four, respectively. Actors have priority over props and loose
   items. A caster without a suitable lamp or remaining layer budget keeps contact shading.
   Platforms, cloaked characters, contained sprites and occluders are excluded.
-- The visibility fan is checked in the target's pixel grid after rounding. Near a wall end
+- Multi-tile hulls follow the current layer direction and rotation strategy. Their footprint
+  stays parallel to the vehicle. Low animals and loose items cast short shadows even after
+  physics puts them to sleep. A footprint samples the strip between the sprite and its shadow.
+- Light mesh vertices snap in world space. Camera movement translates the mesh as a whole
+  and the cached geometry survives a pan without zoom or rotation. Near a wall end
   the receiver can shrink to the stripe without granting bloom through the opposite face.
   Visible lamp intensity ramps up with angular clearance at a corner. Power loss still
   removes the source immediately.
@@ -47,10 +51,17 @@ the viewport resources. People who used the experimental V4 values should resele
   shelter. Beams use the real light mask, local atmosphere, outdoor haze and nearby visible
   smoke. Only one nearby cloud per source contributes. Neutral fixtures in selected medical,
   industrial and crew areas get a palette accent. Saturated alarm colours are retained.
+- Outdoor haze samples two wind-driven noise fields in world coordinates. Adjacent lamps
+  share a continuous pattern. Reduced motion freezes the drift.
+- Rifle muzzle lighting follows the barrel. Launchers also produce a rear jet. Both shapes
+  use the existing muzzle event, native visibility and pulse lifetime limits.
 - Existing client light systems drive flickering fixtures, alert rotation and explosion
   lifetimes. Projected point lights already present on the receiving Z level add diffuse
   light. The renderer never scans another level. Reduced motion and disabled flashing suppress
   additional combat and beacon flashes.
+- Near a budget cutoff, the score of the first excluded candidate sets the taper for the
+  weakest lights and beams. Displays receive a higher score because they have no native
+  light to fall back on. Adaptive source limits and scattering blend over roughly 250 ms.
 - Occlusion meshes reuse exact local edge sets when the viewport geometry changes elsewhere.
   Over-budget geometry fails closed. A quarter of the selected slots can go to transients.
   With `cmu.lighting.cinematic_adaptive`, sustained slow, busy frames halve the source cap and
@@ -83,6 +94,12 @@ Compare all three traffic lights in the viewport and in `cmu_cinematic_debug con
 At `view 222 -138.5`, look for the two projections on opposite sides of the marine.
 Step across the midpoint and verify the two strengths change without flipping the body.
 Use `cmu_cinematic_debug all` to leave the diagnostic view.
+
+To reproduce the vendor transition in `reference`, select Medium, then move through
+`view 213.9 -146`, `view 214.5 -146`, `view 215.5 -146`, `view 216.5 -146` and `view 217.5 -146`.
+Check the three displays above the car. For muzzle effects run `cmu_cinematic_debug shot`
+on a local test client and trigger one shot within ten seconds. This arms one viewport PNG.
+Use `cmu_cinematic_debug atmosphere` near the streetlights to inspect the air by itself.
 
 Wait for the player to arrive before starting a capture. The capture pauses the review map
 and holds the player still. After the client reports completion, use `resume` to release the
