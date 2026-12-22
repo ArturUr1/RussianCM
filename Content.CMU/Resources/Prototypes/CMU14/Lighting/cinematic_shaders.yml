@@ -29,6 +29,16 @@
   path: /Textures/Shaders/CMU14/Cinematic/surface-composite.swsl
 
 - type: shader
+  id: CMUCinematicContactComposite
+  kind: source
+  path: /Textures/Shaders/CMU14/Cinematic/contact-composite.swsl
+
+- type: shader
+  id: CMUCinematicGround
+  kind: source
+  path: /Textures/Shaders/CMU14/Cinematic/ground.swsl
+
+- type: shader
   id: CMUCinematicLightComposite
   kind: source
   path: /Textures/Shaders/CMU14/Cinematic/light-composite.swsl

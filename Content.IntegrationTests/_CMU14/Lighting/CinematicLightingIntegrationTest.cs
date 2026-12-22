@@ -38,7 +38,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         await Client.WaitAssertion(() =>
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
-                "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
+                "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
+                "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
                 using var shader = CProtoMan.Index<ShaderPrototype>(id).InstanceUnique();
@@ -180,6 +181,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     Assert.That(overlays.HasOverlay<CinematicSurfaceLightingOverlay>(), Is.EqualTo(quality >= 3));
                     Assert.That(overlays.HasOverlay<CinematicIrradianceOverlay>(), Is.EqualTo(quality >= 2));
                     Assert.That(overlays.HasOverlay<CinematicWaterSurfaceOverlay>(), Is.EqualTo(quality >= 3));
+                    Assert.That(overlays.HasOverlay<CinematicShadowOverlay>(), Is.EqualTo(quality >= 3));
                     Assert.That(system.IsEligible(first, lights), Is.False);
                     using (system.BeginViewport(first))
                     {
@@ -418,9 +420,78 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
+    public async Task CrowdedFloorRetainsAmbientContactsAndGratingOverASeparateOpening()
+    {
+        var map = await Pair.CreateTestMap();
+        var items = new List<NetEntity>();
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
+            for (var i = 0; i < 54; i++)
+                items.Add(SEntMan.GetNetEntity(SEntMan.SpawnEntity("CMWeaponPistolM1984Empty", map.GridCoords)));
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var origin = CEntMan.System<SharedTransformSystem>().GetMapCoordinates(CEntMan.GetEntity(items[0]));
+            var clyde = Client.ResolveDependency<IClyde>();
+            using var viewport = clyde.CreateViewport(new Vector2i(256, 192));
+            viewport.Eye = new ClientEye { Position = origin };
+            using var resources = new CinematicViewportResources(clyde, CEntMan, CProtoMan,
+                Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(3));
+            resources.EnsureSize(viewport.Size, origin.MapId);
+            var frame = resources.Frame;
+            frame.Viewport = viewport;
+            frame.Map = origin.MapId;
+            frame.Bounds = new Box2Rotated(Box2.CenteredAround(origin.Position, new Vector2(8)), Angle.Zero);
+            frame.WorldX = Vector2.UnitX * 8;
+            frame.WorldY = Vector2.UnitY * 6;
+            var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
+            // Collect the live sprite tree without submitting a span to the mock GPU.
+            drawing.Setup(h => h.RenderInRenderTarget(resources.Silhouettes!, It.IsAny<Action>(), It.IsAny<Color?>()))
+                .Callback((IRenderTarget _, Action draw, Color? _) => draw());
+            frame.Handle = drawing.Object;
+            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
+            Assert.That(resources.Contact.GroundCount, Is.EqualTo(6), "Every sprite beyond 48 keeps a base.");
+            var first = CEntMan.GetEntity(items[0]);
+            var sprites = CEntMan.System<SpriteSystem>();
+            sprites.SetVisible((first, CEntMan.GetComponent<SpriteComponent>(first)), false);
+            resources.Contact.Render(resources.Blockers, resources.Silhouettes!);
+            Assert.That(resources.Contact.GroundCount, Is.EqualTo(5), "A hidden item must not leave a base.");
+
+            var deck = CEntMan.SpawnEntity("CMCatwalk", new MapCoordinates(origin.Position + Vector2.UnitX * 3, origin.MapId));
+            try
+            {
+                var transform = CEntMan.GetComponent<TransformComponent>(deck);
+                var sprite = CEntMan.GetComponent<SpriteComponent>(deck);
+                resources.Material!.CollectDeck(deck, sprite, transform);
+                var layers = resources.Material.DeckLayerCount;
+                Assert.That(layers, Is.Positive, "A grating above a gap needs its own alpha mask.");
+                sprites.SetVisible((deck, sprite), false);
+                resources.Material.CollectDeck(deck, sprite, transform);
+                Assert.That(resources.Material.DeckLayerCount, Is.EqualTo(layers));
+            }
+            finally
+            {
+                CEntMan.DeleteEntity(deck);
+            }
+        });
+        await Server.WaitPost(() =>
+        {
+            foreach (var item in items)
+                SEntMan.DeleteEntity(SEntMan.GetEntity(item));
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+        });
+    }
+
+    [Test]
     public Task OffsetTrafficLightCastsFromItsBaseUnderTwoLamps() =>
         CheckShadowGeometry("RMCTrafficLight", upright: true);
 
+    [TestCase("RMCBarrelRed")]
+    [TestCase("RMCTankReagentFuel")]
+    [TestCase("RMCBarricadeHybrisaPlasticRoadBarrierBlue")]
     [TestCase("RuMCVehicleCLFTank")]
     [TestCase("CMMobRat")]
     [TestCase("CMWeaponPistolM1984Empty")]
@@ -487,7 +558,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             }
             else
             {
-                Assert.That(quads, Has.Count.EqualTo(2), "Each lamp sweeps the footprint from the sprite itself.");
+                Assert.That(quads, Has.Count.EqualTo(3), "Ambient contour plus an independent sweep per lamp.");
                 var bounds = CEntMan.System<SpriteSystem>().GetLocalBounds((caster, sprite));
                 var centre = coords.Position + sprite.Offset;
                 if (prototype == "RuMCVehicleCLFTank")
@@ -504,8 +575,10 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     Assert.That(transform.M11, Is.Positive);
                     Assert.That(transform.M12, Is.EqualTo(0f).Within(0.001f));
                 }
-                var maxShift = prototype == "RuMCVehicleCLFTank" ? 0.3f : 0.065f;
-                foreach (var quad in quads)
+                Assert.That(Vector2.Distance(quads[0].Center, centre), Is.LessThan(0.001f));
+                var maxShift = prototype is "CMMobRat" or "CMWeaponPistolM1984Empty" or "RMCWeaponRifleM54C"
+                    ? 0.065f : 0.3f;
+                foreach (var quad in quads.Skip(1))
                 {
                     Assert.That(quad.Width, Is.GreaterThanOrEqualTo(bounds.Width),
                         "A wide hull cannot be clipped to the width of a pole.");
@@ -513,14 +586,17 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     Assert.That(Vector2.Distance(quad.Center, centre), Is.InRange(0.01f, maxShift),
                         "A floor sprite's shadow must not move to a humanoid foot pivot.");
                 }
-                Assert.That((quads[0].Center.X - centre.X) * (quads[1].Center.X - centre.X), Is.Negative);
+                Assert.That((quads[1].Center.X - centre.X) * (quads[2].Center.X - centre.X), Is.Negative);
             }
             frame.Sources.RemoveAt(1);
             Draw();
-            Assert.That(quads, Has.Count.EqualTo(upright ? 2 : 1));
+            Assert.That(quads, Has.Count.EqualTo(2));
             frame.Sources[0] = frame.Sources[0] with { Uid = caster };
             Draw();
             Assert.That(quads, Has.Count.EqualTo(1), "An emitter cannot cast a shadow of itself.");
+            frame.Sources.Clear();
+            Draw();
+            Assert.That(quads, Has.Count.EqualTo(1), "Ambient contact stays even outside lamp range.");
             CEntMan.System<SpriteSystem>().SetVisible((caster, sprite), false);
             Draw();
             Assert.That(quads, Is.Empty, "A hidden sprite must leave no contact or projection.");

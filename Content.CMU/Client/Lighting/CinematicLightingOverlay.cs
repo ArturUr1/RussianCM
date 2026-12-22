@@ -61,7 +61,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
     private CinematicViewportResources CreateResources(IClydeViewport viewport) =>
         new(_clyde, _entities, _prototypes, _textures, _tiles, _config, _system.Quality);
 
-    internal bool Prepare(in OverlayDrawArgs args, bool gatherSources = true)
+    internal bool Prepare(in OverlayDrawArgs args, bool gatherSources = true, bool shadows = false)
     {
         if (gatherSources)
             _lastResources = null;
@@ -73,12 +73,14 @@ public sealed partial class CinematicLightingOverlay : Overlay
         var resources = _resources.GetForViewport(args.Viewport, _factory);
         if (!gatherSources)
             return resources.SurfacePrepared && resources == _lastResources && resources.Frame.Map == args.MapId
+                && (shadows ? _system.Controls.Contacts && _system.Controls.View == CinematicDebugView.Final
+                    : !resources.ContactsOnly)
                 && resources.Frame.Viewport == args.Viewport && resources.Blockers.Size == args.Viewport.Size;
         resources.SurfacePrepared = false;
         var start = Stopwatch.GetTimestamp();
         _system.CollectSources(args.MapId, args.WorldAABB, args.Viewport.Eye!, resources.Frame.Sources);
         _prepareCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        return resources.Frame.Sources.Count > 0;
+        return resources.Frame.Sources.Count > 0 || _system.Quality.SurfaceEffects && _system.Controls.Contacts;
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args) => Prepare(args, !_system.Quality.Irradiance);
@@ -111,6 +113,17 @@ public sealed partial class CinematicLightingOverlay : Overlay
         resources.SurfacePrepared = false;
         if (!BeginGeometry(resources, args))
             return;
+        if (resources.ContactsOnly)
+        {
+            // Ambient contact survives the last lamp turning off. Do not copy the
+            // screen or run radiance, bloom and reflection passes on a dark frame.
+            resources.Material!.Render(resources.Materials!);
+            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
+            resources.Occlusion.EndMeshes();
+            resources.SurfacePrepared = true;
+            _lightingCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            return;
+        }
         resources.Bloom.Render(resources.Emission, resources.OpticalSeeds, resources.Pyramid,
             resources.Blockers.Texture, resources.Blockers);
         resources.Spill!.RenderIrradiance(resources.Irradiance!, Exposure);
@@ -171,6 +184,40 @@ public sealed partial class CinematicLightingOverlay : Overlay
         _surfaceCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
+    internal void DrawShadows(in OverlayDrawArgs args)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var resources = _resources.GetForViewport(args.Viewport, _factory);
+        var size = (Vector2) args.Viewport.Size;
+        var handle = args.WorldHandle;
+        handle.SetTransform(Matrix3x2.Identity);
+        Bind(resources.ContactComposite!);
+        handle.DrawRect(args.WorldBounds, Color.White);
+        if (resources.Material!.DeckLayerCount > 0)
+        {
+            Bind(resources.DeckComposite!);
+            resources.Material.DrawDeckShadows(handle);
+        }
+        handle.UseShader(null);
+        _surfaceCpu += Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (resources.ContactsOnly)
+        {
+            resources.SurfacePrepared = false;
+            _system.LastFrame = new CinematicLightingStatistics(_system.Quality.Level, 0, 0,
+                resources.Occlusion.EdgeCount, resources.Occlusion.MeshRebuilds, resources.TargetCount,
+                resources.TargetBytes, _prepareCpu + _lightingCpu + _surfaceCpu);
+        }
+
+        void Bind(ShaderInstance shader)
+        {
+            resources.Frame.BindFrame(shader);
+            shader.SetParameter("target_size", size);
+            shader.SetParameter("material_texture", resources.Materials!.Texture);
+            shader.SetParameter("blocker_texture", resources.Blockers.Texture);
+            handle.UseShader(shader);
+        }
+    }
+
     internal void DrawWaterSurfaces(in OverlayDrawArgs args)
     {
         if (!_system.Controls.Reflections || _system.Controls.View != CinematicDebugView.Final)
@@ -179,7 +226,9 @@ public sealed partial class CinematicLightingOverlay : Overlay
         if (!resources.SurfacePrepared || resources.Water == null)
             return;
         var start = Stopwatch.GetTimestamp();
-        resources.Water.DrawReflections(args, resources.Reflections!.Texture, resources.Blockers.Texture, Exposure);
+        // The upcoming shadow pass attenuates the whole surface once. A submerged
+        // sprite is drawn later and still needs the actual mask in BindWaterSubmersion.
+        resources.Water.DrawReflections(args, resources.Reflections!.Texture, Texture.Black, Exposure);
         _waterCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
@@ -189,7 +238,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
             || _system.Controls.View != CinematicDebugView.Final
             || !_system.IsEligible(args.Viewport, _lights)
             || _lastResources is not { SurfacePrepared: true, Water: { } water } resources
-            || resources.Frame.Viewport != args.Viewport || !water.ContainsReceiver(receiver))
+            || resources.ContactsOnly || resources.Frame.Viewport != args.Viewport || !water.ContainsReceiver(receiver))
             return false;
         var start = Stopwatch.GetTimestamp();
         water.BindResponse(args.Shader, resources.Reflections!.Texture, resources.Blockers.Texture, Exposure);
@@ -262,6 +311,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
             return;
         Copy("blockers", resources.Blockers);
         Copy("native-light", resources.Frame.Viewport.LightRenderTarget);
+        if (resources.ContactsOnly)
+        {
+            Copy("materials", resources.Materials!);
+            return;
+        }
         if (resources.NativeLightCopy != null)
             Copy("native-light-original", resources.NativeLightCopy);
         Copy("emission", resources.Emission);

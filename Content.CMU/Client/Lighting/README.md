@@ -22,7 +22,7 @@ the viewport resources. People who used the experimental V4 values should resele
   down the screen from the luminous element. A nearby door can clip the highlight without
   steering it. This is a screen-space approximation of emitter reflections. It does not trace
   scene geometry or duplicate actor sprites.
-- High and Ultra union each visible caster's live sprite alpha into its own padded atlas cell.
+- High and Ultra union selected casters' sprite layers in padded atlas cells.
   Opaque helper layers on actors and upright poles, blank layers, shader parameter copies and
   white placeholders do not provide silhouette coverage. Gear layers cannot add darkness
   repeatedly. The private atlas is cleared each frame and excluded from diagnostic captures.
@@ -32,10 +32,19 @@ the viewport resources. People who used the experimental V4 values should resele
   body. Native FOV, light masks and the floor mask still clip the result. A freestanding
   traffic signal uses its world pivot despite its off-centre artwork. Grounded bodies and
   dropped items use short offsets without rotating the silhouette.
-- The High budget is 48 casters, 144 sprite layers and up to three projections per caster.
+- High budgets 48 detailed silhouettes, 144 sprite layers and three projections per caster.
   Ultra allows 72, 256 and four, respectively. Actors have priority over props and loose
-  items. A caster without a suitable lamp or remaining layer budget keeps contact shading.
-  Platforms, cloaked characters, contained sprites and occluders are excluded.
+  items. Beyond that budget visible casters keep soft contact footprints, submitted in
+  batches of up to 512 with per-caster visibility. Platforms, cloaked characters,
+  contained sprites, floor coverings and occluders are excluded as casters.
+- Ambient contact remains under a sprite even with no local lamps. In that case the
+  normal view skips the radiance, bloom and reflection passes. The contact pass runs after
+  floor coverings and before bodies. Over a gap only opaque pixels of carpet or grating
+  receive shading. On solid floors the material mask covers the tile once.
+- Fences stay eligible when rotation changes their draw depth. Barrels, railings and
+  furniture keep their screen orientation. Their alpha contours travel along the light
+  ray. A smooth distance curve contracts the projection at the base of a lamp and lets
+  contrast fade at its outer edge. Only a physical obstruction clips a projection.
 - Multi-tile hulls follow the current layer direction and rotation strategy. Their footprint
   stays parallel to the vehicle. Low animals and loose items cast short shadows even after
   physics puts them to sleep. A footprint samples the strip between the sprite and its shadow.
@@ -46,15 +55,19 @@ the viewport resources. People who used the experimental V4 values should resele
   removes the source immediately.
 - Materials are inherited from tile definitions. Missing material data gives zero specular
   response. Current puddle and floor-water sprite alpha limit the wet mask. Water's native
-  submersion shader samples the same response. The late pass runs below carpets and actors.
+  submersion shader samples the same response. The water reflection pass runs below carpets and actors.
 - Asphalt uses the colony rain intensity and the weather system's tile exposure, including
   shelter. Beams use the real light mask, local atmosphere, outdoor haze and nearby visible
   smoke. Only one nearby cloud per source contributes. Neutral fixtures in selected medical,
   industrial and crew areas get a palette accent. Saturated alarm colours are retained.
-- Outdoor haze samples two wind-driven noise fields in world coordinates. Adjacent lamps
-  share a continuous pattern. Reduced motion freezes the drift.
-- Rifle muzzle lighting follows the barrel. Launchers also produce a rear jet. Both shapes
-  use the existing muzzle event, native visibility and pulse lifetime limits.
+- Clear outdoor air has sparse drifting motes within 1.8 metres of a lamp and a faint
+  glow close to the bulb. Reduced motion freezes the motes. Weather, room density and
+  smoke can add scattering independently.
+- Streetlights use a crop of the luminous head. Landing lights illuminate the pad on
+  all sides and receive changes to the existing server light's enabled state and energy.
+- Rifle muzzle lighting follows the barrel. For launchers the principal jet follows
+  the reverse of the firing direction. The exhaust starts behind the shooter using
+  the tracked muzzle offset. A separate spark remains at the tip.
 - Existing client light systems drive flickering fixtures, alert rotation and explosion
   lifetimes. Projected point lights already present on the receiving Z level add diffuse
   light. The renderer never scans another level. Reduced motion and disabled flashing suppress
@@ -94,6 +107,12 @@ Compare all three traffic lights in the viewport and in `cmu_cinematic_debug con
 At `view 222 -138.5`, look for the two projections on opposite sides of the marine.
 Step across the midpoint and verify the two strengths change without flipping the body.
 Use `cmu_cinematic_debug all` to leave the diagnostic view.
+
+In the StableGarrison copy, try the beige carpet at `view 205.65 -150.45`, the blue
+road barriers at `view 187.5 -135.4` and the landing pad at `view 86.5 -3.5`.
+Compare `cmu_cinematic_debug disable contacts` and `cmu_cinematic_debug all`.
+Use `cmu_cinematic_debug quality 0` and `cmu_cinematic_debug quality 3` to compare
+the landing lights. These commands affect only the local graphics setting.
 
 To reproduce the vendor transition in `reference`, select Medium, then move through
 `view 213.9 -146`, `view 214.5 -146`, `view 215.5 -146`, `view 216.5 -146` and `view 217.5 -146`.

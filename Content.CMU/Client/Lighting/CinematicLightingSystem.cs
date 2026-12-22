@@ -47,6 +47,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     private CinematicLightingOverlay? _overlay;
     private CinematicSurfaceLightingOverlay? _surfaceOverlay;
     private CinematicWaterSurfaceOverlay? _waterOverlay;
+    private CinematicShadowOverlay? _shadowOverlay;
     private CinematicIrradianceOverlay? _irradianceOverlay;
     public CinematicLightingQuality Quality { get; private set; }
     public CinematicLightingStatistics LastFrame { get; internal set; }
@@ -97,6 +98,8 @@ public sealed partial class CinematicLightingSystem : EntitySystem
                 _overlays.AddOverlay(_surfaceOverlay);
                 _waterOverlay = new CinematicWaterSurfaceOverlay(_overlay);
                 _overlays.AddOverlay(_waterOverlay);
+                _shadowOverlay = new CinematicShadowOverlay(_overlay);
+                _overlays.AddOverlay(_shadowOverlay);
             }
         }
         LastFrame = default;
@@ -112,6 +115,12 @@ public sealed partial class CinematicLightingSystem : EntitySystem
 
     private void RemoveOverlay()
     {
+        if (_shadowOverlay != null)
+        {
+            _overlays.RemoveOverlay(_shadowOverlay);
+            _shadowOverlay.Dispose();
+            _shadowOverlay = null;
+        }
         if (_waterOverlay != null)
         {
             _overlays.RemoveOverlay(_waterOverlay);

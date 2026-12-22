@@ -185,6 +185,25 @@ public sealed class CinematicLightingGeometryTest
             Is.LessThan(0.01f), "A movement of a few pixels must not swap the two hands.");
     }
 
+    [TestCase(0f, 1.8f)]
+    [TestCase(0.42f, 0.42f)]
+    [TestCase(0.075f, 0.075f)]
+    public void ProjectionGrowsSmoothlyFromTheBaseWithoutCollapsingAtTheLightBoundary(float reach, float limit)
+    {
+        var previous = ShadowLength(0, 1, reach);
+        Assert.That(previous, Is.Zero);
+        for (var i = 1; i <= 700; i++)
+        {
+            var distance = i * 0.01f;
+            var length = ShadowLength(distance, 1, reach);
+            Assert.That(length, Is.InRange(previous, limit));
+            Assert.That(length - previous, Is.LessThan(0.006f));
+            previous = length;
+        }
+        Assert.That(ShadowWeight(5.99f * 5.99f, 6, 1), Is.LessThan(0.0001f));
+        Assert.That(ShadowLength(5.99f, 1, reach), Is.GreaterThan(limit * 0.8f));
+    }
+
     [Test]
     public void SecondLampFillsTheFirstShadowWithoutDoublingDarkness()
     {

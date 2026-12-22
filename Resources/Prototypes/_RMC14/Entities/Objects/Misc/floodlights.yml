@@ -208,12 +208,14 @@
     noRot: true
     sprite: _RMC14/Objects/Misc/Lights/floodlight.rsi
     state: magical
+  - type: CMUCinematicEmitter # CMU14
+    profile: CMULandingFloodlight
   - type: InteractionOutline
   - type: PointLight
     enabled: true
     radius: 6
     energy: 2
-    netsync: false
+    netsync: true # CMU14: replicate the warship alert power and dimming state.
     color: "#ECFFFF"
   - type: Fixtures
     fixtures:
@@ -357,6 +359,8 @@
   id: RMCStreetlight
   name: colony streetlight
   components:
+  - type: CMUCinematicEmitter # CMU14
+    profile: CMUStreetlight
   - type: Fixtures
     fixtures:
       fix1:

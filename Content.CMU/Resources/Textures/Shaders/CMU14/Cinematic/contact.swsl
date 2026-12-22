@@ -67,16 +67,26 @@ void fragment()
             highp vec2 uv = silhouette_mapping.xy + point * silhouette_mapping.zw;
             // Sharp near the base, softer farther along the projection. Clamp taps to the
             // transparent gutter so adjacent actors never share a silhouette.
-            highp vec2 offset = silhouette_mapping.zw * (0.009 + 0.045 * depth * depth);
+            highp vec2 offset = silhouette_mapping.zw * (0.009 + (0.021 + 0.042 * contact_size.x) * depth * depth);
             highp vec2 opposite = vec2(offset.x, -offset.y);
             highp float coverage = silhouette(uv) * 0.24;
             coverage += (silhouette(uv + offset) + silhouette(uv - offset)
                 + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.09;
             coverage += (silhouette(uv + vec2(offset.x, 0.0)) + silhouette(uv - vec2(offset.x, 0.0))
                 + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.10;
-            shadow *= coverage * (1.0 - 0.30 * depth)
+            shadow *= coverage * (1.0 - 0.42 * depth * depth)
                 * (1.0 - smoothstep(0.91, 1.0, along / shadow_reach));
         }
+    }
+    else if (grounded)
+    {
+        // Ambient contact hugs actual alpha, including gaps between rail legs.
+        highp vec2 p = vec2(dot(delta, normalize(world_x)), dot(delta, normalize(world_y)));
+        highp vec2 uv = silhouette_mapping.xy + (p + vec2(0.0, 0.047)) * silhouette_mapping.zw;
+        highp vec2 a = silhouette_mapping.zw * 0.041;
+        highp vec2 b = vec2(-a.x, a.y);
+        shadow *= 0.36 * silhouette(uv) + 0.16 * (silhouette(uv - a) + silhouette(uv + a)
+            + silhouette(uv - b) + silhouette(uv + b));
     }
     else
     {

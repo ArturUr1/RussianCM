@@ -1,9 +1,11 @@
 using System.Numerics;
+using Content.Client.Animations;
 using Content.Client.CMU14.Lighting;
 using Content.Client.Weapons.Ranged.Systems;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.CCVar;
-using Content.Shared.CMU14.Lighting;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
@@ -49,9 +51,17 @@ public sealed class CinematicLightingMuzzleTest : GameTest
                 GunSystem.ConfigureMuzzleFlashLight(effect, light, lights);
                 var radius = light.Radius;
                 var power = light.Energy;
-                Check(weapons[0], 37, true);
-                Check(weapons[1], -121, true);
-                Check(weapons[2], 90, false);
+                FireRocket(weapons[0], 37);
+                FireRocket(weapons[1], -121);
+
+                transform.SetWorldRotationNoLerp(effect, Angle.FromDegrees(90));
+                reactive.MuzzleFlash(effect, CEntMan.GetEntity(weapons[2]));
+                Collect();
+                var rifle = sources.Single(s => s.Uid == effect);
+                var forward = CinematicReactiveLightSystem.MuzzleAxis(rifle);
+                Assert.That(Vector3.Distance(forward, Vector3.UnitY), Is.LessThan(0.001f),
+                    "A rifle should still emit forwards and have no exhaust.");
+                Assert.That(rifle.EmissionPosition, Is.EqualTo(rifle.Position));
                 config.SetCVar(CCVars.DisableFlashEffect, true);
                 Collect();
                 Assert.That(sources.Exists(s => s.Uid == effect), Is.False);
@@ -70,19 +80,35 @@ public sealed class CinematicLightingMuzzleTest : GameTest
                 config.SetCVar(CCVars.CMUCinematicLighting, preset);
             }
 
-            void Check(NetEntity weapon, int degrees, bool launcher)
+            void FireRocket(NetEntity weapon, int degrees)
             {
-                var angle = Angle.FromDegrees(degrees);
-                transform.SetWorldRotationNoLerp(effect, angle);
-                reactive.MuzzleFlash(effect, CEntMan.GetEntity(weapon));
+                var gun = CEntMan.GetEntity(weapon);
+                var shell = CEntMan.SpawnEntity("RMCRocketHJRA12AT", coords);
+                var from = CEntMan.GetComponent<TransformComponent>(gun).Coordinates;
+                var aim = Angle.FromDegrees(degrees).ToVec();
+                // These launchers skip projectile prediction, but their real cartridge
+                // still creates a tracked flash on the firing client.
+                CEntMan.System<SharedGunSystem>().Shoot((gun, CEntMan.GetComponent<GunComponent>(gun)),
+                    shell, from, from.Offset(aim * 8f), out _);
                 Collect();
-                Assert.That(sources.Exists(s => s.Uid == effect), Is.True);
-                var shot = sources.Find(s => s.Uid == effect);
+                var shot = sources.Single(s => CEntMan.TryGetComponent<TrackUserComponent>(s.Uid, out var track)
+                    && track.User == gun);
                 var axis = CinematicReactiveLightSystem.MuzzleAxis(shot);
-                Assert.That(Vector2.Distance(new Vector2(axis.X, axis.Y), angle.ToVec()), Is.LessThan(0.001f));
-                Assert.That(axis.Z > 0.5f, Is.EqualTo(launcher), "Only a launcher should emit a rear jet.");
-                Assert.That(shot.Profile.EmissionSize.X, Is.GreaterThan(shot.Profile.EmissionSize.Y));
+                var jet = new Vector2(axis.X, axis.Y);
+                var center = transform.GetWorldPosition(gun);
+                var nozzle = shot.EmissionPosition - center;
+                var muzzle = shot.Position - center;
+                Assert.That(axis.Z, Is.Positive);
+                Assert.That(Vector2.Dot(muzzle, aim), Is.Positive, "Muzzle must be ahead of the shooter.");
+                Assert.That(Vector2.Dot(nozzle, aim), Is.Negative, "Exhaust must start behind the shooter.");
+                // The unwielded launcher receives the unskilled spread penalty. The
+                // actual muzzle displacement follows the resolved shot, not the cursor.
+                var fired = Vector2.Normalize(muzzle);
+                Assert.That(Vector2.Dot(jet, fired), Is.LessThan(-0.99999f),
+                    "The dominant jet must oppose the actual shot after recoil.");
+                Assert.That(Vector2.Dot(jet, Vector2.Normalize(nozzle)), Is.GreaterThan(0.999f));
                 Assert.That(shot.Energy, Is.Positive);
+                CEntMan.DeleteEntity(shot.Uid);
             }
 
             void Collect() => system.CollectSources(coords.MapId,

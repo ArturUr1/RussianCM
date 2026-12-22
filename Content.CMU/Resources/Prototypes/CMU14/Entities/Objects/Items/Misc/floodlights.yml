@@ -171,6 +171,8 @@
   name: colony streetlight
   suffix: AU14
   components:
+  - type: CMUCinematicEmitter
+    profile: CMUStreetlight
   - type: Fixtures
     fixtures:
       fix1:

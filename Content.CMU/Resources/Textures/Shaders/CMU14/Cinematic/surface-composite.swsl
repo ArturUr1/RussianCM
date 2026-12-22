@@ -17,24 +17,10 @@ void fragment()
     highp vec3 blocker = texture2D(blocker_texture, uv).rgb;
     highp float floor_mask = material.a * (1.0 - step(0.08, blocker.r));
     highp float visible = visibleAt(frameWorld(uv)) * floor_mask * step(0.001, scene.a);
-    highp float shadow = 0.0;
-    if (blocker.b > 0.0 && visible > 0.0)
-    {
-        // Soften the edges of the projected sprite without spreading it to unmasked pixels.
-        highp vec2 texel = vec2(1.35) / target_size;
-        highp float coverage = blocker.b * 0.40;
-        coverage += texture2D(blocker_texture, uv + texel).b * 0.15;
-        coverage += texture2D(blocker_texture, uv - texel).b * 0.15;
-        coverage += texture2D(blocker_texture, uv + vec2(texel.x, -texel.y)).b * 0.15;
-        coverage += texture2D(blocker_texture, uv + vec2(-texel.x, texel.y)).b * 0.15;
-        // Make the weaker of two projections legible on asphalt while retaining floor detail
-        // at their shared contact point. Keep the response continuous through overlaps.
-        shadow = min(0.68, (1.95 * coverage) / (1.0 + 1.10 * coverage)) * visible;
-    }
     highp vec3 specular = texture2D(reflection_texture, uv).rgb;
     highp vec3 radiance = specular * local_exposure * visible * step(0.005, material.r);
     highp float peak = max(max(radiance.r, radiance.g), radiance.b);
     highp vec3 response = radiance / (1.0 + peak);
     highp vec3 surface = scene.rgb + max(vec3(0.0), vec3(1.0) - scene.rgb) * response;
-    COLOR = vec4(surface * (1.0 - shadow), scene.a);
+    COLOR = vec4(surface, scene.a);
 }

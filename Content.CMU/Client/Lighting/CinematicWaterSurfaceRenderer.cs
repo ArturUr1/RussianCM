@@ -5,6 +5,7 @@ using Content.Shared.Fluids.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
+using Layer = Content.Client.CMU14.Lighting.CinematicMaterialRenderer.Layer;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 
 namespace Content.Client.CMU14.Lighting;
@@ -12,9 +13,7 @@ namespace Content.Client.CMU14.Lighting;
 /// <summary>Actual floor-water sprite coverage and its late, below-actor material response.</summary>
 internal sealed class CinematicWaterSurfaceRenderer : IDisposable
 {
-    private const int MaximumLayers = 4096;
     private readonly IEntityManager _entities;
-    private readonly SharedTransformSystem _transform;
     private readonly EntityLookupSystem _lookup;
     private readonly CinematicRenderContext _frame;
     private readonly CinematicMaterialRenderer _materials;
@@ -32,7 +31,6 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
         CinematicRenderContext frame, CinematicMaterialRenderer materials)
     {
         _entities = entities;
-        _transform = entities.System<SharedTransformSystem>();
         _lookup = entities.System<EntityLookupSystem>();
         _frame = frame;
         _materials = materials;
@@ -58,7 +56,7 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
         foreach (var entity in _water)
         {
             Collect(entity.Owner, true);
-            if (_layers.Count == MaximumLayers)
+            if (_layers.Count == CinematicMaterialRenderer.MaximumLayers)
                 break;
         }
         _waterLayers = _layers.Count;
@@ -66,7 +64,7 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
         _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _puddles);
         foreach (var entity in _puddles)
         {
-            if (_layers.Count == MaximumLayers)
+            if (_layers.Count == CinematicMaterialRenderer.MaximumLayers)
                 break;
             Collect(entity.Owner, false);
         }
@@ -79,47 +77,20 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
                 _maskOpacity = layer.Opacity;
                 _mask.SetParameter("receiver_opacity", layer.Opacity);
             }
-            Draw(_frame.Handle, layer);
+            layer.Draw(_frame.Handle);
         }
         _frame.SetWorldTransform(Matrix3x2.Identity);
     }
 
     private void Collect(EntityUid entity, bool water)
     {
-        var eyeRotation = _frame.Viewport.Eye!.Rotation;
         if (!_entities.TryGetComponent<TransformComponent>(entity, out var xform)
             || !_materials.VisibleSurface(entity, xform)
             || !_entities.TryGetComponent<SpriteComponent>(entity, out var sprite)
-            || water && sprite.DrawDepth != (int) DrawDepth.BelowFloor
-            || sprite.AllLayers is not IReadOnlyList<ISpriteLayer> layers)
+            || water && sprite.DrawDepth != (int) DrawDepth.BelowFloor)
             return;
-        var rotation = _transform.GetWorldRotation(xform);
-        var angle = (rotation + eyeRotation).Reduced().FlipPositive();
-        var entityMatrix = Matrix3Helpers.CreateTransform(_transform.GetWorldPosition(xform),
-            CinematicLightingGeometry.RenderedRotation(rotation, eyeRotation, sprite.NoRotation, sprite.SnapCardinals));
-        var spriteMatrix = sprite.LocalMatrix * entityMatrix;
         var firstLayer = _layers.Count;
-        for (var i = 0; i < Math.Min(layers.Count, 4) && _layers.Count < MaximumLayers; i++)
-        {
-            if (layers[i] is not SpriteComponent.Layer layer || !layer.Visible)
-                continue;
-            var opacity = sprite.Color.A * layer.Color.A;
-            if (opacity <= 0.01f)
-                continue;
-            var direction = layer.EffectiveDirection(angle);
-            Texture? texture = layer.Texture;
-            if (layer.ActualRsi?.TryGetState(layers[i].RsiState, out var state) == true)
-            {
-                direction = layer.EffectiveDirection(state, angle,
-                    sprite.EnableDirectionOverride ? sprite.DirectionOverride : null);
-                texture = state.GetFrame(direction, layers[i].AnimationFrame);
-            }
-            if (texture == null)
-                continue;
-            layer.GetLayerDrawMatrix(direction, out var local);
-            _layers.Add(new Layer(texture, Box2.CenteredAround(Vector2.Zero, texture.Size / (float) EyeManager.PixelsPerMeter),
-                local * spriteMatrix, opacity));
-        }
+        _materials.CollectLayers(sprite, xform, _layers);
         if (water && _layers.Count != firstLayer)
             _receivers.Add(entity);
     }
@@ -142,7 +113,7 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
                 _reflectionOpacity = layer.Opacity;
                 _reflection.SetParameter("receiver_opacity", layer.Opacity);
             }
-            Draw(args.WorldHandle, layer);
+            layer.Draw(args.WorldHandle);
         }
         args.WorldHandle.SetTransform(Matrix3x2.Identity);
         args.WorldHandle.UseShader(null);
@@ -155,15 +126,9 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
         shader.SetParameter("local_exposure", exposure);
     }
 
-    private static void Draw(DrawingHandleWorld handle, in Layer layer) =>
-        handle.DrawTextureRectRegion(layer.Texture, layer.Bounds, Color.White,
-            new UIBox2(0, 0, layer.Texture.Width, layer.Texture.Height));
-
     public void Dispose()
     {
         _mask.Dispose();
         _reflection.Dispose();
     }
-
-    private readonly record struct Layer(Texture Texture, Box2 Bounds, Matrix3x2 Matrix, float Opacity);
 }

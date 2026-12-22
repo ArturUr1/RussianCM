@@ -319,13 +319,22 @@ public static class CinematicLightingGeometry
         return new Matrix3x2(x.X, x.Y, y.X, y.Y, offset.X, offset.Y);
     }
 
+    // A finite lamp height gives short shadows underneath and a gradual
+    // transition to a soft, limited reach without squashing the far silhouette.
+    internal static float ShadowLength(float distance, float height, float groundReach)
+    {
+        var limit = groundReach > 0f ? groundReach : height * 1.8f;
+        var transition = groundReach > 0f ? 1.65f : 3.4f;
+        return limit * distance / MathF.Sqrt(distance * distance + transition * transition);
+    }
+
     // Smooth range rolloff. Relative weights also leave room for ambient and other lamps.
     internal static float ShadowWeight(float distanceSquared, float radius, float energy)
     {
         if (radius <= 0f || energy <= 0f || distanceSquared >= radius * radius)
             return 0f;
         var fade = 1f - distanceSquared / (radius * radius);
-        return energy * Math.Min(1f, distanceSquared * 3f) * fade * fade / (1f + distanceSquared * 0.22f);
+        return energy * fade * fade / (1f + distanceSquared * 0.16f);
     }
 
     internal static float ShadowStrength(float weight, float total, float cutoff)

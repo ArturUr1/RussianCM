@@ -15,7 +15,6 @@ void fragment()
     if (coverage < 0.001)
         discard;
     highp vec3 albedo = water.rgb * texture2D(native_light_texture, uv).rgb;
-    // The floor path keeps native AO. Opaque water covers that path, so its own
-    // response uses the same certified contact field rather than lifting the base.
+    // The late floor shadow pass attenuates this highlight with the water below it.
     COLOR = vec4(cinematicWaterResponse(water.rgb, albedo, uv), coverage);
 }

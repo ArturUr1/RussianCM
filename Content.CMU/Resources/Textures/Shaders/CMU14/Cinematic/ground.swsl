@@ -1,0 +1,11 @@
+light_mode unshaded;
+blend_mode add;
+
+#include "/Textures/Shaders/CMU14/Cinematic/frame.swsl"
+
+void fragment()
+{
+    if (visibleAt(UV2) < 0.5 || visibleAt(frameWorld(frameUv(FRAGCOORD.xy))) < 0.5)
+        discard;
+    COLOR = vec4(0.0, 0.0, 1.0 - smoothstep(0.04, 1.0, length(UV)), 1.0);
+}

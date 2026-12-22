@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.Animations;
 using Content.Client.CMU14.PlanetSky;
 using Content.Shared.CCVar;
 using Content.Shared.CMU14.Lighting;
@@ -48,6 +49,13 @@ public sealed partial class CinematicReactiveLightSystem : EntitySystem
         var emitter = EnsureComp<CMUCinematicEmitterComponent>(uid);
         emitter.NetSyncEnabled = false;
         emitter.Profile = launcher ? LauncherProfile : MuzzleProfile;
+        // TrackUser places this effect at the barrel tip. Undo its actual local
+        // displacement before positioning the nozzle 0.4 m behind the shooter,
+        // matching CMUCombatParticles.Backblast in open space. The native light
+        // and the small forward flash stay at the original muzzle position.
+        var tip = launcher && TryComp<TrackUserComponent>(uid, out var track) && track.User == gun
+            ? track.Offset : Vector2.Zero;
+        emitter.EmissionOffset = launcher ? -tip - Vector2.UnitX * 0.4f : Vector2.Zero;
         emitter.PulseStarted = _timing.CurTime;
         EntityManager.System<CinematicLightingCaptureSystem>().OnMuzzleFlash();
     }
@@ -59,7 +67,7 @@ public sealed partial class CinematicReactiveLightSystem : EntitySystem
         return source.Profile.ID switch
         {
             MuzzleProfile => new Vector3(source.EntityRotation.ToVec(), 0f),
-            LauncherProfile => new Vector3(source.EntityRotation.ToVec(), 1f),
+            LauncherProfile => new Vector3(-source.EntityRotation.ToVec(), 1f),
             _ => Vector3.Zero,
         };
     }

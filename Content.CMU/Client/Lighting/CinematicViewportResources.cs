@@ -8,7 +8,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client.CMU14.Lighting;
 
-/// <summary>Viewport-local HDR fields. All three overlays share one owner and one occlusion cache.</summary>
+/// <summary>Viewport-local HDR fields. All lighting overlays share one owner and one occlusion cache.</summary>
 internal sealed class CinematicViewportResources : IDisposable
 {
     private static readonly ProtoId<ShaderPrototype> CompositeShader = "CMUCinematicComposite";
@@ -29,6 +29,8 @@ internal sealed class CinematicViewportResources : IDisposable
     public readonly CinematicAtmosphereRenderer? Atmosphere;
     public readonly ShaderInstance Composite;
     public readonly ShaderInstance? SurfaceComposite;
+    public readonly ShaderInstance? ContactComposite;
+    public readonly ShaderInstance? DeckComposite;
     public readonly ShaderInstance? LightComposite;
     public readonly ShaderInstance? LightCopy;
     public IRenderTexture Blockers = default!;
@@ -42,6 +44,7 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture? AtmosphereTarget;
     public IRenderTexture? NativeLightCopy;
     public bool SurfacePrepared;
+    public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
     public long TargetBytes { get; private set; }
     public int TargetCount => Pyramid.Length + (Blockers == null ? 0 : 1) + (Emission == null ? 0 : 1)
         + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 4);
@@ -70,6 +73,11 @@ internal sealed class CinematicViewportResources : IDisposable
             Contact = new CinematicContactRenderer(entities, prototypes, Frame, Material, Occlusion, quality);
             Atmosphere = new CinematicAtmosphereRenderer(entities, config, prototypes, Frame, Occlusion, quality);
             SurfaceComposite = prototypes.Index(SurfaceShader).InstanceUnique();
+            var contact = prototypes.Index<ShaderPrototype>("CMUCinematicContactComposite");
+            ContactComposite = contact.InstanceUnique();
+            ContactComposite.SetParameter("deck", false);
+            DeckComposite = contact.InstanceUnique();
+            DeckComposite.SetParameter("deck", true);
         }
     }
 
@@ -110,8 +118,11 @@ internal sealed class CinematicViewportResources : IDisposable
         Pyramid = new IRenderTexture[_quality.BloomLevels];
         for (var i = 0; i < Pyramid.Length; i++)
         {
+            // High/Ultra: keep the last blur at the preceding resolution.
+            // One more reduction makes single lamps expand into large bilinear squares.
+            if (i > 0 && (i < Pyramid.Length - 1 || _quality.Level < 3))
+                reduced = new Vector2i(Math.Max(1, (reduced.X + 1) / 2), Math.Max(1, (reduced.Y + 1) / 2));
             Pyramid[i] = Create(reduced, $"bloom-{i}");
-            reduced = new Vector2i(Math.Max(1, (reduced.X + 1) / 2), Math.Max(1, (reduced.Y + 1) / 2));
         }
     }
 
@@ -160,6 +171,8 @@ internal sealed class CinematicViewportResources : IDisposable
         Atmosphere?.Dispose();
         Composite.Dispose();
         SurfaceComposite?.Dispose();
+        ContactComposite?.Dispose();
+        DeckComposite?.Dispose();
         LightComposite?.Dispose();
         LightCopy?.Dispose();
         Occlusion.Dispose();

@@ -8,7 +8,7 @@ uniform highp float source_energy;
 uniform highp float source_rotation;
 uniform bool has_light_mask;
 uniform sampler2D light_mask;
-// XY is the live barrel direction, zero for all other sources. Z enables exhaust.
+// XY follows the main jet (backwards for rockets). Z identifies launchers.
 uniform highp vec3 muzzle_axis;
 
 highp vec2 muzzleLocal(highp vec2 delta)

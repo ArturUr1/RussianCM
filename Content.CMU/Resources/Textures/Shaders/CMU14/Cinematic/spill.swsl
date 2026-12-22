@@ -72,16 +72,11 @@ void fragment()
     {
         // Directional contribution above the existing native point light. Also
         // limit wet reflections, so the floor cannot turn the flash into a disk.
-        highp vec2 local = muzzleLocal(delta);
+        if (muzzle_axis.z > 0.5 && visibleAt(emission_position) < 0.5)
+            discard;
+        highp vec2 local = muzzleLocal(world - emission_position);
         highp float flank = local.y / (0.22 + max(local.x, 0.0) * 0.48);
-        highp float forward = smoothstep(-0.32, 0.38, local.x) * exp(-flank * flank);
-        highp float rear = 0.0;
-        if (muzzle_axis.z > 0.5)
-        {
-            highp float side = local.y / (0.28 + max(-local.x - 0.72, 0.0) * 0.48);
-            rear = smoothstep(0.52, 1.06, -local.x) * exp(-side * side);
-        }
-        mask *= forward + rear;
+        mask *= smoothstep(-0.32, 0.38, local.x) * exp(-flank * flank);
     }
     highp vec2 tangent = vec2(-light_direction.y, light_direction.x);
     if (wall_mounted && length(luminous_axis) > 0.001)

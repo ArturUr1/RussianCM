@@ -215,14 +215,14 @@
 
 - type: cmuCinematicLightProfile
   id: CMULauncherFlash
-  emissionSize: 1.4, 0.21
+  emissionSize: 1.02, 0.2
   core: 5
   bloom: 0.9
-  spill: 1.65
+  spill: 2
   indirect: 0
-  reflection: 1.15
+  reflection: 0.8
   radius: 2
-  falloff: 1.7
+  falloff: 0.7
   proceduralEmission: true
   requirePower: false
   pulseDuration: 0.25
@@ -264,6 +264,43 @@
   atmosphere: 0.9
   beamFalloff: 1.6
   beamCone: true
+  priority: 1
+
+- type: cmuCinematicLightProfile
+  id: CMUStreetlight
+  emissionMask: CMUStreetMask
+  color: "#D7EEF1"
+  emissionSize: 0.4, 0.23
+  threshold: 0.25
+  core: 4.5
+  bloom: 1.0
+  innerGlow: 1.8
+  outerGlow: 0.45
+  spill: 2.5
+  reflection: 1.6
+  radius: 7
+  atmosphere: 0.6
+  beamCone: true
+  priority: 1
+  shape: Cone
+
+# The landing pad fixture illuminates all sides. Unlike the portable floodlight
+# it has no directional light mask and uses the fixed ring of lamps.
+- type: cmuCinematicLightProfile
+  id: CMULandingFloodlight
+  emissionMask: CMULandingFloodMask
+  color: "#ECFFFF"
+  emissionSize: 0.35, 0.24
+  threshold: 0.25
+  core: 1.35
+  bloom: 0.8
+  innerGlow: 1.35
+  outerGlow: 0.64
+  spill: 2.0
+  indirect: 0.14
+  reflection: 0.55
+  radius: 6
+  atmosphere: 0.35
   priority: 1
 
 - type: cmuCinematicLightProfile

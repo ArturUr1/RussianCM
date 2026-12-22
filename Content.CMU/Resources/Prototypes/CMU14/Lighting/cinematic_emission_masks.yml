@@ -32,3 +32,15 @@
   frameSize: 32, 32
   rsi: /Textures/_RMC14/Objects/Misc/Lights/floodlight.rsi
   region: 0.28125, 0.625, 0.6875, 0.8125
+
+- type: cmuCinematicEmissionMask
+  id: CMUStreetMask
+  frameSize: 32, 64
+  rsi: /Textures/_RMC14/Objects/Misc/Lights/streetlight.rsi
+  region: 0.0625, 0.6875, 0.9375, 0.921875
+
+- type: cmuCinematicEmissionMask
+  id: CMULandingFloodMask
+  frameSize: 32, 32
+  rsi: /Textures/_RMC14/Objects/Misc/Lights/floodlight.rsi
+  region: 0.125, 0.28125, 0.8125, 0.75

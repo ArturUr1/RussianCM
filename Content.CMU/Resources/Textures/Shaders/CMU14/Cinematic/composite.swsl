@@ -58,7 +58,13 @@ void fragment()
         if (debug_view == 10) diagnostic = atmosphere;
         if (debug_view == 11) diagnostic = texture2D(blocker_texture, uv).rrr;
         if (debug_view == 12) diagnostic = core * 0.8 + compact * 0.95 + medium * 0.25 + wide * 0.75;
-        if (debug_view == 13) diagnostic = texture2D(blocker_texture, uv).bbb;
+        if (debug_view == 13)
+        {
+            // Raw contact diagnostic includes visible sprite decks over gaps.
+            // The grid-only stencil would hide their casters and their shadows.
+            visible = visibleAt(frameWorld(uv)) * step(0.001, scene.a);
+            diagnostic = texture2D(blocker_texture, uv).bbb;
+        }
         highp float diagnostic_peak = max(max(diagnostic.r, diagnostic.g), diagnostic.b);
         COLOR = vec4(diagnostic / (1.0 + diagnostic_peak) * visible, scene.a);
     }

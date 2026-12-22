@@ -87,21 +87,12 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
             if (gain <= 0f)
                 continue;
             var source = _frame.Sources[index];
-            var outside = (sky.Outdoor || source.Profile.BeamCone)
-                && !_space.Enclosed(new MapCoordinates(source.Position, _frame.Map));
-            var roomDensity = _entities.TryGetComponent<CMUCinematicAtmosphereComponent>(source.Grid ?? _frame.MapUid, out var room)
-                ? room.Density : 0.12f;
-            if (outside)
-                roomDensity += haze;
-            var density = CombineDensity(strength, roomDensity);
-            if (density <= 0f)
-                continue;
-            var mesh = _occlusion.GetMesh(source, _quality);
-            if (!mesh.Valid)
-                continue;
-            var shader = _shaders.Get(LastSources++);
-            _frame.BindFrame(shader);
-            _frame.BindSource(shader, source);
+            var outside = !_space.Enclosed(new MapCoordinates(source.Position, _frame.Map));
+            _entities.TryGetComponent<CMUCinematicAtmosphereComponent>(source.Grid ?? _frame.MapUid, out var room);
+            var density = VolumeDensity(strength, outside, source.Profile.BeamCone, room?.Density, haze);
+            var motes = !source.Profile.ProceduralEmission && (outside || source.Profile.BeamCone)
+                && room is not { Density: <= 0f };
+            var flow = MoteFlow(motes, reducedMotion || !outside, sky.Outdoor, sky.Drift, strength);
             var nearest = Vector2.Zero;
             var min = source.Radius * source.Radius;
             var cloudStrength = 0f;
@@ -114,10 +105,18 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
                 min = distance;
                 cloudStrength = strength;
             }
-            shader.SetParameter("haze_flow", HazeFlow(outside, reducedMotion, sky.Outdoor, sky.Drift));
+            if (density <= 0f && flow.W <= 0f && cloudStrength <= 0f)
+                continue;
+            var mesh = _occlusion.GetMesh(source, _quality);
+            if (!mesh.Valid)
+                continue;
+            var shader = _shaders.Get(LastSources++);
+            _frame.BindFrame(shader);
+            _frame.BindSource(shader, source);
+            shader.SetParameter("mote_flow", flow);
             shader.SetParameter("cloud_position", nearest);
             shader.SetParameter("cloud_density", cloudStrength);
-            shader.SetParameter("atmosphere_density", Math.Clamp(density, 0f, 1f));
+            shader.SetParameter("atmosphere_density", density);
             shader.SetParameter("atmosphere_strength", Math.Clamp(source.Profile.Atmosphere, 0f, 4f) * gain);
             shader.SetParameter("beam_width", Math.Clamp(source.Profile.BeamWidth, 0.2f, 2f));
             shader.SetParameter("beam_falloff", Math.Clamp(source.Profile.BeamFalloff, 0.2f, 5f));
@@ -153,15 +152,24 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
 
     internal static float BeamGain(float score, float cutoff) => CinematicLightingGeometry.BudgetGain(score, cutoff);
 
-    // XY is integrated wind displacement. Z enables a gentle breeze on maps without
-    // a climate clock. W keeps the outdoor pattern visible even with reduced motion.
-    internal static Vector4 HazeFlow(bool outside, bool reducedMotion, bool hasClimate, Vector2 drift)
+    // A climate, authored room or visible smoke can supply a participating medium.
+    // Open air and standalone floodlights have no implicit luminous volume.
+    internal static float VolumeDensity(float strength, bool outside, bool floodlight, float? authored, float weather)
     {
-        if (!outside)
+        var ambient = authored ?? (outside || floodlight ? 0f : 0.12f);
+        return CombineDensity(strength, ambient + (outside ? weather : 0f));
+    }
+
+    // XY is integrated displacement. Z enables a fallback breeze on maps without
+    // a climate clock. W controls the local effect independently of volume density.
+    internal static Vector4 MoteFlow(bool enabled, bool reducedMotion, bool hasClimate, Vector2 drift, float strength)
+    {
+        if (!enabled || strength <= 0f)
             return Vector4.Zero;
+        var amount = Math.Min(1f, strength);
         if (reducedMotion)
-            return Vector4.UnitW;
-        return hasClimate ? new Vector4(drift * 0.24f, 0f, 1f) : new Vector4(0f, 0f, 1f, 1f);
+            return new Vector4(0f, 0f, 0f, amount);
+        return hasClimate ? new Vector4(drift * 0.16f, 0f, amount) : new Vector4(0f, 0f, 1f, amount);
     }
 
     internal static float CombineDensity(float userDensity, float roomDensity) =>

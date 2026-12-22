@@ -33,14 +33,18 @@ void fragment()
     highp vec2 receiver = texture2D(blocker_texture, uv).rg;
     if (receiver.r * (1.0 - receiver.g) > 0.999)
         discard;
-    highp vec3 sum = gather(uv, vec2(0.0)) * 4.0;
-    sum += gather(uv, vec2(-1.5, -1.5));
-    sum += gather(uv, vec2(1.5, -1.5));
-    sum += gather(uv, vec2(-1.5, 1.5));
-    sum += gather(uv, vec2(1.5, 1.5));
-    sum += gather(uv, vec2(-2.0, 0.0));
-    sum += gather(uv, vec2(2.0, 0.0));
-    sum += gather(uv, vec2(0.0, -2.0));
-    sum += gather(uv, vec2(0.0, 2.0));
-    COLOR = vec4(sum / 12.0, 1.0);
+    // Bilinear taps reconstruct a normalized binomial filter in both axes.
+    // Equal size uses [1,4,6,4,1]/16. At 2:1 the centre lies between texels,
+    // so use [1,5,10,10,5,1]/32 to keep narrow bulbs stable as the camera moves.
+    bool shrink = target_size.x * source_pixel.x < 0.75;
+    highp float radius = shrink ? 5.0 / 3.0 : 1.2;
+    highp float centre = shrink ? 10.0 : 6.0;
+    highp float side = shrink ? 3.0 : 5.0;
+    highp vec2 dx = vec2(radius, 0.0);
+    highp vec2 dy = vec2(0.0, radius);
+    highp vec3 sum = gather(uv, vec2(0.0)) * (centre * centre);
+    sum += (gather(uv, -dx) + gather(uv, dx) + gather(uv, -dy) + gather(uv, dy)) * (side * centre);
+    sum += (gather(uv, -dx - dy) + gather(uv, dx - dy)
+        + gather(uv, -dx + dy) + gather(uv, dx + dy)) * (side * side);
+    COLOR = vec4(sum / 256.0, 1.0);
 }

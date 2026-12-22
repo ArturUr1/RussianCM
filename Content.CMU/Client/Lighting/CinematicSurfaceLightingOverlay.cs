@@ -18,8 +18,7 @@ public sealed class CinematicSurfaceLightingOverlay : Overlay
     public CinematicSurfaceLightingOverlay(CinematicLightingOverlay owner)
     {
         _owner = owner;
-        // Contact shading must attenuate the reflected field along with the floor beneath it.
-        // Drawing above native AO would paint bright specular light back over contact creases.
+        // Native AO and the later floor shadow pass attenuate these highlights.
         ZIndex = AfterLightTargetOverlay.ContentZIndex;
     }
 
