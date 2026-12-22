@@ -328,6 +328,45 @@ public static class CinematicLightingGeometry
         return limit * distance / MathF.Sqrt(distance * distance + transition * transition);
     }
 
+    // Blocker B stores scalar coverage. Weight each lamp by the light lost from its
+    // linear RGB contribution, so a dim blue indicator cannot cancel a white floodlight.
+    internal static float ShadowLuminance(Color color)
+    {
+        var linear = Color.FromSrgb(color);
+        return 0.2126f * linear.R + 0.7152f * linear.G + 0.0722f * linear.B;
+    }
+
+    /// <summary>Half-width of the penumbra in world units at the projected tip.</summary>
+    internal static float ShadowPenumbra(Vector2 ray, Vector2 axis, float span, Vector2 halfSize,
+        float distance, float length)
+    {
+        if (distance <= 0f || length <= 0f)
+            return 0f;
+
+        // The live RSI crop supplies the long axis and its half-length. Viewed end-on,
+        // a tube presents its narrow thickness. A round emitter is invariant to rotation.
+        var major = span > 0f ? span : MathF.Max(halfSize.X, halfSize.Y);
+        var minor = MathF.Min(major, MathF.Min(halfSize.X, halfSize.Y));
+        var along = Math.Clamp(Vector2.Dot(ray, axis), -1f, 1f);
+        var widthSquared = major * major + (minor * minor - major * major) * along * along;
+        // Similar triangles, regularized under the lamp. Limit the blur smoothly
+        // to keep the nine samples inside the usable width of the silhouette.
+        const float maximum = 0.16f;
+        var spread = MathF.Max(0f, widthSquared) * length * length / (distance * distance + 0.16f);
+        return MathF.Sqrt(spread / (1f + spread / (maximum * maximum)));
+    }
+
+    // Score is squared distance with a priority offset for actors. Fade to
+    // the batched base over roughly three quarters of a tile at the cutoff.
+    internal static float ShadowDetail(float score, float cutoff)
+    {
+        if (float.IsPositiveInfinity(cutoff))
+            return 1f;
+        var radius = MathF.Sqrt(MathF.Max(0f, cutoff < 0f ? cutoff + 1024f : cutoff));
+        var t = Math.Clamp((cutoff - score) / Math.Max(1f, 1.5f * radius), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
     // Smooth range rolloff. Relative weights also leave room for ambient and other lamps.
     internal static float ShadowWeight(float distanceSquared, float radius, float energy)
     {
@@ -341,9 +380,10 @@ public static class CinematicLightingGeometry
     {
         if (weight <= 0f || total <= 0f)
             return 0f;
-        // Fade the last slot as a challenger catches up, avoiding a hard direction swap.
-        var margin = Math.Clamp((weight - cutoff) / (weight * 0.35f), 0f, 1f);
-        return 0.57f * weight / (total + 0.11f) * margin * margin * (3f - 2f * margin);
+        // All unobstructed lamps contribute fill, including those outside the draw
+        // budget. Soften contested directions without erasing every equal-weight cast.
+        var contrast = 0.45f + 0.55f * BudgetGain(weight, cutoff);
+        return 0.57f * weight / (total + 0.11f) * contrast;
     }
 
     internal static float ShadowReach(Vector2 source, Vector2 origin, Vector2 foot, Vector2 direction,

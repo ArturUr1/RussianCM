@@ -205,7 +205,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
             resources.SurfacePrepared = false;
             _system.LastFrame = new CinematicLightingStatistics(_system.Quality.Level, 0, 0,
                 resources.Occlusion.EdgeCount, resources.Occlusion.MeshRebuilds, resources.TargetCount,
-                resources.TargetBytes, _prepareCpu + _lightingCpu + _surfaceCpu);
+                resources.TargetBytes, _prepareCpu + _lightingCpu + _surfaceCpu)
+            {
+                AtlasUpdates = resources.Contact!.AtlasUpdates,
+                ProjectionBuilds = resources.Contact.ProjectionBuilds,
+            };
         }
 
         void Bind(ShaderInstance shader)
@@ -294,7 +298,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
             atmosphere ? resources.Atmosphere!.LastSources : 0, resources.Occlusion.EdgeCount, resources.Occlusion.MeshRebuilds,
             resources.TargetCount, resources.TargetBytes,
             _prepareCpu + (_system.Quality.Irradiance ? _surfaceCpu + _lightingCpu + _waterCpu : 0)
-            + Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            + Stopwatch.GetElapsedTime(start).TotalMilliseconds)
+        {
+            AtlasUpdates = resources.Contact?.AtlasUpdates ?? 0,
+            ProjectionBuilds = resources.Contact?.ProjectionBuilds ?? 0,
+        };
     }
 
     protected override void DisposeBehavior()

@@ -54,6 +54,8 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
     private long _frames;
     private double _total;
     private double _cpuTotal;
+    private long _atlasUpdates;
+    private long _projectionBuilds;
     private ResPath _directory;
 
     public CinematicLightingCaptureSystem()
@@ -203,7 +205,10 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
             _lastFrame = now;
             _frames++;
             _total += milliseconds;
-            var cpu = EntityManager.System<CinematicLightingSystem>().LastFrame.CpuMilliseconds;
+            var stats = EntityManager.System<CinematicLightingSystem>().LastFrame;
+            _atlasUpdates += stats.AtlasUpdates;
+            _projectionBuilds += stats.ProjectionBuilds;
+            var cpu = stats.CpuMilliseconds;
             _cpuTotal += cpu;
             _maxCpu = Math.Max(_maxCpu, cpu);
             if (milliseconds > _worstFrame)
@@ -217,11 +222,11 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
                 return;
 
             _samples.Sort();
-            var stats = EntityManager.System<CinematicLightingSystem>().LastFrame;
             var row = $"preset={_quality} stage_utc={_stageUtc:O} frames={_frames} samples={_samples.Count} mean_ms={F(_total / Math.Max(1, _frames))} "
                 + $"p50_ms={F(Percentile(0.5))} p95_ms={F(Percentile(0.95))} p99_ms={F(Percentile(0.99))} "
                 + $"cinematic_cpu_ms={F(_cpuTotal / Math.Max(1, _frames))} sources={stats.Sources} "
                 + $"adaptive_reduced={EntityManager.System<CinematicLightingSystem>().Reduced} mesh_rebuilds={stats.MeshRebuilds} "
+                + $"atlas_updates={_atlasUpdates} projection_builds={_projectionBuilds} "
                 + $"beams={stats.AtmosphereSources} targets={stats.Targets} target_bytes={stats.TargetBytes} "
                 + $"worst_ms={F(_worstFrame)} worst_cmu_ms={F(_worstFrameCpu)} max_cmu_ms={F(_maxCpu)} "
                 + $"exposure={F(_scene.Value.Exposure)} atmosphere={F(_scene.Value.Atmosphere)} native_scale={F(_scene.Value.NativeScale)}";
@@ -251,6 +256,7 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
         _frames = 0;
         _total = 0;
         _cpuTotal = 0;
+        _atlasUpdates = _projectionBuilds = 0;
         _worstFrame = _worstFrameCpu = _maxCpu = 0;
         _started = _lastFrame = Stopwatch.GetTimestamp();
         _stageUtc = DateTime.UtcNow;

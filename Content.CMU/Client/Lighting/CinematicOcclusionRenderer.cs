@@ -32,6 +32,7 @@ internal sealed class CinematicOcclusionRenderer : IDisposable
     private readonly Dictionary<EntityUid, Mesh> _meshes = new();
     private readonly List<EntityUid> _staleMeshes = new();
     private ulong _geometryHash;
+    internal ulong GeometryHash => _geometryHash;
     private bool _overflow;
 
     public int MeshRebuilds { get; private set; }

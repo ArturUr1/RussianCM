@@ -38,7 +38,11 @@ internal sealed class CinematicMaterialRenderer
     private readonly CMUWindSystem _wind;
     private readonly SharedWeatherSystem _weather;
     private List<Entity<MapGridComponent>> _grids = new();
-    private readonly List<WorldRect> _rects = new(2048);
+    private readonly List<(Matrix3x2 Matrix, int End)> _batches = new();
+    private List<WorldRect> _rects = new(128);
+    private List<WorldRect> _lastRects = new(128);
+    private IRenderTexture? _lastTarget;
+    private MaskFrame _lastMask;
     private readonly HashSet<Entity<CMUCinematicMaterialComponent>> _surfaces = new();
     private static readonly Color Ordinary = Encode(0f, 1f, 0f);
 
@@ -59,21 +63,21 @@ internal sealed class CinematicMaterialRenderer
         _draw = Draw;
     }
 
-    public void Render(IRenderTexture target) => _frame.Render(target, _draw, CinematicRenderContext.ClearColor);
-
-    private void Draw()
+    public void Render(IRenderTexture target)
     {
-        _frame.Handle.UseShader(_unshaded);
+        _rects.Clear();
+        _batches.Clear();
         _grids.Clear();
         _decks.Clear();
         _map.FindGridsIntersecting(_frame.Map, _frame.Bounds, ref _grids);
-        var rain = Math.Clamp(_wind.Sample(_frame.MapUid).Rain, 0f, 1f);
-        var asphalt = Encode(0.04f + 1.15f * rain, 0.94f - 0.69f * rain, rain);
+        var rain = _grids.Count == 0 ? 0f : Math.Clamp(_wind.Sample(_frame.MapUid).Rain, 0f, 1f);
+        var asphalt = rain > 0f ? Encode(0.04f + 1.15f * rain, 0.94f - 0.69f * rain, rain) : default;
         foreach (var grid in _grids)
         {
-            _entities.TryGetComponent<RoofComponent>(grid.Owner, out var roof);
-            _frame.SetWorldTransform(_transform.GetWorldMatrix(grid.Owner));
-            _rects.Clear();
+            RoofComponent? roof = null;
+            if (rain > 0f)
+                _entities.TryGetComponent(grid.Owner, out roof);
+            var start = _rects.Count;
             var tiles = _map.GetTilesIntersecting(grid.Owner, grid, _frame.Bounds);
             while (tiles.MoveNext(out var tile))
             {
@@ -86,13 +90,74 @@ internal sealed class CinematicMaterialRenderer
                     _tileColors.Add(tile.Tile.TypeId, color);
                 }
                 var wet = color.RainSensitive && rain > 0f && _weather.CanWeatherAffect((grid.Owner, grid.Comp, roof), tile);
-                _rects.Add(new WorldRect(_lookup.GetLocalBounds(tile, grid.Comp.TileSize), wet ? asphalt : color.Dry));
+                AppendTile(_rects, start, _lookup.GetLocalBounds(tile, grid.Comp.TileSize), wet ? asphalt : color.Dry);
             }
-            _frame.Handle.DrawRectsUnmodulated(CollectionsMarshal.AsSpan(_rects));
+            _batches.Add((_transform.GetWorldMatrix(grid.Owner), _rects.Count));
         }
 
         _surfaces.Clear();
         _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _surfaces);
+        Water?.CollectMask();
+
+        // Recheck the actual visible tile runs, including current wetness and exposure.
+        // A revision tick alone can miss two edits in one simulation tick. Dynamic layers
+        // always repaint and invalidate the last dry target even if they disappear next frame.
+        var reusable = _grids.Count == 1 && _surfaces.Count == 0 && Water is not { LayerCount: > 0 };
+        var mask = default(MaskFrame);
+        if (reusable)
+        {
+            var viewport = _frame.Viewport;
+            var scale = viewport.RenderScale * (target.Size / (Vector2) viewport.Size);
+            mask = new MaskFrame(_frame.MapUid, _grids[0].Owner,
+                _batches[0].Matrix * target.GetWorldToLocalMatrix(viewport.Eye!, scale));
+            if (ReferenceEquals(_lastTarget, target) && mask.Matches(_lastMask,
+                    CollectionsMarshal.AsSpan(_rects), CollectionsMarshal.AsSpan(_lastRects)))
+                return;
+        }
+        _lastTarget = null;
+        _frame.Render(target, _draw, CinematicRenderContext.ClearColor);
+        if (reusable)
+        {
+            _lastTarget = target;
+            _lastMask = mask;
+            (_rects, _lastRects) = (_lastRects, _rects);
+        }
+    }
+
+    internal readonly record struct MaskFrame(EntityUid Map, EntityUid Grid, Matrix3x2 Transform)
+    {
+        public bool Matches(MaskFrame previous, ReadOnlySpan<WorldRect> current, ReadOnlySpan<WorldRect> cached) =>
+            this == previous && current.SequenceEqual(cached);
+    }
+
+    // The grid enumerator walks up each column. Never bridge a hole or a grid boundary.
+    internal static void AppendTile(List<WorldRect> rects, int start, Box2 bounds, Color color)
+    {
+        if (rects.Count > start)
+        {
+            var previous = rects[^1];
+            var rect = previous.Rect;
+            if (rect.Top == bounds.Bottom && rect.Left == bounds.Left && rect.Right == bounds.Right
+                && previous.Color == color)
+            {
+                rects[^1] = new WorldRect(new Box2(rect.BottomLeft, bounds.TopRight), color);
+                return;
+            }
+        }
+        rects.Add(new WorldRect(bounds, color));
+    }
+
+    private void Draw()
+    {
+        _frame.Handle.UseShader(_unshaded);
+        var rects = CollectionsMarshal.AsSpan(_rects);
+        var start = 0;
+        foreach (var (matrix, end) in _batches)
+        {
+            _frame.SetWorldTransform(matrix);
+            _frame.Handle.DrawRectsUnmodulated(rects[start..end]);
+            start = end;
+        }
         foreach (var entity in _surfaces)
         {
             if (!_prototypes.TryIndex(entity.Comp.Material, out var material))
@@ -101,7 +166,7 @@ internal sealed class CinematicMaterialRenderer
                 Encode(material.Reflectivity * material.SpecularStrength, material.Roughness, material.Stretch));
         }
 
-        Water?.DrawMask();
+        Water?.DrawCollectedMask();
     }
 
     // The contact pass already visits visible sprites. Keep only deck pieces over
@@ -139,9 +204,9 @@ internal sealed class CinematicMaterialRenderer
         if (sprite.AllLayers is not IReadOnlyList<ISpriteLayer> layers)
             return;
         var eyeRotation = _frame.Viewport.Eye!.Rotation;
-        var rotation = _transform.GetWorldRotation(xform);
+        var (position, rotation) = _transform.GetWorldPositionRotation(xform);
         var angle = (rotation + eyeRotation).Reduced().FlipPositive();
-        var entityMatrix = Matrix3Helpers.CreateTransform(_transform.GetWorldPosition(xform),
+        var entityMatrix = Matrix3Helpers.CreateTransform(position,
             CinematicLightingGeometry.RenderedRotation(rotation, eyeRotation, sprite.NoRotation, sprite.SnapCardinals));
         var spriteMatrix = sprite.LocalMatrix * entityMatrix;
         for (var i = 0; i < Math.Min(layers.Count, 4) && target.Count < MaximumLayers; i++)

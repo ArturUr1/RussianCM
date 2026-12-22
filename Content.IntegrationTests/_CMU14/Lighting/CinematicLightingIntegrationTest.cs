@@ -588,8 +588,26 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 }
                 Assert.That((quads[1].Center.X - centre.X) * (quads[2].Center.X - centre.X), Is.Negative);
             }
+            var contacts = resources.Contact!;
+            Assert.That(contacts.AtlasUpdates, Is.EqualTo(1));
+            Assert.That(contacts.ProjectionBuilds, Is.EqualTo(1));
+            frame.Sources[0] = frame.Sources[0] with { Score = 2f };
+            Draw();
+            Assert.That(contacts.AtlasUpdates, Is.Zero, "A stationary sprite keeps its existing silhouette.");
+            Assert.That(contacts.ProjectionBuilds, Is.Zero, "Camera score alone does not affect geometry.");
+            Assert.That(quads, Has.Count.EqualTo(3));
+            var far = Lamp(caster, Vector2.UnitY * 32f);
+            frame.Sources.Add(far);
+            Draw();
+            Assert.That(contacts.ProjectionBuilds, Is.Zero, "A change outside lamp range is local.");
+            frame.Sources.RemoveAt(2);
+            frame.Sources.Reverse();
+            Draw();
+            Assert.That(contacts.ProjectionBuilds, Is.EqualTo(1), "Reordered sources need fresh indices.");
+            Assert.That(contacts.AtlasUpdates, Is.Zero);
             frame.Sources.RemoveAt(1);
             Draw();
+            Assert.That(contacts.ProjectionBuilds, Is.EqualTo(1));
             Assert.That(quads, Has.Count.EqualTo(2));
             frame.Sources[0] = frame.Sources[0] with { Uid = caster };
             Draw();
@@ -600,6 +618,14 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             CEntMan.System<SpriteSystem>().SetVisible((caster, sprite), false);
             Draw();
             Assert.That(quads, Is.Empty, "A hidden sprite must leave no contact or projection.");
+            CEntMan.System<SpriteSystem>().SetVisible((caster, sprite), true);
+            frame.Sources.Add(Lamp(xform.GridUid!.Value, Vector2.UnitX * 2));
+            Draw();
+            Assert.That(contacts.AtlasUpdates, Is.EqualTo(1), "A released slot must be initialized again.");
+            Assert.That(quads, Has.Count.EqualTo(2));
+            resources.EnsureSize(new Vector2i(512, 384), coords.MapId);
+            Draw();
+            Assert.That(contacts.AtlasUpdates, Is.EqualTo(1), "Reallocated textures cannot reuse old pixels.");
 
             CinematicLightSource Lamp(EntityUid uid, Vector2 offset)
             {

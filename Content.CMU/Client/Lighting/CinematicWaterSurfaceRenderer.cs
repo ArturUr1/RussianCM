@@ -49,10 +49,17 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
     // water needs a second pass after sprite rendering. Never redraw puddles over actors.
     public void DrawMask()
     {
+        CollectMask();
+        DrawCollectedMask();
+    }
+
+    internal void CollectMask()
+    {
+        var bounds = _frame.Bounds.CalcBoundingBox();
         _water.Clear();
         _layers.Clear();
         _receivers.Clear();
-        _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _water);
+        _lookup.GetEntitiesIntersecting(_frame.Map, bounds, _water);
         foreach (var entity in _water)
         {
             Collect(entity.Owner, true);
@@ -61,13 +68,19 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
         }
         _waterLayers = _layers.Count;
         _puddles.Clear();
-        _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _puddles);
+        _lookup.GetEntitiesIntersecting(_frame.Map, bounds, _puddles);
         foreach (var entity in _puddles)
         {
             if (_layers.Count == CinematicMaterialRenderer.MaximumLayers)
                 break;
             Collect(entity.Owner, false);
         }
+    }
+
+    internal void DrawCollectedMask()
+    {
+        if (_layers.Count == 0)
+            return;
         _frame.Handle.UseShader(_mask);
         foreach (var layer in _layers)
         {
@@ -84,10 +97,10 @@ internal sealed class CinematicWaterSurfaceRenderer : IDisposable
 
     private void Collect(EntityUid entity, bool water)
     {
-        if (!_entities.TryGetComponent<TransformComponent>(entity, out var xform)
-            || !_materials.VisibleSurface(entity, xform)
-            || !_entities.TryGetComponent<SpriteComponent>(entity, out var sprite)
-            || water && sprite.DrawDepth != (int) DrawDepth.BelowFloor)
+        if (!_entities.TryGetComponent<SpriteComponent>(entity, out var sprite)
+            || water && sprite.DrawDepth != (int) DrawDepth.BelowFloor
+            || !_entities.TryGetComponent<TransformComponent>(entity, out var xform)
+            || !_materials.VisibleSurface(entity, xform))
             return;
         var firstLayer = _layers.Count;
         _materials.CollectLayers(sprite, xform, _layers);

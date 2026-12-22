@@ -437,4 +437,8 @@ public readonly record struct CinematicLightingStatistics(
     int MeshRebuilds,
     int Targets,
     long TargetBytes,
-    double CpuMilliseconds);
+    double CpuMilliseconds)
+{
+    public int AtlasUpdates { get; init; }
+    public int ProjectionBuilds { get; init; }
+}

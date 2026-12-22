@@ -25,16 +25,23 @@ the viewport resources. People who used the experimental V4 values should resele
 - High and Ultra union selected casters' sprite layers in padded atlas cells.
   Opaque helper layers on actors and upright poles, blank layers, shader parameter copies and
   white placeholders do not provide silhouette coverage. Gear layers cannot add darkness
-  repeatedly. The private atlas is cleared each frame and excluded from diagnostic captures.
+  repeatedly. A private cell follows the entity across camera pans and rank changes.
+  Texture, transform, frame rectangle and corner probes identify each contributing layer.
+  Only changed cells are erased and repainted. An unused cell cannot be sampled and its next
+  occupant starts with a clear. A new target or map invalidates the entire atlas. Diagnostic
+  captures expose only the composited shadow mask.
 - Each eligible light projects the same silhouette away from the source. The shadow has a
-  sharper contact edge, then a wider penumbra. The per-light budget accounts for distance,
-  intensity and other nearby lights. A wall can shorten a projection without rescaling the
+  sharper contact edge, then a wider penumbra. Apparent lamp width depends on its luminous
+  axis, span, profile and distance. Light sharing accounts for linear RGB luminance, energy
+  and range. Even lamps beyond the per-object projection budget contribute fill. Shadow
+  attenuation is neutral. A wall can shorten a projection without rescaling the
   body. Native FOV, light masks and the floor mask still clip the result. A freestanding
   traffic signal uses its world pivot despite its off-centre artwork. Grounded bodies and
   dropped items use short offsets without rotating the silhouette.
 - High budgets 48 detailed silhouettes, 144 sprite layers and three projections per caster.
   Ultra allows 72, 256 and four, respectively. Actors have priority over props and loose
-  items. Beyond that budget visible casters keep soft contact footprints, submitted in
+  items. Near the first excluded distance, detailed shadows fade into soft contact footprints.
+  The remaining eligible visible casters keep their footprints. These are submitted in
   batches of up to 512 with per-caster visibility. Platforms, cloaked characters,
   contained sprites, floor coverings and occluders are excluded as casters.
 - Ambient contact remains under a sprite even with no local lamps. In that case the
@@ -45,6 +52,15 @@ the viewport resources. People who used the experimental V4 values should resele
   furniture keep their screen orientation. Their alpha contours travel along the light
   ray. A smooth distance curve contracts the projection at the base of a lamp and lets
   contrast fade at its outer edge. Only a physical obstruction clips a projection.
+- Furniture reuses the tactical map model's footprint, height above its supports and
+  approximate occupied volume. Tanks, drums, folded objects and railings use component and
+  fixture data. Loose items use their inventory shape to avoid measuring transparent padding.
+- Moving the camera does not change a stationary object's projected shape. The renderer
+  recomputes light selection and reach when the pose or occlusion geometry changes, or a
+  light in range changes or trades indices. Source masks and FOV are applied on every frame.
+  Adjacent floor tiles with matching material parameters share a strip. Only a single grid
+  without dynamic overlays can reuse a complete material mask, after checking all visible
+  strips and the exact target transform. Reflections still sample the current scene.
 - Multi-tile hulls follow the current layer direction and rotation strategy. Their footprint
   stays parallel to the vehicle. Low animals and loose items cast short shadows even after
   physics puts them to sleep. A footprint samples the strip between the sprite and its shadow.
@@ -126,6 +142,12 @@ review freeze or switch to another review scene. The material scene has matte me
 metal, sterile tile and wet metal from left to right. The water scene adds shallow water and
 a submerged marine. Use `state lamp-off`, `state screens-off`, `state alarm`, `state spotlight`
 and `state all` on the industrial set to isolate changes.
+
+For a repeatable timing comparison run `view 199.25 -135.4` followed by `capture 4`.
+The counters `atlas_updates` and `projection_builds` in each preset row are totals across
+the sampled frames. The first counts repainted cells and the second counts casters whose
+light selection ran. Neither counts final shadow draws. `cinematic_cpu_ms` is the mean CPU
+time in the effect, while `p50_ms` and `p95_ms` cover the entire frame.
 
 The client writes unmodified world viewport PNGs and `frame-times.log` under
 `cinematic-lighting/<UTC>` in its user data directory. Each preset has a two-second warm-up.

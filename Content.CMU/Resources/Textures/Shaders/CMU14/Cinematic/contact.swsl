@@ -9,6 +9,7 @@ uniform highp vec2 contact_axis;
 uniform highp vec2 contact_size;
 uniform highp float contact_strength;
 uniform highp float shadow_reach;
+uniform highp float shadow_penumbra;
 uniform bool grounded;
 uniform sampler2D silhouette_texture;
 uniform highp vec4 silhouette_mapping;
@@ -28,7 +29,7 @@ highp float footprint(highp vec2 delta)
     highp vec2 axis = vec2(dot(contact_axis, right), dot(contact_axis, up));
     highp vec2 uv = silhouette_mapping.xy + vec2(dot(delta, right), dot(delta, up)) * silhouette_mapping.zw;
     highp vec2 travel = axis * shadow_reach * silhouette_mapping.zw;
-    highp vec2 side = vec2(-axis.y, axis.x) * (0.014 + shadow_reach * 0.12) * silhouette_mapping.zw;
+    highp vec2 side = vec2(-axis.y, axis.x) * (0.009 + 0.75 * shadow_penumbra) * silhouette_mapping.zw;
     return silhouette(uv - travel * 0.10) * 0.14
         + silhouette(uv - travel * 0.20 + side * 0.4) * 0.14
         + silhouette(uv - travel * 0.30 - side * 0.4) * 0.14
@@ -65,15 +66,17 @@ void fragment()
             highp float depth = max(along / contact_size.x, 0.0);
             highp vec2 point = vec2(dot(delta, normal), depth * contact_size.y);
             highp vec2 uv = silhouette_mapping.xy + point * silhouette_mapping.zw;
-            // Sharp near the base, softer farther along the projection. Clamp taps to the
-            // transparent gutter so adjacent actors never share a silhouette.
-            highp vec2 offset = silhouette_mapping.zw * (0.009 + (0.021 + 0.042 * contact_size.x) * depth * depth);
+            // The emitter's projected half-angle sets the width in world units.
+            // Undo the longitudinal stretch when sampling the original upright sprite.
+            highp float across = depth * shadow_penumbra;
+            highp float lengthwise = min(0.12, across * contact_size.y / max(0.01, contact_size.x));
+            highp vec2 offset = silhouette_mapping.zw * (vec2(0.009) + 0.75 * vec2(across, lengthwise));
             highp vec2 opposite = vec2(offset.x, -offset.y);
-            highp float coverage = silhouette(uv) * 0.24;
+            highp float coverage = silhouette(uv) * 0.25;
             coverage += (silhouette(uv + offset) + silhouette(uv - offset)
-                + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.09;
+                + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.0625;
             coverage += (silhouette(uv + vec2(offset.x, 0.0)) + silhouette(uv - vec2(offset.x, 0.0))
-                + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.10;
+                + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.125;
             shadow *= coverage * (1.0 - 0.42 * depth * depth)
                 * (1.0 - smoothstep(0.91, 1.0, along / shadow_reach));
         }

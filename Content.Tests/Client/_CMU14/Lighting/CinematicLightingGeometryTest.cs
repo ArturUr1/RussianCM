@@ -12,6 +12,17 @@ namespace Content.Tests.Client.CMU14.Lighting;
 [TestFixture]
 public sealed class CinematicLightingGeometryTest
 {
+    [Test]
+    public void DetailFadesBeforeEviction()
+    {
+        Assert.That(ShadowDetail(100f, float.PositiveInfinity), Is.EqualTo(1f));
+        Assert.That(ShadowDetail(85f, 100f), Is.EqualTo(1f));
+        Assert.That(ShadowDetail(92.5f, 100f), Is.EqualTo(0.5f).Within(0.001f));
+        Assert.That(ShadowDetail(100f, 100f), Is.Zero);
+        Assert.That(ShadowDetail(92.5f - 1024f, 100f - 1024f), Is.EqualTo(0.5f).Within(0.001f));
+        Assert.That(ShadowDetail(0f, 0f), Is.Zero);
+    }
+
     [TestCase(180, 0, true, false, 0)]
     [TestCase(180, 0, false, true, 0)]
     [TestCase(180, 30, true, true, -30)]
@@ -231,7 +242,9 @@ public sealed class CinematicLightingGeometryTest
         var right = ShadowWeight(1.99f * 1.99f, 5f, 1f);
         Assert.That(ShadowStrength(left, left + right, 0),
             Is.EqualTo(ShadowStrength(right, left + right, 0)).Within(0.01f));
-        Assert.That(ShadowStrength(left, 4 * left, left * 0.99f), Is.LessThan(0.01f));
+        var contested = ShadowStrength(left, 4 * left, left * 0.99f);
+        Assert.That(contested, Is.Positive.And.LessThan(ShadowStrength(left, 4 * left, 0)));
+        Assert.That(contested, Is.EqualTo(ShadowStrength(left, 4 * left, left)).Within(0.001f));
     }
 
     [Test]

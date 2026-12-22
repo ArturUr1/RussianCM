@@ -16,6 +16,7 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
     private readonly CinematicShaderPool _shaders;
     private readonly NativeBinding?[] _nativeBindings;
     private readonly AuthoredBinding?[] _authoredBindings;
+    private readonly Vector4?[] _axes;
     private readonly Action _draw;
     private Texture _materials = default!;
     private Texture _emission = default!;
@@ -32,6 +33,7 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
         _shaders = new CinematicShaderPool(prototypes.Index(SpillShader), quality.Sources);
         _nativeBindings = new NativeBinding?[quality.Sources];
         _authoredBindings = new AuthoredBinding?[quality.Sources];
+        _axes = new Vector4?[quality.Sources];
         _draw = Draw;
     }
 
@@ -54,11 +56,16 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
 
     private void Draw()
     {
+        // RenderInRenderTarget still clears the old highlights when reflections are disabled.
+        if (_reflections && !_frame.Controls.Reflections)
+            return;
         // Keep each source in the same shader slot in every pass, including sources skipped
         // by the native-light model. Shared frame/source uniforms only need uploading once.
         for (var slot = 0; slot < _frame.Sources.Count; slot++)
         {
             var source = _frame.Sources[slot];
+            if (source.Energy <= 0f || _reflections && source.Profile.Reflection <= 0f)
+                continue;
             var mesh = _occlusion.GetMesh(source, _quality);
             if (!mesh.Valid)
                 continue;
@@ -69,10 +76,10 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
                 _frame.BindSource(shader, source);
                 // Reset texture references after resize, even for branches not sampling them.
                 shader.SetParameter("material_texture", _materials);
-                shader.SetParameter("scene_texture", Texture.White);
+                shader.SetParameter("scene_texture", _materials);
                 // Clyde binds all samplers, including unused ones. The last reflection
                 // pass can still reference a target destroyed on a viewport resize.
-                shader.SetParameter("emission_texture", Texture.White);
+                shader.SetParameter("emission_texture", _materials);
                 // SetParameter boxes scalar/vector values in the public shader API. Keep stable
                 // radiometry in bounded slot caches, while positions, masks and animation update.
                 var native = new NativeBinding(source.NativeColor, source.NativeRadius, source.NativeEnergy,
@@ -120,8 +127,14 @@ internal sealed class CinematicLightSpillRenderer : IDisposable
                     direction = mesh.MountNormal;
                 if (source.Profile.Shape == Content.Shared.CMU14.Lighting.CMUCinematicSourceShape.Cone && source.Mask == null)
                     direction = source.Rotation.RotateVec(Vector2.UnitY);
-                shader.SetParameter("light_direction", direction);
-                shader.SetParameter("luminous_axis", source.LuminousAxis * source.LuminousSpan);
+                var axis = source.LuminousAxis * source.LuminousSpan;
+                var axes = new Vector4(direction, axis.X, axis.Y);
+                if (_axes[slot] != axes)
+                {
+                    _axes[slot] = axes;
+                    shader.SetParameter("light_direction", direction);
+                    shader.SetParameter("luminous_axis", axis);
+                }
             }
             shader.SetParameter("reflection_pass", _reflections);
             if (_reflections)
