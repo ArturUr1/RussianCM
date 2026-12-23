@@ -484,7 +484,8 @@ namespace Content.Client.Lobby
 
         private void LobbyLateJoinStatusUpdated()
         {
-            Lobby!.ReadyButton.Disabled = _gameTicker.DisallowedLateJoin;
+            // CMU14: the availability of late jobs must never disable pre-round readiness.
+            _joinRoundWindow?.SetLateJoinClosed(_gameTicker.DisallowedLateJoin);
             UpdateJoinButton(); // CMU14
         }
 
@@ -637,6 +638,10 @@ namespace Content.Client.Lobby
                 Lobby.Lineup.JoinGunGame();
                 return;
             }
+
+            // CMU14: no faction window before the round.
+            if (!_gameTicker.IsGameStarted || !Lobby.JoinRoundButton.Visible || Lobby.JoinRoundButton.Disabled)
+                return;
 
             if (_joinRoundWindow is { Disposed: false })
             {
