@@ -37,11 +37,11 @@ void fragment()
     if (atmospheric_effects)
         atmosphere = texture2D(atmosphere_texture, uv).rgb;
     highp vec3 receiver = texture2D(blocker_texture, uv).rgb;
-    highp vec2 body = texture2D(body_texture, uv).rg;
+    highp vec3 body = texture2D(body_texture, uv).rgb;
     highp float received = 0.0;
     // Shade only an opaque, visible foreground pixel. The geometric pass has
     // already excluded the emitting sprite, the caster itself and higher tops.
-    if (body.r > 0.5 / 255.0 && receiver.r < 0.08 && object_visible > 0.0)
+    if (max(body.r, body.b) > 0.5 / 255.0 && receiver.r < 0.08 && object_visible > 0.0)
     {
         received = min(0.58, (1.65 * receiver.b) / (1.0 + 1.10 * receiver.b)) * object_visible;
         if (shade_bodies)
@@ -74,7 +74,7 @@ void fragment()
         if (debug_view >= 13)
             visible = object_visible;
         if (debug_view == 13) diagnostic = vec3(receiver.b);
-        if (debug_view == 14) diagnostic = body.r > 0.5 / 255.0 ? vec3(0.1 + body.g * 6.0) : vec3(0.0);
+        if (debug_view == 14) diagnostic = max(body.r, body.b) > 0.5 / 255.0 ? vec3(0.1 + body.g * 6.0) : vec3(0.0);
         if (debug_view == 15) diagnostic = vec3(received * 2.5);
         highp float diagnostic_peak = max(max(diagnostic.r, diagnostic.g), diagnostic.b);
         COLOR = vec4(diagnostic / (1.0 + diagnostic_peak) * visible, scene.a);

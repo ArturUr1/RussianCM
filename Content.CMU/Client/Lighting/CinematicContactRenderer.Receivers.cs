@@ -9,25 +9,18 @@ namespace Content.Client.CMU14.Lighting;
 internal sealed partial class CinematicContactRenderer
 {
     private ShaderInstance _receiverShader = default!;
-    private ShaderInstance _coverShader = default!;
-    private readonly List<CinematicMaterialRenderer.Layer> _coverLayers = new(4);
-    private readonly List<ReceiverOrder> _receiverOrder = new(96);
-    private DrawVertexUV2DColor[] _receiverVertices = default!;
+    private readonly List<ReceiverOrder> _receiverOrder = new(PageSize);
+    // A contiguous run cannot exceed one page, regardless of total visible bodies.
+    private readonly DrawVertexUV2DColor[] _receiverVertices = new DrawVertexUV2DColor[PageSize * 6];
     private Action _drawReceiverBatch = default!;
 
     private void InitializeReceivers(IPrototypeManager prototypes)
     {
         _receiverShader = prototypes.Index<ShaderPrototype>("CMUCinematicBodyHeight").InstanceUnique();
-        _coverShader = prototypes.Index<ShaderPrototype>("CMUCinematicBodyCover").InstanceUnique();
-        _receiverVertices = new DrawVertexUV2DColor[_limit * 6];
         _drawReceiverBatch = DrawReceiverBatch;
     }
 
-    private void DisposeReceivers()
-    {
-        _receiverShader.Dispose();
-        _coverShader.Dispose();
-    }
+    private void DisposeReceivers() => _receiverShader.Dispose();
 
     // The atlas can stay unchanged while the camera, a sprite's position or FOV
     // changes. Always clear the screen-space map, even when the last body leaves.
@@ -42,18 +35,13 @@ internal sealed partial class CinematicContactRenderer
         EntityUid? previousGrid = null;
         var snap = Vector2.Zero;
         var casters = CollectionsMarshal.AsSpan(_casters);
-        var overflow = CollectionsMarshal.AsSpan(_overflow);
         _receiverOrder.Clear();
-        var receivers = 0;
-        for (var i = 0; i < casters.Length + overflow.Length; i++)
+        for (var i = 0; i < casters.Length; i++)
         {
-            var cover = i >= casters.Length;
-            if (cover && receivers == 0)
-                return;
-            if (!cover && !_prepared[i].Masked)
+            if (!_prepared[i].Masked)
                 continue;
 
-            ref readonly var caster = ref (cover ? ref overflow[i - casters.Length] : ref casters[i]);
+            ref readonly var caster = ref casters[i];
             var grid = transforms.GetComponent(caster.Uid).GridUid;
             if (previousGrid != grid)
             {
@@ -66,68 +54,32 @@ internal sealed partial class CinematicContactRenderer
 
             var sprite = caster.Sprite;
             var bounds = _sprites.CalculateBounds((caster.Uid, sprite), caster.Origin + snap, caster.Rotation, eye.Rotation);
-            var screen = _frame.WorldToTarget.TransformBox(bounds);
-            var entry = new ReceiverOrder(i, sprite.DrawDepth, sprite.RenderOrder, screen.Top, caster.Uid, snap, screen);
-            if (!cover)
-                receivers++;
-            else if (!CoversReceiver(entry, receivers))
-                continue;
-            _receiverOrder.Add(entry);
+            var bottom = _frame.WorldToTarget.TransformBox(bounds).Top;
+            _receiverOrder.Add(new ReceiverOrder(i, sprite.DrawDepth, sprite.RenderOrder, bottom, caster.Uid, snap));
         }
-        if (receivers == 0)
+        if (_receiverOrder.Count == 0)
             return;
 
+        // Sort across all pages first. Switching textures may split a batch,
+        // but must never reorder a foreground sprite behind its neighbour.
         var order = CollectionsMarshal.AsSpan(_receiverOrder);
         order.Sort();
         _frame.BindFrame(_receiverShader);
-        var used = 0;
-        foreach (ref readonly var entry in order)
-        {
-            var index = entry.Index;
-            if (index < casters.Length)
-            {
-                AddReceiver(casters[index], _prepared[index], entry.Snap, _receiverVertices.AsSpan(used, 6));
-                used += 6;
-                continue;
-            }
-
-            // An item outside the detailed budget can lie in front of a desk.
-            // Interleave only actual overlaps in native sprite order.
-            FlushReceivers(used);
-            used = 0;
-            _coverLayers.Clear();
-            _visibility.CollectLayers(overflow[index - casters.Length].Sprite, transforms.GetComponent(entry.Uid), _coverLayers);
-            _frame.Handle.UseShader(_coverShader);
-            foreach (var layer in _coverLayers)
-            {
-                var matrix = layer.Matrix;
-                matrix.Translation += entry.Snap;
-                _frame.SetWorldTransform(matrix);
-                layer.Draw(_frame.Handle);
-            }
-        }
-        FlushReceivers(used);
-    }
-
-    private bool CoversReceiver(in ReceiverOrder cover, int count)
-    {
-        var receivers = CollectionsMarshal.AsSpan(_receiverOrder);
-        for (var i = 0; i < count; i++)
-        {
-            ref readonly var receiver = ref receivers[i];
-            if (cover.Bounds.Intersects(receiver.Bounds) && cover.CompareTo(receiver) > 0)
-                return true;
-        }
-        return false;
-    }
-
-    private void FlushReceivers(int used)
-    {
-        if (used == 0)
-            return;
-        _frame.SetWorldTransform(Matrix3x2.Identity);
         _frame.Handle.UseShader(_receiverShader);
-        _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _atlas, _receiverVertices.AsSpan(0, used));
+        var next = 0;
+        while (next < order.Length)
+        {
+            var first = _prepared[order[next].Index].Slot;
+            var used = 0;
+            do
+            {
+                ref readonly var entry = ref order[next++];
+                AddReceiver(casters[entry.Index], _prepared[entry.Index], entry.Snap, _receiverVertices.AsSpan(used, 6));
+                used += 6;
+            } while (next < order.Length && _prepared[order[next].Index].Slot / PageSize == first / PageSize);
+
+            _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, AtlasFor(first), _receiverVertices.AsSpan(0, used));
+        }
     }
 
     // Clyde snaps the sprite tree's grid origin once, before individual sprites
@@ -137,6 +89,16 @@ internal sealed partial class CinematicContactRenderer
         var pixels = scale * new Vector2(EyeManager.PixelsPerMeter, -EyeManager.PixelsPerMeter);
         var screen = rotation.RotateVec(grid - view) * pixels + size * 0.5f;
         return (-rotation).RotateVec((screen.Rounded() - screen) / pixels);
+    }
+
+    // Zero denotes the floor. Use the global slot so the same cell on two
+    // different atlas pages never shares an owner within the 16-bit ID range.
+    internal static float ReceiverId(int slot) => slot % ushort.MaxValue + 1;
+
+    internal static Color ReceiverVertex(int slot, float height, float ramp)
+    {
+        var id = (int) ReceiverId(slot);
+        return new Color((id & 255) / 255f, height / 4f, (id >> 8) / 255f, ramp);
     }
 
     private void AddReceiver(in Caster caster, in Prepared prepared, Vector2 snap, Span<DrawVertexUV2DColor> vertices)
@@ -162,11 +124,11 @@ internal sealed partial class CinematicContactRenderer
         var x = _right * (max.X - min.X);
         var y = _up * (max.Y - min.Y);
 
-        // B carries an unclipped ramp. Clamping after interpolation keeps the
+        // Vertex alpha carries an unclipped ramp. Clamping after interpolation keeps the
         // feet at ground level and the top of a drum at its full height.
         var ramp = ReceiverRamp(caster, pose, cell, min.Y, max.Y);
-        var bottom = new Color((prepared.Slot + 1) / 255f, pose.PhysicalHeight / 4f, ramp.X);
-        var top = bottom.WithBlue(ramp.Y);
+        var bottom = ReceiverVertex(prepared.Slot, pose.PhysicalHeight, ramp.X);
+        var top = bottom.WithAlpha(ramp.Y);
         var origin = caster.Origin;
         vertices[0] = new DrawVertexUV2DColor(a, lo, bottom) { UV2 = origin };
         vertices[1] = new DrawVertexUV2DColor(a + x, new Vector2(hi.X, lo.Y), bottom) { UV2 = origin };
@@ -192,7 +154,7 @@ internal sealed partial class CinematicContactRenderer
 
     // Match Clyde.SpriteSortItem. Screen Y increases downwards, so the Top
     // field of the screen-space AABB is the sprite's lower edge.
-    private readonly record struct ReceiverOrder(int Index, int Depth, uint Order, float Bottom, EntityUid Uid, Vector2 Snap, Box2 Bounds)
+    private readonly record struct ReceiverOrder(int Index, int Depth, uint Order, float Bottom, EntityUid Uid, Vector2 Snap)
         : IComparable<ReceiverOrder>
     {
         public int CompareTo(ReceiverOrder other)

@@ -209,6 +209,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
             {
                 AtlasUpdates = resources.Contact!.AtlasUpdates,
                 ProjectionBuilds = resources.Contact.ProjectionBuilds,
+                Candidates = resources.Contact?.CasterCount ?? 0,
+                Detailed = resources.Contact?.DetailedCount ?? 0,
+                Projections = resources.Contact?.CastCount ?? 0,
+                Batched = resources.Contact?.BatchedCount ?? 0,
+                Batches = resources.Contact?.BatchCount ?? 0,
             };
         }
 
@@ -310,6 +315,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
         {
             AtlasUpdates = resources.Contact?.AtlasUpdates ?? 0,
             ProjectionBuilds = resources.Contact?.ProjectionBuilds ?? 0,
+            Candidates = resources.Contact?.CasterCount ?? 0,
+            Detailed = resources.Contact?.DetailedCount ?? 0,
+            Projections = resources.Contact?.CastCount ?? 0,
+            Batched = resources.Contact?.BatchedCount ?? 0,
+            Batches = resources.Contact?.BatchCount ?? 0,
         };
     }
 

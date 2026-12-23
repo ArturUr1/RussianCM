@@ -363,17 +363,6 @@ public static class CinematicLightingGeometry
         return MathF.Sqrt(spread / (1f + spread / (maximum * maximum)));
     }
 
-    // Score is squared distance with a priority offset for actors. Fade to
-    // the batched base over roughly three quarters of a tile at the cutoff.
-    internal static float ShadowDetail(float score, float cutoff)
-    {
-        if (float.IsPositiveInfinity(cutoff))
-            return 1f;
-        var radius = MathF.Sqrt(MathF.Max(0f, cutoff < 0f ? cutoff + 1024f : cutoff));
-        var t = Math.Clamp((cutoff - score) / Math.Max(1f, 1.5f * radius), 0f, 1f);
-        return t * t * (3f - 2f * t);
-    }
-
     // Smooth range rolloff. Relative weights also leave room for ambient and other lamps.
     internal static float ShadowWeight(float distanceSquared, float radius, float energy)
     {

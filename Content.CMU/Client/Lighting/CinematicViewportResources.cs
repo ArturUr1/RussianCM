@@ -46,8 +46,9 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture? NativeLightCopy;
     public bool SurfacePrepared;
     public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
-    public long TargetBytes { get; private set; }
-    public int TargetCount => Pyramid.Length + (Blockers == null ? 0 : 1) + (Emission == null ? 0 : 1)
+    private long _targetBytes;
+    public long TargetBytes => _targetBytes + (Contact?.ExtraBytes ?? 0);
+    public int TargetCount => (Contact?.ExtraPageCount ?? 0) + Pyramid.Length + (Blockers == null ? 0 : 1) + (Emission == null ? 0 : 1)
         + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 5);
 
     public CinematicViewportResources(IClyde clyde, IEntityManager entities, IPrototypeManager prototypes,
@@ -71,7 +72,7 @@ internal sealed class CinematicViewportResources : IDisposable
             Material = new CinematicMaterialRenderer(entities, prototypes, tiles, Frame);
             Water = new CinematicWaterSurfaceRenderer(entities, prototypes, Frame, Material);
             Material.Water = Water;
-            Contact = new CinematicContactRenderer(entities, prototypes, Frame, Material, Occlusion, quality);
+            Contact = new CinematicContactRenderer(clyde, entities, prototypes, Frame, Material, Occlusion, quality);
             Atmosphere = new CinematicAtmosphereRenderer(entities, config, prototypes, Frame, Occlusion, quality);
             SurfaceComposite = prototypes.Index(SurfaceShader).InstanceUnique();
             var contact = prototypes.Index<ShaderPrototype>("CMUCinematicContactComposite");
@@ -112,7 +113,7 @@ internal sealed class CinematicViewportResources : IDisposable
         if (_quality.SurfaceEffects)
         {
             Silhouettes = Create(Contact!.AtlasSize, "silhouettes", RenderTargetColorFormat.Rgba8);
-            // R8 stores the frontmost owner. Interpolation would invent neighbouring IDs.
+            // R and B store the frontmost owner. Interpolation would invent neighbouring IDs.
             Bodies = Create(size, "bodies", RenderTargetColorFormat.Rgba8, filter: false);
             Materials = Create(reduced, "materials", RenderTargetColorFormat.Rgba8, filter: false);
             Reflections = Create(reduced, "reflections");
@@ -132,7 +133,7 @@ internal sealed class CinematicViewportResources : IDisposable
     private IRenderTexture Create(Vector2i size, string label, RenderTargetColorFormat format = RenderTargetColorFormat.R11FG11FB10F,
         bool filter = true)
     {
-        TargetBytes += (long) size.X * size.Y * (format == RenderTargetColorFormat.Rgba16F ? 8 : 4);
+        _targetBytes += (long) size.X * size.Y * (format == RenderTargetColorFormat.Rgba16F ? 8 : 4);
         return _clyde.CreateRenderTarget(size, new RenderTargetFormatParameters(format, hasDepthStencil: false),
             new TextureSampleParameters { Filter = filter }, $"cmu-cinematic-{label}");
     }
@@ -145,6 +146,7 @@ internal sealed class CinematicViewportResources : IDisposable
         Emission = default!;
         OpticalSeeds?.Dispose();
         OpticalSeeds = default!;
+        Contact?.DisposePages();
         Silhouettes?.Dispose();
         Silhouettes = null;
         Bodies?.Dispose();
@@ -162,7 +164,7 @@ internal sealed class CinematicViewportResources : IDisposable
         foreach (var target in Pyramid)
             target?.Dispose();
         Pyramid = Array.Empty<IRenderTexture>();
-        TargetBytes = 0;
+        _targetBytes = 0;
         SurfacePrepared = false;
     }
 

@@ -9,6 +9,7 @@ using Content.Shared.Item;
 using Content.Shared.Placeable;
 using Content.Shared.Storage.Components;
 using Content.Shared.Vehicle.Components;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Depth = Content.Shared.DrawDepth.DrawDepth;
 
@@ -85,6 +86,13 @@ internal sealed partial class CinematicContactRenderer
                 new Vector2(0.11f + 0.105f * bulk, 0.085f + 0.012f * bulk), 0.085f + 0.017f * bulk);
         }
 
+        if (UsesLocalAxes(entities, uid))
+            return VehicleProfile(entities, uid);
+        if (entities.TryGetComponent<SpriteComponent>(uid, out var sprite) && IsPost(entities, uid, sprite))
+            return new GroundVolume(1f + sprite.Offset.Y, new Vector2(0.39f, 0.34f), 0.31f);
+        if (IsVendor(entities, uid))
+            return new GroundVolume(1.54f, FixtureBounds(entities, uid).Size, 0.33f);
+
         // Reagent tanks and storage drums both use 32px sprites. The former
         // occupy 28px across. Narrow pry-open drums occupy only 18px and share
         // CrateOpenable with the broader, lower wooden crates.
@@ -102,6 +110,8 @@ internal sealed partial class CinematicContactRenderer
             return new GroundVolume(0.76f, new Vector2(0.86f, 0.64f), 0.31f);
         if (entities.HasComponent<StrapComponent>(uid))
             return new GroundVolume(0.79f, new Vector2(0.53f, 0.42f), 0.21f);
+        if (IsTable(entities, uid))
+            return new GroundVolume(0.78f, FixtureBounds(entities, uid).Size, 0.22f);
         if (entities.HasComponent<PlaceableSurfaceComponent>(uid))
             return new GroundVolume(0.70f, new Vector2(0.88f, 0.66f), 0.22f);
         return new GroundVolume(Math.Clamp(frame.Y * 0.78f, 0.22f, 1.1f), frame * new Vector2(0.78f, 0.52f), 0.24f);
@@ -128,7 +138,16 @@ internal sealed partial class CinematicContactRenderer
         var standing = !caster.Actor && !caster.Item && !caster.Rail && !hull
             && sprite.DrawDepth == (int) Depth.Mobs && (height > 1.2f || sprite.Offset.Y > 0.2f);
         var groundReach = 0f;
-        if (hull)
+        if (hull && (UsesLocalAxes(_entities, caster.Uid) || IsTable(_entities, caster.Uid)))
+        {
+            var volume = GroundProfile(_entities, caster.Uid, bounds.Size, false);
+            size = volume.Base;
+            height = volume.Height;
+            strength = volume.Density;
+            groundReach = volume.Reach;
+            axis = caster.Rotation.ToVec();
+        }
+        else if (hull)
         {
             size = bounds.Size * 0.6f;
             strength = 0.35f;

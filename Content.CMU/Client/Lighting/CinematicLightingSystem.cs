@@ -441,4 +441,9 @@ public readonly record struct CinematicLightingStatistics(
 {
     public int AtlasUpdates { get; init; }
     public int ProjectionBuilds { get; init; }
+    public int Candidates { get; init; }
+    public int Detailed { get; init; }
+    public int Projections { get; init; }
+    public int Batched { get; init; }
+    public int Batches { get; init; }
 }

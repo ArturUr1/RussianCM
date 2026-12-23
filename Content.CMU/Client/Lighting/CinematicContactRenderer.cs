@@ -28,6 +28,7 @@ namespace Content.Client.CMU14.Lighting;
 /// </summary>
 internal sealed partial class CinematicContactRenderer : IDisposable
 {
+    internal const int PageSize = 128;
     private const int Columns = 8;
     private const int Cell = 80;
     private static readonly ProtoId<TagPrototype> Platform = "Platform";
@@ -43,18 +44,21 @@ internal sealed partial class CinematicContactRenderer : IDisposable
     private readonly SharedTransformSystem _transform;
     private readonly CinematicShaderPool _shaders;
     private readonly CinematicShaderPool _masks;
-    private readonly Binding?[] _bindings;
-    private readonly Vector4?[] _corners;
+    private Binding?[] _bindings;
+    private Vector4?[] _corners;
     private readonly List<Caster> _casters;
-    private readonly List<Caster> _overflow = new(64);
-    private readonly List<DrawVertexUV2DColor> _ground = new(384);
-    private readonly ShaderInstance _groundShader;
-    internal int GroundCount { get; private set; }
-    private float _cutoff;
+    internal int CasterCount => _frame.Controls.Contacts ? _casters.Count : 0;
+    internal int DetailedCount { get; private set; }
+    internal int CastCount => _frame.Controls.Contacts ? _projections.Count : 0;
     private readonly List<Projection> _projections;
-    private readonly Prepared[] _prepared;
+    private Prepared[] _prepared;
     private readonly Projection[] _lights;
-    private readonly int _limit;
+    private readonly IClyde _clyde;
+    private readonly List<IRenderTexture> _extraPages = new();
+    private int _lowWaterFrames;
+    private int _page;
+    private int _usedLayers;
+    internal int ExtraPageCount => _extraPages.Count;
     private readonly Action _draw;
     private readonly Action _drawAtlas;
     private Vector2 _right;
@@ -63,7 +67,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
     private Texture _bodies = default!;
     public Vector2i AtlasSize { get; }
 
-    public CinematicContactRenderer(IEntityManager entities, IPrototypeManager prototypes,
+    public CinematicContactRenderer(IClyde clyde, IEntityManager entities, IPrototypeManager prototypes,
         CinematicRenderContext frame, CinematicMaterialRenderer visibility,
         CinematicOcclusionRenderer occlusion, CinematicLightingQuality quality)
     {
@@ -78,25 +82,25 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         _sprites = entities.System<SpriteSystem>();
         _transform = entities.System<SharedTransformSystem>();
         var ultra = quality.Level >= 4;
-        _limit = ultra ? 72 : 48;
+        _clyde = clyde;
         var lights = ultra ? 4 : 3;
-        var layers = ultra ? 256 : 144;
-        AtlasSize = new Vector2i(Columns * Cell, _limit / Columns * Cell);
+        const int layers = PageSize;
+        AtlasSize = new Vector2i(Columns * Cell, PageSize / Columns * Cell);
         _lights = new Projection[lights + 1];
-        _casters = new List<Caster>(_limit + 1);
-        _prepared = new Prepared[_limit];
-        _projections = new List<Projection>(_limit * lights);
-        _bindings = new Binding?[_limit * (lights + 1)];
-        _shaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicContact"), _bindings.Length);
+        _casters = new List<Caster>(PageSize + 1);
+        _prepared = new Prepared[PageSize];
+        _projections = new List<Projection>(PageSize * lights);
+        _bindings = new Binding?[PageSize * (lights + 1)];
+        _shaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicContact"), _bindings.Length, initializeLightMask: true);
         _masks = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicSilhouette"), layers);
         _corners = new Vector4?[layers];
         _erase = prototypes.Index<ShaderPrototype>("CMUCinematicSilhouette").InstanceUnique();
         _erase.SetParameter("erase_cell", true);
-        _cells = new AtlasCell[_limit];
-        _slots = new int[_limit];
-        for (var i = 0; i < _limit; i++)
+        _cells = new AtlasCell[PageSize];
+        _slots = new int[PageSize];
+        for (var i = 0; i < PageSize; i++)
             _cells[i] = new AtlasCell(lights);
-        _groundShader = prototypes.Index<ShaderPrototype>("CMUCinematicGround").InstanceUnique();
+        _volumeShaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicGround"), quality.Sources + 1);
         InitializeReceivers(prototypes);
         InitializeSolids(prototypes);
         _draw = Draw;
@@ -105,7 +109,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
 
     public void Render(IRenderTexture mask, IRenderTexture atlas, IRenderTexture? bodies = null)
     {
-        AtlasUpdates = ProjectionBuilds = GroundCount = 0;
+        AtlasUpdates = ProjectionBuilds = DetailedCount = BatchedCount = 0;
         if (!_frame.Controls.Contacts)
             return;
 
@@ -120,6 +124,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         }
         if (_reset)
         {
+            DisposePages();
             _target = atlas;
             _map = _frame.Map;
             _owners.Clear();
@@ -130,7 +135,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         _atlas = atlas.Texture;
         Prepare();
         if (_reset || AtlasUpdates > 0)
-            _frame.Render(atlas, _drawAtlas, _reset ? CinematicRenderContext.ClearColor : null);
+            RenderPages(atlas);
         if (receive)
             DrawReceivers(bodies!);
         _frame.Render(mask, _draw);
@@ -138,21 +143,23 @@ internal sealed partial class CinematicContactRenderer : IDisposable
 
     private void Prepare()
     {
-        _cutoff = float.PositiveInfinity;
         _right = Vector2.Normalize(_frame.WorldX);
         _up = Vector2.Normalize(_frame.WorldY);
         _casters.Clear();
-        _ground.Clear();
-        _overflow.Clear();
+        foreach (var batch in _activeBatches)
+            batch.Vertices.Clear();
+        _activeBatches.Clear();
+        _groups.Clear();
+        _usedLayers = 0;
         _projections.Clear();
         var state = this;
         _tree.QueryAabb(ref state,
             static (ref CinematicContactRenderer renderer, in ComponentTreeEntry<SpriteComponent> entry) =>
                 renderer.Consider(entry), _frame.Map, _frame.Bounds.CalcBoundingBox().Enlarged(1.5f));
 
+        EnsurePages();
         AssignCells();
         TrackLights();
-        var used = 0;
         for (var i = 0; i < _casters.Count; i++)
         {
             var caster = _casters[i];
@@ -160,29 +167,20 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             var slot = _slots[i];
             var cell = _cells[slot];
             var start = _projections.Count;
-            var detail = CinematicLightingGeometry.ShadowDetail(caster.Score, _cutoff);
             cell.PartCount = 0;
-            if (detail > 0f && used < _corners.Length && pose.Flat && !caster.Actor && pose.Span <= 1.5f)
+            if (!caster.Actor && (pose.Flat || pose.Standing))
                 pose = PrepareSolid(cell, caster, pose);
-            if (_frame.Controls.Direct && used < _corners.Length && detail > 0f)
+            var masked = StageSilhouette(slot, caster, pose);
+            if (masked)
+                DetailedCount++;
+            if (masked && _frame.Controls.Direct && _frame.Sources.Count > 0)
                 Project(cell, caster, pose);
             else
                 cell.Count = -1;
 
-            // Even unlit flat objects need their alpha contour. Transition to the
-            // low-cost footprint over the last part of the visible detail range.
-            var masked = detail > 0f && (pose.Flat || start != _projections.Count || _frame.Sources.Count > 0)
-                && StageSilhouette(slot, caster, pose, ref used);
-            if (!masked)
-            {
-                _overflow.Add(caster);
-                _projections.RemoveRange(start, _projections.Count - start);
-                if (pose.Flat)
-                    AddGround(caster, pose, 1f);
-            }
-            else if (pose.Flat && detail < 1f)
-                AddGround(caster, pose, 1f - detail);
-            _prepared[i] = new Prepared(pose, start, _projections.Count, masked, slot, detail);
+            // Transparent helpers have no silhouette. A real, visible object
+            // never loses its projections to another entity's distance rank.
+            _prepared[i] = new Prepared(pose, start, _projections.Count, masked, slot);
         }
     }
 
@@ -207,81 +205,30 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         var rail = !actor && !item && _entities.HasComponent<BarricadeComponent>(uid);
         if (!actor && !rail && contact == null)
         {
-            if (sprite.DrawDepth is not ((int) Depth.Objects or (int) Depth.SmallObjects
-                    or (int) Depth.LargeObjects or (int) Depth.Mobs or (int) Depth.Items
-                    or (int) Depth.SmallMobs or (int) Depth.OverMobs)
-                || !item && !xform.Anchored && !_entities.HasComponent<PhysicsComponent>(uid)
-                || _tags.HasTag(uid, Platform))
+            var physical = _entities.HasComponent<PhysicsComponent>(uid);
+            var prop = sprite.DrawDepth is (int) Depth.Objects or (int) Depth.SmallObjects
+                or (int) Depth.LargeObjects or (int) Depth.Mobs or (int) Depth.Items
+                or (int) Depth.SmallMobs or (int) Depth.OverMobs or (int) Depth.DeadMobs;
+            // Include freestanding props even when a mapper chose a different
+            // draw depth. Floor decals, embedded machinery and walls aren't props.
+            if (_tags.HasTag(uid, Platform) || !item && !(prop && (xform.Anchored || physical)
+                    || physical && (UsesLocalAxes(_entities, uid) || IsVendor(_entities, uid)
+                        || IsTable(_entities, uid) || IsPost(_entities, uid, sprite))))
                 return true;
         }
         if (!_visibility.VisibleSurface(uid, xform)
             || _entities.HasComponent<StealthComponent>(uid) || _entities.HasComponent<ThermalCloakUserComponent>(uid)
             || _entities.HasComponent<CMUYautjaOpticalCloakComponent>(uid)
             || _entities.HasComponent<YautjaCloakContextHiddenComponent>(uid)
-            || _entities.HasComponent<OccluderComponent>(uid))
+            || _entities.TryGetComponent<OccluderComponent>(uid, out var blocker) && blocker.Enabled)
             return true;
 
         var (origin, rotation) = _transform.GetWorldPositionRotation(xform);
-        // Reserve the front of the list for actors. Give props a small distance advantage
-        // without letting a distant chair displace a weapon at the viewer's feet.
-        var score = Vector2.DistanceSquared(origin, _frame.Viewport.Eye!.Position.Position)
-            + (actor ? -1024f : item ? 6.25f : 0f);
-        var index = _casters.Count;
-        while (index > 0 && (_casters[index - 1].Score > score
-            || _casters[index - 1].Score == score && _casters[index - 1].Uid.Id > uid.Id))
-            index--;
-        var caster = new Caster(uid, sprite, origin, rotation, actor, item, rail, contact, score);
-        if (index == _limit)
-            AddGround(caster);
-        else
-        {
-            _casters.Insert(index, caster);
-            if (_casters.Count > _limit)
-            {
-                AddGround(_casters[_limit]);
-                _casters.RemoveAt(_limit);
-            }
-        }
+        _casters.Add(new Caster(uid, sprite, origin, rotation, actor, item, rail, contact));
         return true;
     }
 
-    // Keep a soft base for every eligible sprite outside the per-light atlas budget.
-    // UV2 carries the caster's world position for the same visibility test as the atlas.
-    private void AddGround(in Caster caster)
-    {
-        GroundCount++;
-        _overflow.Add(caster);
-        _cutoff = Math.Min(_cutoff, caster.Score);
-        AddGround(caster, GetPose(caster), 1f);
-    }
-
-    private void AddGround(in Caster caster, in Pose pose, float weight)
-    {
-        var center = pose.Foot;
-        var size = pose.Size;
-        var axis = pose.Axis;
-        if (caster.Rail)
-        {
-            axis = caster.Rotation.ToVec();
-            center = caster.Origin + new Vector2(axis.Y, -axis.X) * 0.375f;
-        }
-        var x = axis * (size.X * 0.75f);
-        var y = new Vector2(-axis.Y, axis.X) * (size.Y * 0.75f);
-        var color = new Color(0f, 0f, pose.Strength * weight, 1f);
-        var origin = caster.Origin;
-        var a = new DrawVertexUV2DColor(center - x - y, new Vector2(-1, -1), color) { UV2 = origin };
-        var b = new DrawVertexUV2DColor(center + x - y, new Vector2(1, -1), color) { UV2 = origin };
-        var c = new DrawVertexUV2DColor(center + x + y, new Vector2(1, 1), color) { UV2 = origin };
-        var d = new DrawVertexUV2DColor(center - x + y, new Vector2(-1, 1), color) { UV2 = origin };
-        _ground.Add(a);
-        _ground.Add(b);
-        _ground.Add(c);
-        _ground.Add(c);
-        _ground.Add(d);
-        _ground.Add(a);
-    }
-
-    private bool StageSilhouette(int slot, in Caster caster, in Pose pose, ref int used)
+    private bool StageSilhouette(int slot, in Caster caster, in Pose pose)
     {
         var sprite = caster.Sprite;
         if (sprite.AllLayers is not IReadOnlyList<ISpriteLayer> layers)
@@ -289,11 +236,10 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         var eye = _frame.Viewport.Eye!.Rotation;
         var angle = (caster.Rotation + eye).Reduced().FlipPositive();
         var cell = _cells[slot];
-        var start = used;
-        var limit = Math.Min(_corners.Length, start + (caster.Actor ? 24 : 4));
+        var used = 0;
         var origin = CellCenter(slot);
         var target = Matrix3x2.CreateScale(pose.Scale, -pose.Scale) * Matrix3x2.CreateTranslation(origin);
-        for (var i = 0; i < layers.Count && used < limit; i++)
+        for (var i = 0; i < layers.Count; i++)
         {
             if (layers[i] is not SpriteComponent.Layer layer || layer.Blank || !layer.Visible
                 || layer.CopyToShaderParameters != null || layer.Color.A < 0.5f)
@@ -335,7 +281,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
 
             var corners = caster.Actor || pose.Standing || caster.Item || pose.Span > 1.5f
                 ? FrameCorners(texture) : Vector4.Zero;
-            var layerIndex = used++ - start;
+            var layerIndex = used++;
             var next = new MaskLayer(texture, transform, rect, corners);
             if (layerIndex == cell.Layers.Count)
             {
@@ -349,16 +295,17 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             }
         }
 
-        if (used == start)
-            return false;
-        if (cell.Layers.Count > used - start)
+        if (cell.Layers.Count > used)
         {
-            cell.Layers.RemoveRange(used - start, cell.Layers.Count - (used - start));
+            cell.Layers.RemoveRange(used, cell.Layers.Count - used);
             cell.Dirty = true;
         }
         if (cell.Dirty)
+        {
             AtlasUpdates++;
-        return true;
+            _dirtyPages[slot / PageSize] = true;
+        }
+        return used > 0;
     }
 
     internal static Vector4 FrameCorners(Texture texture)
@@ -376,25 +323,11 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         return new Vector4(lo.X, 1f - hi.Y, hi.X, 1f - lo.Y);
     }
 
-    private static Vector2 CellCenter(int slot) =>
-        new((slot % Columns + 0.5f) * Cell, (slot / Columns + 0.5f) * Cell);
+    internal static Vector2 CellCenter(int slot) =>
+        new((slot % Columns + 0.5f) * Cell, (slot % PageSize / Columns + 0.5f) * Cell);
 
     private void Draw()
     {
-        if (_ground.Count > 0)
-        {
-            _frame.BindFrame(_groundShader);
-            _groundShader.SetParameter("body_texture", _bodies);
-            _frame.Handle.UseShader(_groundShader);
-            var batch = CollectionsMarshal.AsSpan(_ground);
-            while (!batch.IsEmpty)
-            {
-                var count = Math.Min(batch.Length, 6 * 512);
-                _frame.Handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, Texture.White, batch[..count]);
-                batch = batch[count..];
-            }
-        }
-
         var casters = CollectionsMarshal.AsSpan(_casters);
         var sources = CollectionsMarshal.AsSpan(_frame.Sources);
         var atlasSize = (Vector2) AtlasSize;
@@ -402,24 +335,32 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         {
             ref readonly var caster = ref casters[slot];
             ref readonly var prepared = ref _prepared[slot];
+            if (!prepared.Masked)
+                continue;
             var pose = prepared.Pose;
-            if (prepared.Masked && pose.Solid)
+            var bindingIndex = prepared.Slot * _lights.Length;
+            if (pose.Solid)
             {
                 DrawSolid(caster, prepared);
+                continue;
+            }
+            // Ordinary loose items share an atlas, pixel density and pivot.
+            // Draw their extruded outlines in a single batch per light per page.
+            if (CanBatch(caster, pose))
+            {
+                QueueVolume(caster, prepared);
                 continue;
             }
             if (!pose.Flat)
             {
                 var binding = new Binding(caster.Origin, pose.Foot, pose.Axis, pose.Size, pose.Strength, 0f, false, default, default);
-                Bind(slot, binding, prepared);
+                Bind(bindingIndex, binding, prepared);
                 _frame.SetWorldTransform(Matrix3x2.Identity);
                 var extent = Vector2.Abs(pose.Axis) * pose.Size.X + Vector2.Abs(new Vector2(-pose.Axis.Y, pose.Axis.X)) * pose.Size.Y;
                 _frame.Handle.DrawRect(Box2.CenteredAround(pose.Foot, extent * 1.6f), Color.White);
                 if (prepared.Start == prepared.End)
                     continue;
             }
-            else if (!prepared.Masked)
-                continue;
 
             var center = CellCenter(prepared.Slot);
             center.Y = atlasSize.Y - center.Y;
@@ -431,15 +372,15 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             var cell = new Vector4(uv.X - half.X, uv.Y - half.Y, uv.X + half.X, uv.Y + half.Y);
             if (pose.Flat)
             {
-                Bind(slot, new Binding(caster.Origin, pose.Foot, _right, pose.Size, pose.Strength * prepared.Detail, 0f, true, mapping, cell), prepared);
+                Bind(bindingIndex, new Binding(caster.Origin, pose.Foot, _right, pose.Size, pose.Strength, 0f, true, mapping, cell), prepared);
                 _frame.SetWorldTransform(Matrix3x2.Identity);
                 _frame.Handle.DrawRect(Box2.CenteredAround(pose.Foot, new Vector2(pose.Span * 2f)), Color.White);
             }
             for (var i = prepared.Start; i < prepared.End; i++)
             {
                 var cast = _projections[i];
-                var shader = Bind(_limit + i, new Binding(caster.Origin, pose.Foot, cast.Direction,
-                    new Vector2(cast.Length, pose.Height), cast.Strength * prepared.Detail, cast.Reach, pose.Flat, mapping, cell, cast.Penumbra),
+                var shader = Bind(bindingIndex + 1 + i - prepared.Start, new Binding(caster.Origin, pose.Foot, cast.Direction,
+                    new Vector2(cast.Length, pose.Height), cast.Strength, cast.Reach, pose.Flat, mapping, cell, cast.Penumbra),
                     prepared, OwnerId(sources[cast.Source].Uid));
                 _frame.BindSource(shader, sources[cast.Source]);
                 if (pose.Flat)
@@ -459,15 +400,17 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             }
         }
         _frame.SetWorldTransform(Matrix3x2.Identity);
+        DrawVolumes();
+        DrawSolidGroups();
     }
 
-    private float OwnerId(EntityUid uid) => _owners.TryGetValue(uid, out var slot) ? (slot + 1) / 255f : 0f;
+    private float OwnerId(EntityUid uid) => _owners.TryGetValue(uid, out var slot) ? ReceiverId(slot) : 0f;
 
     private ShaderInstance Bind(int slot, Binding binding, in Prepared prepared, float lamp = 0f)
     {
         binding = binding with
         {
-            Owner = (prepared.Slot + 1) / 255f,
+            Owner = ReceiverId(prepared.Slot),
             Lamp = lamp,
             PhysicalHeight = prepared.Pose.PhysicalHeight,
         };
@@ -486,7 +429,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             shader.SetParameter("grounded", binding.Flat);
             shader.SetParameter("silhouette_mapping", binding.Mapping);
             shader.SetParameter("silhouette_cell", binding.Cell);
-            shader.SetParameter("silhouette_texture", _atlas);
+            shader.SetParameter("silhouette_texture", AtlasFor(prepared.Slot));
             shader.SetParameter("body_texture", _bodies);
             shader.SetParameter("owner_id", binding.Owner);
             shader.SetParameter("lamp_id", binding.Lamp);
@@ -498,10 +441,11 @@ internal sealed partial class CinematicContactRenderer : IDisposable
 
     public void Dispose()
     {
+        DisposePages();
         DisposeReceivers();
         _solidShaders.Dispose();
         _erase.Dispose();
-        _groundShader.Dispose();
+        _volumeShaders.Dispose();
         _masks.Dispose();
         _shaders.Dispose();
     }
@@ -509,17 +453,18 @@ internal sealed partial class CinematicContactRenderer : IDisposable
     private readonly record struct Binding(Vector2 Origin, Vector2 Center, Vector2 Axis, Vector2 Size,
         float Strength, float Reach, bool Flat, Vector4 Mapping, Vector4 Cell, float Penumbra = 0f,
         float Owner = 0f, float Lamp = 0f, float PhysicalHeight = 0f);
-    private readonly record struct Prepared(Pose Pose, int Start, int End, bool Masked, int Slot, float Detail);
+    private readonly record struct Prepared(Pose Pose, int Start, int End, bool Masked, int Slot);
     private readonly record struct Projection(int Source, Vector2 Direction, float Length, float Reach,
         float Strength, float Penumbra);
     private readonly record struct Pose(Vector2 Foot, Vector2 Pivot, Vector2 Axis, Vector2 Size, float Strength,
         float Height, float Scale, Matrix3x2 Local, bool Standing, float GroundReach, float Span)
     {
         public float PhysicalHeight { get; init; }
+        public Vector2 SolidAxis { get; init; }
         public Box2 SolidBounds { get; init; }
         public bool Solid => SolidBounds.Width > 0f;
         public bool Flat => GroundReach > 0f;
     }
     private readonly record struct Caster(EntityUid Uid, SpriteComponent Sprite, Vector2 Origin, Angle Rotation,
-        bool Actor, bool Item, bool Rail, CMUCinematicContactComponent? Contact, float Score);
+        bool Actor, bool Item, bool Rail, CMUCinematicContactComponent? Contact);
 }

@@ -1,48 +1,68 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Content.Client.CMU14.Lighting.Configuration;
 using Depth = Content.Shared.DrawDepth.DrawDepth;
 
 namespace Content.Client.CMU14.Lighting;
 
 internal sealed partial class CinematicContactRenderer
 {
-    // The frame source list is already bounded. Share RGB decoding across all casters
-    // and refresh a slot if a light changes colour or the frame gets reordered.
-    private readonly (Color Color, float Luminance)[] _lightColors =
-        new (Color, float)[CinematicLightingQuality.For(4).Sources];
+    private readonly ShadowLightIndex _lampIndex = new();
 
-    private void FindLights(in Caster caster, in Pose pose)
+    private void TrackLights()
     {
-        var count = 0;
-        var total = 0f;
+        if (!_frame.Controls.Direct || _casters.Count == 0)
+            return;
         var sources = CollectionsMarshal.AsSpan(_frame.Sources);
+        foreach (ref readonly var source in sources)
+        {
+            if (Casts(source))
+                _lampIndex.Retain(source.Uid);
+        }
+
+        _lampIndex.Prune();
         for (var i = 0; i < sources.Length; i++)
         {
             ref readonly var source = ref sources[i];
-            if (source.Uid == caster.Uid || source.NativeEnergy <= 0f || source.Profile.ProceduralEmission)
+            if (!Casts(source))
                 continue;
+
+            // Resolve the mesh, lamp base and radiometry once per light, independently
+            // of how many sprites need this source in the current viewport.
+            var mesh = _occlusion.GetMesh(source, _quality);
+            var power = mesh.Valid
+                ? source.Energy * source.Profile.Spill * CinematicLightingGeometry.ShadowLuminance(source.Color)
+                : 0f;
+            var from = source.Sprite?.DrawDepth == (int) Depth.Mobs ? source.EntityPosition : source.Position;
+            var shape = new LampShape(source.Position, from, source.Radius, power,
+                mesh.MountNormal, source.LuminousAxis, source.LuminousSpan, source.Profile.EmissionSize);
+            _lampIndex.Update(source.Uid, i, shape, mesh.Edges);
+        }
+        _lampIndex.Finish();
+
+        static bool Casts(in CinematicLightSource source) =>
+            source.NativeEnergy > 0f && !source.Profile.ProceduralEmission;
+    }
+
+    private int FindLights(in Caster caster, in Pose pose, ulong nearby, Projection[] output)
+    {
+        var count = 0;
+        var total = 0f;
+        while (nearby != 0)
+        {
+            var i = ShadowLightIndex.Take(ref nearby);
+            var lamp = _lampIndex[i];
+            if (lamp.Uid == caster.Uid)
+                continue;
+            ref readonly var source = ref lamp.Shape;
             var delta = caster.Origin - source.Position;
             var distanceSq = delta.LengthSquared();
-            if (distanceSq >= source.Radius * source.Radius)
-                continue;
-
-            ref var color = ref _lightColors[i];
-            if (color.Color != source.Color)
-                color = (source.Color, CinematicLightingGeometry.ShadowLuminance(source.Color));
-            var power = source.Energy * source.Profile.Spill * color.Luminance;
-            var weight = CinematicLightingGeometry.ShadowWeight(distanceSq, source.Radius, power);
-            if (weight < 0.002f)
-                continue;
-
-            var mesh = _occlusion.GetMesh(source, _quality);
-            if (!mesh.Valid || mesh.MountNormal != Vector2.Zero && Vector2.Dot(delta, mesh.MountNormal) <= 0f)
+            var weight = CinematicLightingGeometry.ShadowWeight(distanceSq, source.Radius, source.Power);
+            if (weight < 0.002f || source.MountNormal != Vector2.Zero && Vector2.Dot(delta, source.MountNormal) <= 0f)
                 continue;
 
             // Test incoming light at its real offset, but project away from the base of
             // a tall lamp. Directly under the light it still fills other lamps' shadows.
-            var from = source.Sprite?.DrawDepth == (int) Depth.Mobs ? source.EntityPosition : source.Position;
-            var away = caster.Origin - from;
+            var away = caster.Origin - source.Base;
             var distance = away.Length();
             if (distanceSq <= 0.000001f || distance <= 0.001f)
             {
@@ -65,7 +85,7 @@ internal sealed partial class CinematicContactRenderer
                 halfWidth = Vector2.Dot(half, new Vector2(axis.Y, axis.X));
             }
             var free = CinematicLightingGeometry.ShadowReach(source.Position, caster.Origin,
-                pose.Solid ? caster.Origin : pose.Foot, ray, reach, halfWidth, CollectionsMarshal.AsSpan(mesh.Edges));
+                pose.Solid ? caster.Origin : pose.Foot, ray, reach, halfWidth, CollectionsMarshal.AsSpan(lamp.Edges));
             if (free <= 0f)
                 continue;
 
@@ -80,7 +100,7 @@ internal sealed partial class CinematicContactRenderer
             {
                 ref readonly var previous = ref _lights[index - 1];
                 if (previous.Strength > weight || previous.Strength == weight &&
-                    sources[previous.Source].Uid.Id < source.Uid.Id)
+                    _lampIndex[previous.Source].Uid.Id < lamp.Uid.Id)
                     break;
                 index--;
             }
@@ -89,8 +109,8 @@ internal sealed partial class CinematicContactRenderer
             count = Math.Min(count + 1, _lights.Length);
             for (var j = count - 1; j > index; j--)
                 _lights[j] = _lights[j - 1];
-            var penumbra = CinematicLightingGeometry.ShadowPenumbra(ray, source.LuminousAxis,
-                source.LuminousSpan, source.Profile.EmissionSize, distance, pose.Flat && !pose.Solid ? free : extent);
+            var penumbra = CinematicLightingGeometry.ShadowPenumbra(ray, source.Axis,
+                source.Span, source.HalfSize, distance, pose.Flat && !pose.Solid ? free : extent);
             _lights[index] = new Projection(i, ray, extent, free, weight, penumbra);
         }
 
@@ -100,12 +120,14 @@ internal sealed partial class CinematicContactRenderer
             count--;
             cutoff = _lights[count].Strength;
         }
+        var selected = 0;
         for (var i = 0; i < count; i++)
         {
             var light = _lights[i];
             var gain = CinematicLightingGeometry.ShadowStrength(light.Strength, total, cutoff);
             if (gain >= 0.002f)
-                _projections.Add(light with { Strength = gain * Math.Clamp(pose.Strength / 0.32f, 0f, 1f) });
+                output[selected++] = light with { Strength = gain * Math.Clamp(pose.Strength / 0.32f, 0f, 1f) };
         }
+        return selected;
     }
 }

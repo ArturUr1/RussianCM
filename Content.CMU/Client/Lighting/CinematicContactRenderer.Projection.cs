@@ -15,18 +15,18 @@ internal sealed partial class CinematicContactRenderer
         ["part_max0", "part_max1", "part_max2", "part_max3", "part_max4", "part_max5", "part_max6", "part_max7"];
 
     private readonly record struct SolidBinding(Vector2 Origin, Vector2 Direction, float Strength, float Height,
-        float Slope, float Reach, float Penumbra, int Count, bool Round, float Owner, float Lamp);
+        float Slope, float Reach, float Penumbra, int Count, bool Round, float Owner, float Lamp, Vector2 Axis, bool Batch = false);
 
     private void InitializeSolids(IPrototypeManager prototypes)
     {
-        _solidShaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicSolid"), _bindings.Length);
+        _solidShaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicSolid"), _bindings.Length, initializeLightMask: true);
         _solidBindings = new SolidBinding?[_bindings.Length];
         _boundParts = new SolidPart[_bindings.Length * PartMin.Length];
     }
 
     private Pose PrepareSolid(AtlasCell cell, in Caster caster, in Pose pose)
     {
-        cell.PartCount = GetSolids(_entities, caster.Uid, caster.Rotation, caster.Rail, pose.Height, pose.Size, cell.Parts);
+        cell.PartCount = GetSolids(_entities, caster.Uid, caster.Rotation, caster.Rail, pose.Height, pose.Size, cell.Parts, localVehicle: true);
         if (cell.PartCount == 0)
             return pose;
 
@@ -38,9 +38,15 @@ internal sealed partial class CinematicContactRenderer
             max = Vector3.Max(max, cell.Parts[i].Max);
         }
 
+        var oriented = UsesLocalAxes(_entities, caster.Uid);
+        var axis = oriented ? caster.Rotation.ToVec() : Vector2.UnitX;
+        var bounds = new Box2(min.X, min.Y, max.X, max.Y);
+        if (oriented)
+            bounds = Matrix3Helpers.CreateTransform(Vector2.Zero, caster.Rotation).TransformBox(bounds);
         return pose with
         {
-            SolidBounds = new Box2(min.X, min.Y, max.X, max.Y),
+            SolidAxis = axis,
+            SolidBounds = bounds,
             PhysicalHeight = max.Z,
         };
     }
@@ -52,13 +58,13 @@ internal sealed partial class CinematicContactRenderer
         var pose = prepared.Pose;
         var cell = _cells[prepared.Slot];
         var baseShape = pose.SolidBounds.Translated(caster.Origin);
-        var contact = new SolidBinding(caster.Origin, Vector2.UnitX, pose.Strength * prepared.Detail,
+        var contact = new SolidBinding(caster.Origin, Vector2.UnitX, pose.Strength,
             pose.PhysicalHeight, 0f, 0f, 0f, cell.PartCount, cell.Parts[0].Round,
-            (prepared.Slot + 1) / 255f, 0f);
+            ReceiverId(prepared.Slot), 0f, pose.SolidAxis);
 
         _frame.SetWorldTransform(Matrix3x2.Identity);
-        BindSolid(prepared.Slot, cell, contact);
-        _frame.Handle.DrawRect(baseShape.Enlarged(0.08f), Color.White);
+        var index = prepared.Slot * _lights.Length;
+        SubmitSolid(index, cell, contact, -1, baseShape.Enlarged(0.08f));
         for (var i = prepared.Start; i < prepared.End; i++)
         {
             var cast = _projections[i];
@@ -69,14 +75,13 @@ internal sealed partial class CinematicContactRenderer
                 Slope = cast.Length / pose.PhysicalHeight,
                 Reach = cast.Reach,
                 Penumbra = cast.Penumbra,
-                Strength = cast.Strength * prepared.Detail,
+                Strength = cast.Strength,
                 Lamp = OwnerId(source.Uid),
             };
-            var shader = BindSolid(_limit + i, cell, binding);
-            _frame.BindSource(shader, source);
             var delta = cast.Direction * cast.Length;
             var area = Box2.CenteredAround(baseShape.Center + delta * 0.5f, baseShape.Size + Vector2.Abs(delta));
-            _frame.Handle.DrawRect(area.Enlarged(cast.Penumbra + 0.035f), Color.White);
+            SubmitSolid(index + 1 + i - prepared.Start, cell, binding, cast.Source,
+                area.Enlarged(cast.Penumbra + 0.035f));
         }
     }
 
@@ -90,19 +95,20 @@ internal sealed partial class CinematicContactRenderer
             _solidBindings[index] = binding;
             shader.SetParameter("body_texture", _bodies);
             shader.SetParameter("contact_origin", binding.Origin);
-            shader.SetParameter("contact_center", binding.Origin);
-            shader.SetParameter("shadow_axis", binding.Direction);
-            shader.SetParameter("shadow_slope", binding.Slope);
+            shader.SetParameter("batched_solid", binding.Batch);
+            var side = new Vector2(-binding.Axis.Y, binding.Axis.X);
+            shader.SetParameter("solid_axis", binding.Axis);
+            shader.SetParameter("uniform_axis", new Vector2(Vector2.Dot(binding.Direction, binding.Axis),
+                Vector2.Dot(binding.Direction, side)));
+            shader.SetParameter("uniform_slope", binding.Slope);
             shader.SetParameter("shadow_reach", binding.Reach);
-            shader.SetParameter("shadow_penumbra", binding.Penumbra);
+            shader.SetParameter("uniform_penumbra", binding.Penumbra);
             shader.SetParameter("solid_height", binding.Height);
             shader.SetParameter("contact_strength", binding.Strength);
             shader.SetParameter("owner_id", binding.Owner);
             shader.SetParameter("lamp_id", binding.Lamp);
             shader.SetParameter("part_count", binding.Count);
             shader.SetParameter("round_body", binding.Round);
-            if (binding.Slope == 0f)
-                shader.SetParameter("light_mask", Texture.White);
         }
         for (var i = 0; i < binding.Count; i++)
         {

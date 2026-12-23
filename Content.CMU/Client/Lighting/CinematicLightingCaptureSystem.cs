@@ -73,6 +73,58 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
         }
     }
 
+    // Optional live pass. Unlike the fixed-preset comparison this never
+    // freezes input, changes quality or performs texture readback.
+    private long? _liveStart;
+    private Vector2 _lastPosition;
+    private int _movedFrames;
+    private int _minDetailed;
+    private int _maxDetailed;
+
+    internal void SampleLive()
+    {
+        if (_active || _eyes.MainViewport is not ScalingViewport { Eye: { } eye })
+            return;
+        _liveStart = _lastFrame = Stopwatch.GetTimestamp();
+        _lastPosition = eye.Position.Position + eye.Offset;
+        _movedFrames = _maxDetailed = 0;
+        _minDetailed = int.MaxValue;
+        _samples.Clear();
+        _cpuTotal = 0;
+        _atlasUpdates = _projectionBuilds = 0;
+    }
+
+    private void MeasureLive(long started)
+    {
+        if (_eyes.MainViewport is not ScalingViewport { Eye: { } eye })
+        {
+            _liveStart = null;
+            return;
+        }
+        var now = Stopwatch.GetTimestamp();
+        var position = eye.Position.Position + eye.Offset;
+        if (_lastPosition != position)
+            _movedFrames++;
+        _lastPosition = position;
+        var stats = EntityManager.System<CinematicLightingSystem>().LastFrame;
+        _minDetailed = Math.Min(_minDetailed, stats.Detailed);
+        _maxDetailed = Math.Max(_maxDetailed, stats.Detailed);
+        _cpuTotal += stats.CpuMilliseconds;
+        _atlasUpdates += stats.AtlasUpdates;
+        _projectionBuilds += stats.ProjectionBuilds;
+        _samples.Add(Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds);
+        _lastFrame = now;
+        if (_samples.Count < 65536 && Stopwatch.GetElapsedTime(started, now).TotalSeconds < 6)
+            return;
+
+        _liveStart = null;
+        _samples.Sort();
+        WriteLog($"live preset={stats.Quality} frames={_samples.Count} moving={_movedFrames} "
+            + $"p50_ms={F(Percentile(0.5))} p95_ms={F(Percentile(0.95))} cinematic_cpu_ms={F(_cpuTotal / _samples.Count)} "
+            + $"min_detailed={_minDetailed} max_detailed={_maxDetailed} casts={stats.Projections} "
+            + $"atlas_updates={_atlasUpdates} projection_builds={_projectionBuilds}");
+    }
+
     private long? _armedShot;
 
     internal void ArmShot() => _armedShot = Stopwatch.GetTimestamp();
@@ -116,6 +168,7 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
             throw new InvalidOperationException(Loc.GetString("cmu-cinematic-capture-already-running"));
         if (seconds is < 3 or > 60)
             throw new ArgumentOutOfRangeException(nameof(seconds));
+        _liveStart = null;
         _originalQuality = _config.GetCVar(CCVars.CMUCinematicLighting);
         _originalMaxFps = _config.GetCVar(CVars.DisplayMaxFPS);
         _originalVsync = _config.GetCVar(CVars.DisplayVSync);
@@ -140,6 +193,8 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
 
     public override void FrameUpdate(float frameTime)
     {
+        if (_liveStart is { } started)
+            MeasureLive(started);
         if (!_active)
             return;
         try
@@ -227,6 +282,7 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
                 + $"cinematic_cpu_ms={F(_cpuTotal / Math.Max(1, _frames))} sources={stats.Sources} "
                 + $"adaptive_reduced={EntityManager.System<CinematicLightingSystem>().Reduced} mesh_rebuilds={stats.MeshRebuilds} "
                 + $"atlas_updates={_atlasUpdates} projection_builds={_projectionBuilds} "
+                + $"candidates={stats.Candidates} detailed={stats.Detailed} casts={stats.Projections} batched={stats.Batched} batches={stats.Batches} "
                 + $"beams={stats.AtmosphereSources} targets={stats.Targets} target_bytes={stats.TargetBytes} "
                 + $"worst_ms={F(_worstFrame)} worst_cmu_ms={F(_worstFrameCpu)} max_cmu_ms={F(_maxCpu)} "
                 + $"exposure={F(_scene.Value.Exposure)} atmosphere={F(_scene.Value.Atmosphere)} native_scale={F(_scene.Value.NativeScale)}";
@@ -370,6 +426,7 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
 
     public void Stop(string reason = "Stopped by command.")
     {
+        _liveStart = null;
         if (!_active)
             return;
         _active = false;

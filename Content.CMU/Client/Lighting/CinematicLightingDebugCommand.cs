@@ -42,6 +42,11 @@ public sealed partial class CinematicLightingDebugCommand : IConsoleCommand
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
+        if (args is ["sample"])
+        {
+            _entities.System<CinematicLightingCaptureSystem>().SampleLive();
+            return;
+        }
         if (args is ["shot"])
         {
             _entities.System<CinematicLightingCaptureSystem>().ArmShot();

@@ -23,15 +23,24 @@ public sealed class CinematicLightingGeometryTest
         Assert.That(SolidLength(8f, 1.2f), Is.GreaterThan(floor).And.LessThan(3f));
     }
 
-    [Test]
-    public void DetailFadesBeforeEviction()
+    [TestCase(0, 1)]
+    [TestCase(48, 1)]
+    [TestCase(72, 1)]
+    [TestCase(128, 1)]
+    [TestCase(129, 2)]
+    [TestCase(257, 3)]
+    [TestCase(1025, 9)]
+    public void AtlasGrowsInWholePagesWithoutChangingLocalCoordinates(int count, int pages)
     {
-        Assert.That(ShadowDetail(100f, float.PositiveInfinity), Is.EqualTo(1f));
-        Assert.That(ShadowDetail(85f, 100f), Is.EqualTo(1f));
-        Assert.That(ShadowDetail(92.5f, 100f), Is.EqualTo(0.5f).Within(0.001f));
-        Assert.That(ShadowDetail(100f, 100f), Is.Zero);
-        Assert.That(ShadowDetail(92.5f - 1024f, 100f - 1024f), Is.EqualTo(0.5f).Within(0.001f));
-        Assert.That(ShadowDetail(0f, 0f), Is.Zero);
+        Assert.That(CinematicContactRenderer.RequiredPages(count), Is.EqualTo(pages));
+        var centers = new HashSet<Vector2>();
+        for (var slot = 0; slot < CinematicContactRenderer.PageSize; slot++)
+        {
+            var center = CinematicContactRenderer.CellCenter(slot);
+            Assert.That(centers.Add(center), Is.True);
+            Assert.That(CinematicContactRenderer.CellCenter(slot + pages * CinematicContactRenderer.PageSize),
+                Is.EqualTo(center));
+        }
     }
 
     [TestCase(180, 0, true, false, 0)]

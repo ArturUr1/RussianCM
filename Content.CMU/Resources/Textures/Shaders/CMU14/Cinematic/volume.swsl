@@ -1,0 +1,22 @@
+// Intersect a vertical extrusion of the alpha mask with the light ray.
+// Composite coverage once, including thin edges and gaps between supports.
+// The receiver's elevation shortens the available segment before sampling.
+highp float castVolume(highp vec2 uv, highp vec2 travel, highp vec2 side)
+{
+    highp float a = silhouette(uv - travel * 0.08);
+    highp float b = silhouette(uv - travel * 0.30 + side * 0.25);
+    highp float c = silhouette(uv - travel * 0.53 - side * 0.5);
+    highp float d = silhouette(uv - travel * 0.76 + side * 0.75);
+    highp float e = silhouette(uv - travel * 0.96 - side);
+    highp float hit = max(max(a, b), max(c, max(d, e)));
+    return 0.42 * hit + 0.116 * (a + b + c + d + e);
+}
+
+highp float contactVolume(highp vec2 uv, highp vec2 texel)
+{
+    highp vec2 center = uv + vec2(0.0, 0.047) * texel;
+    highp vec2 a = texel * 0.041;
+    highp vec2 b = vec2(-a.x, a.y);
+    return 0.36 * silhouette(center) + 0.16 * (silhouette(center - a) + silhouette(center + a)
+        + silhouette(center - b) + silhouette(center + b));
+}

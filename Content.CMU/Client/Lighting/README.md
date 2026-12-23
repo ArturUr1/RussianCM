@@ -22,10 +22,10 @@ the viewport resources. People who used the experimental V4 values should resele
   down the screen from the luminous element. A nearby door can clip the highlight without
   steering it. This is a screen-space approximation of emitter reflections. It does not trace
   scene geometry or duplicate actor sprites.
-- High and Ultra union selected casters' sprite layers in padded atlas cells.
+- High and Ultra union eligible casters' sprite layers in padded atlas cells.
   Opaque helper layers on actors and upright poles, blank layers, shader parameter copies and
   white placeholders do not provide silhouette coverage. Gear layers cannot add darkness
-  repeatedly. A private cell follows the entity across camera pans and rank changes.
+  repeatedly. A private cell follows the entity across camera pans and source reordering.
   Texture, transform, frame rectangle and corner probes identify each contributing layer.
   Only changed cells are erased and repainted. An unused cell cannot be sampled and its next
   occupant starts with a clear. A new target or map invalidates the entire atlas. Diagnostic
@@ -38,26 +38,38 @@ the viewport resources. People who used the experimental V4 values should resele
   body. Native FOV, light masks and the floor mask still clip the result. A freestanding
   traffic signal uses its world pivot despite its off-centre artwork. Grounded bodies and
   dropped items use short offsets without rotating the silhouette.
-- High budgets 48 detailed silhouettes, 144 sprite layers and three projections per caster.
-  Ultra allows 72, 256 and four, respectively. Actors have priority over props and loose
-  items. Near the first excluded distance, detailed shadows fade into soft contact footprints.
-  The remaining eligible visible casters keep their footprints. These are submitted in
-  batches of up to 512 with per-caster visibility. Platforms, cloaked characters,
-  contained sprites, floor coverings and occluders are excluded as casters.
+- V5.10 keeps a silhouette per eligible object. There is no distance ranking, shared
+  sprite layer allowance or contact-only overflow. Pages of 128 cells (80 × 80 RGBA8,
+  3.125 MiB each) are added independently. Surplus pages retire after 180 consecutive
+  rendered frames below capacity. Map and viewport changes release the extra pages.
+  Platforms, cloaked characters, contained sprites, floor coverings and active occluders
+  are excluded as casters. Without a usable light there is only ambient contact.
+- A spatial index locates nearby lights in four-tile bins. A stable slot per lamp keeps
+  cached projections valid across source reordering. High evaluates up to three strongest
+  projections per object, Ultra up to four. Each preset's global light budget still applies.
+  A full pass redraws visibility, shadow masks and receiving surfaces every frame.
+- Common loose sprites share a draw per atlas page and lamp. Matching solid models share
+  a draw per lamp across all pages. Vertex data preserves individual origins, directions,
+  strengths, penumbrae and clipping distances. A single lamp casts the union of a model's
+  parts. In sparse scenes the same shapes use individual draws.
 - Ambient contact remains under a sprite even with no local lamps. In that case the
   normal view skips the radiance, bloom and reflection passes. The contact pass runs after
   floor coverings and before bodies. Over a gap only opaque pixels of carpet or grating
   receive shading. On solid floors the material mask covers the tile once.
-- V5.9 models upright drums as cylinders, tanks and crates as boxes and barriers as
+- The renderer models upright drums as cylinders, tanks and crates as boxes and barriers as
   separate supports and crossbars. Furniture uses up to eight parts of its tactical map
   model, rotated in quarter turns around the tile centre. Each light casts the union of
   those parts once. A raised slab casts a translated polygon. Only the supports touch
-  the floor. Flat equipment and unsupported models retain the sprite approximation.
+  the floor. Vehicle hulls, tracks, tyres and cabins rotate in chassis space. Shape and
+  height are approximate. The turret does not rotate independently in the shadow model.
+  Flat gear and unknown props use a sampled extrusion of their sprite alpha. Standing
+  bodies use the silhouette plus a depth estimate along the light ray.
 - The nearest-filtered RGBA8 body target stores the frontmost silhouette ID and approximate
   height, one pixel per viewport pixel on High and Ultra. This costs 4.92 MiB at 1344 × 960.
   Receiver order follows draw depth, render order, screen bottom and entity ID. Alpha gaps
-  stay open. Overlapping eligible foreground props outside the atlas budget mask the body
-  underneath. Subpixel offsets follow the sprite grid without invalidating world projections.
+  stay open. The R and B bytes store a 16-bit global slot code. Zero means ground. Above
+  65,535 simultaneous slots, codes wrap and unrelated surfaces can be treated as the
+  caster itself. Subpixel offsets follow the sprite grid without invalidating world projections.
 - Only geometry above the receiving surface casts onto it. For an upright character the
   sampled height also accounts for the receiver's elevation. The emitting sprite and caster
   cannot shade themselves. Contact darkening is restricted to the floor. The final pass
@@ -67,7 +79,7 @@ the viewport resources. People who used the experimental V4 values should resele
   The gameplay occlusion and light radius stay unchanged.
 - Moving the camera does not change a stationary object's projected shape. The renderer
   recomputes light selection and reach when the pose or occlusion geometry changes, or a
-  light in range changes or trades indices. Source masks and FOV are applied on every frame.
+  light in range changes. Source masks and FOV are applied on every frame.
   Adjacent floor tiles with matching material parameters share a strip. Only a single grid
   without dynamic overlays can reuse a complete material mask, after checking all visible
   strips and the exact target transform. Reflections still sample the current scene.
@@ -165,6 +177,12 @@ The counters `atlas_updates` and `projection_builds` in each preset row are tota
 the sampled frames. The first counts repainted cells and the second counts casters whose
 light selection ran. Neither counts final shadow draws. `cinematic_cpu_ms` is the mean CPU
 time in the effect, while `p50_ms` and `p95_ms` cover the entire frame.
+
+Each row also reports the final frame's eligible sprites (`candidates`), valid silhouettes
+(`detailed`), active per-light projections (`casts`), grouped sprites (`batched`) and groups
+(`batches`). Use `cmu_cinematic_debug sample` for a six-second live sample without locking
+the camera or changing graphics settings. The log includes the number of frames whose
+eye position changed. This is independent of the fixed-camera five-preset comparison.
 
 The client writes unmodified world viewport PNGs and `frame-times.log` under
 `cinematic-lighting/<UTC>` in its user data directory. Each preset has a two-second warm-up.

@@ -24,8 +24,8 @@ highp float silhouette(highp vec2 uv)
     return texture2D(silhouette_texture, clamp(uv, silhouette_cell.xy, silhouette_cell.zw)).r;
 }
 
-// Integrate the sprite along a short strip on the floor. Widen toward the
-// distant end without leaving a gap between a narrow object and its shadow.
+#include "/Textures/Shaders/CMU14/Cinematic/volume.swsl"
+
 highp float footprint(highp vec2 delta, highp float travel_scale)
 {
     highp vec2 right = normalize(world_x);
@@ -34,27 +34,20 @@ highp float footprint(highp vec2 delta, highp float travel_scale)
     highp vec2 uv = silhouette_mapping.xy + vec2(dot(delta, right), dot(delta, up)) * silhouette_mapping.zw;
     highp vec2 travel = axis * (shadow_reach * travel_scale) * silhouette_mapping.zw;
     highp vec2 side = vec2(-axis.y, axis.x) * (0.009 + 0.75 * shadow_penumbra) * silhouette_mapping.zw;
-    return silhouette(uv - travel * 0.10) * 0.14
-        + silhouette(uv - travel * 0.20 + side * 0.4) * 0.14
-        + silhouette(uv - travel * 0.30 - side * 0.4) * 0.14
-        + silhouette(uv - travel * 0.40) * 0.13
-        + silhouette(uv - travel * 0.50 + side * 0.7) * 0.12
-        + silhouette(uv - travel * 0.60 - side * 0.7) * 0.11
-        + silhouette(uv - travel * 0.72) * 0.10
-        + silhouette(uv - travel * 0.85 + side) * 0.07
-        + silhouette(uv - travel - side) * 0.05;
+    return castVolume(uv, travel, side);
 }
 
 void fragment()
 {
     highp vec2 frame_uv = frameUv(FRAGCOORD.xy);
     highp vec2 world = frameWorld(frame_uv);
-    highp vec2 body = texture2D(body_texture, frame_uv).rg;
+    highp vec3 body = texture2D(body_texture, frame_uv).rgb;
+    highp float receiver_id = dot(floor(body.rb * 255.0 + 0.5), vec2(1.0, 256.0));
     highp float elevation = 0.0;
-    if (body.r > 0.5 / 255.0)
+    if (receiver_id > 0.5)
     {
-        if (shadow_reach <= 0.0 || abs(body.r - owner_id) < 0.5 / 255.0
-            || (lamp_id > 0.0 && abs(body.r - lamp_id) < 0.5 / 255.0))
+        if (shadow_reach <= 0.0 || abs(receiver_id - owner_id) < 0.5
+            || (lamp_id > 0.0 && abs(receiver_id - lamp_id) < 0.5))
             discard;
         elevation = (body.g * 4.0 + 2.0 / 255.0) / max(0.001, physical_height);
         if (elevation >= 1.0)
@@ -98,6 +91,16 @@ void fragment()
                 + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.0625;
             coverage += (silhouette(uv + vec2(offset.x, 0.0)) + silhouette(uv - vec2(offset.x, 0.0))
                 + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.125;
+            // A body has depth along the incident ray. Intersect the near and
+            // far edges of that slab as well as its centre, clipping at the
+            // receiving surface. Keep the legs separate and taper at the head.
+            highp float thickness = min(0.13, physical_height * 0.075)
+                * (1.0 - 0.5 * smoothstep(0.73, 1.0, sample_height));
+            highp float dz = min(0.14, thickness / max(contact_size.x, 0.01));
+            highp vec2 step_uv = vec2(0.0, contact_size.y * silhouette_mapping.w);
+            highp float near_edge = silhouette(uv - step_uv * min(depth, dz));
+            highp float far_edge = silhouette(uv + step_uv * min(1.0 - sample_height, dz));
+            coverage = max(coverage, 0.36 * (near_edge + far_edge));
             shadow *= coverage * (1.0 - 0.42 * depth * depth)
                 * (1.0 - smoothstep(0.91, 1.0, max(sample_height, along / shadow_reach)));
         }
@@ -106,11 +109,7 @@ void fragment()
     {
         // Ambient contact hugs actual alpha, including gaps between rail legs.
         highp vec2 p = vec2(dot(delta, normalize(world_x)), dot(delta, normalize(world_y)));
-        highp vec2 uv = silhouette_mapping.xy + (p + vec2(0.0, 0.047)) * silhouette_mapping.zw;
-        highp vec2 a = silhouette_mapping.zw * 0.041;
-        highp vec2 b = vec2(-a.x, a.y);
-        shadow *= 0.36 * silhouette(uv) + 0.16 * (silhouette(uv - a) + silhouette(uv + a)
-            + silhouette(uv - b) + silhouette(uv + b));
+        shadow *= contactVolume(silhouette_mapping.xy + p * silhouette_mapping.zw, silhouette_mapping.zw);
     }
     else
     {

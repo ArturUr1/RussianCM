@@ -4,13 +4,13 @@ blend_mode none;
 
 #include "/Textures/Shaders/CMU14/Cinematic/frame.swsl"
 
-varying highp vec3 receiver_data;
+varying highp vec4 receiver_data;
 
 void vertex()
 {
-    // The vertex colour is numeric data. Preserve the owner byte and height
+    // The vertex colour is numeric data. Preserve the owner bytes and height
     // ramp without sRGB conversion, light modulation or alpha blending.
-    receiver_data = modulate.rgb;
+    receiver_data = modulate;
     VERTEX = pixel_snap(apply_mvp(VERTEX));
 }
 
@@ -23,6 +23,6 @@ void fragment()
     if (visibleAt(UV2) < 0.5 || visibleAt(frameWorld(frameUv(FRAGCOORD.xy))) < 0.5)
         discard;
 
-    highp float height = receiver_data.g * clamp(receiver_data.b, 0.0, 1.0);
-    COLOR = vec4(receiver_data.r, height, 0.0, 1.0);
+    highp float height = receiver_data.g * clamp(receiver_data.a, 0.0, 1.0);
+    COLOR = vec4(receiver_data.r, height, receiver_data.b, 1.0);
 }

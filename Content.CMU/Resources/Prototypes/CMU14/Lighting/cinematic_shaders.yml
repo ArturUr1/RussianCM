@@ -58,11 +58,6 @@
   path: /Textures/Shaders/CMU14/Cinematic/silhouette.swsl
 
 - type: shader
-  id: CMUCinematicBodyCover
-  kind: source
-  path: /Textures/Shaders/CMU14/Cinematic/body-cover.swsl
-
-- type: shader
   id: CMUCinematicBodyHeight
   kind: source
   path: /Textures/Shaders/CMU14/Cinematic/body-height.swsl

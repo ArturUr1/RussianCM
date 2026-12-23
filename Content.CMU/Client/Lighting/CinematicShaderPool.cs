@@ -6,20 +6,35 @@ namespace Content.Client.CMU14.Lighting;
 /// <summary>
 /// Clyde queues primitives until the render-target callback returns. A mutable shader must not
 /// be rebound with another source's uniforms while earlier primitives still reference it.
-/// Slots are bounded by the quality budget, allocated once on demand, and reused next frame.
+/// Slots grow on demand. A single pool can serve all pages of a viewport.
 /// </summary>
 internal sealed class CinematicShaderPool : IDisposable
 {
     private readonly ShaderPrototype _prototype;
-    private readonly ShaderInstance?[] _instances;
+    private ShaderInstance?[] _instances;
+    private readonly bool _initializeLightMask;
 
-    public CinematicShaderPool(ShaderPrototype prototype, int capacity)
+    public CinematicShaderPool(ShaderPrototype prototype, int capacity, bool initializeLightMask = false)
     {
         _prototype = prototype;
+        _initializeLightMask = initializeLightMask;
         _instances = new ShaderInstance?[capacity];
     }
 
-    public ShaderInstance Get(int slot) => _instances[slot] ??= _prototype.InstanceUnique();
+    public ShaderInstance Get(int slot)
+    {
+        if (slot >= _instances.Length)
+            Array.Resize(ref _instances, Math.Max(slot + 1, _instances.Length * 2));
+        if (_instances[slot] is { } cached)
+            return cached;
+
+        var shader = _prototype.InstanceUnique();
+        // A contact may be the first use. Never overwrite a cached source mask
+        // when this shader is reused after a resize or a change of batch order.
+        if (_initializeLightMask)
+            shader.SetParameter("light_mask", Texture.White);
+        return _instances[slot] = shader;
+    }
 
     public void Dispose()
     {

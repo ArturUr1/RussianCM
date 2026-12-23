@@ -39,7 +39,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
                 "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
-                "CMUCinematicBodyCover", "CMUCinematicBodyHeight", "CMUCinematicSolid", "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
+                "CMUCinematicBodyHeight", "CMUCinematicSolid", "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
                 using var shader = CProtoMan.Index<ShaderPrototype>(id).InstanceUnique();
@@ -426,15 +426,17 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         });
     }
 
-    [Test]
-    public async Task CrowdedFloorRetainsAmbientContactsAndGratingOverASeparateOpening()
+    [TestCase(3)]
+    [TestCase(4)]
+    public async Task CrowdedFloorKeepsEveryLitSilhouetteAndGratingOverASeparateOpening(int quality)
     {
+        const int count = 270;
         var map = await Pair.CreateTestMap();
         var items = new List<NetEntity>();
         await Server.WaitPost(() =>
         {
             Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
-            for (var i = 0; i < 54; i++)
+            for (var i = 0; i < count; i++)
                 items.Add(SEntMan.GetNetEntity(SEntMan.SpawnEntity("CMWeaponPistolM1984Empty", map.GridCoords)));
         });
         await Pair.RunUntilSynced();
@@ -446,7 +448,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             viewport.Eye = new ClientEye { Position = origin };
             using var resources = new CinematicViewportResources(clyde, CEntMan, CProtoMan,
                 Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
-                Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(3));
+                Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(quality));
             resources.EnsureSize(viewport.Size, origin.MapId);
             var frame = resources.Frame;
             frame.Viewport = viewport;
@@ -456,16 +458,43 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             frame.WorldY = Vector2.UnitY * 6;
             var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
             // Collect the live sprite tree without submitting a span to the mock GPU.
-            drawing.Setup(h => h.RenderInRenderTarget(resources.Silhouettes!, It.IsAny<Action>(), It.IsAny<Color?>()))
+            drawing.Setup(h => h.RenderInRenderTarget(It.Is<IRenderTarget>(t => t != resources.Blockers), It.IsAny<Action>(), It.IsAny<Color?>()))
                 .Callback((IRenderTarget _, Action draw, Color? _) => draw());
             frame.Handle = drawing.Object;
-            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
-            Assert.That(resources.Contact.GroundCount, Is.EqualTo(6), "Every sprite beyond 48 keeps a base.");
+            var caster = CEntMan.GetComponent<TransformComponent>(CEntMan.GetEntity(items[0]));
+            var at = origin.Position + Vector2.UnitX * 2;
+            var profile = CProtoMan.Index<CMUCinematicLightProfilePrototype>("CMUFloodlight");
+            frame.Sources.Add(new CinematicLightSource(caster.GridUid!.Value, at, at, 6, Color.White, 1,
+                Angle.Zero, null, profile, 1, caster.GridUid, null, at, Angle.Zero, Color.White, 6, 1, 1, 1));
+            var contacts = resources.Contact!;
+            var initialBytes = resources.TargetBytes;
+            contacts.Render(resources.Blockers, resources.Silhouettes!);
+            Assert.That(contacts.CasterCount, Is.EqualTo(count));
+            Assert.That(contacts.DetailedCount, Is.EqualTo(count));
+            Assert.That(contacts.CastCount, Is.EqualTo(count), "Every item casts under the lamp.");
+            Assert.That(contacts.ExtraPageCount, Is.EqualTo(2));
+            Assert.That(resources.TargetBytes, Is.GreaterThan(initialBytes));
+            contacts.Render(resources.Blockers, resources.Silhouettes!);
+            Assert.That(contacts.AtlasUpdates, Is.Zero);
+            Assert.That(contacts.ProjectionBuilds, Is.Zero);
             var first = CEntMan.GetEntity(items[0]);
             var sprites = CEntMan.System<SpriteSystem>();
             sprites.SetVisible((first, CEntMan.GetComponent<SpriteComponent>(first)), false);
             resources.Contact.Render(resources.Blockers, resources.Silhouettes!);
-            Assert.That(resources.Contact.GroundCount, Is.EqualTo(5), "A hidden item must not leave a base.");
+            Assert.That(contacts.DetailedCount, Is.EqualTo(count - 1));
+            Assert.That(contacts.CastCount, Is.EqualTo(count - 1));
+            Assert.That(contacts.AtlasUpdates, Is.Zero, "Removing one item must not repack the atlas.");
+
+            foreach (var item in items.Skip(2))
+            {
+                var entity = CEntMan.GetEntity(item);
+                sprites.SetVisible((entity, CEntMan.GetComponent<SpriteComponent>(entity)), false);
+            }
+            for (var i = 0; i < 180; i++)
+                contacts.Render(resources.Blockers, resources.Silhouettes!);
+            Assert.That(resources.TargetBytes, Is.EqualTo(initialBytes));
+            Assert.That(contacts.DetailedCount, Is.EqualTo(1));
+            Assert.That(contacts.CastCount, Is.EqualTo(1));
 
             var deck = CEntMan.SpawnEntity("CMCatwalk", new MapCoordinates(origin.Position + Vector2.UnitX * 3, origin.MapId));
             try
@@ -600,13 +629,19 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     Assert.That(transform.M12, Is.EqualTo(0f).Within(0.001f));
                 }
                 Assert.That(Vector2.Distance(quads[0].Center, centre), Is.LessThan(0.001f));
-                var maxShift = prototype is "CMMobRat" or "CMWeaponPistolM1984Empty" or "RMCWeaponRifleM54C"
+                var hullModel = prototype == "RuMCVehicleCLFTank";
+                if (hullModel)
+                {
+                    Assert.That(quads[0].Width, Is.EqualTo(3.8f + 0.16f).Within(0.02f));
+                    Assert.That(quads[0].Height, Is.EqualTo(2.6f + 0.16f).Within(0.02f));
+                }
+                var maxShift = hullModel ? 1.5f : prototype is "CMMobRat" or "CMWeaponPistolM1984Empty" or "RMCWeaponRifleM54C"
                     ? 0.065f : 0.3f;
                 foreach (var quad in quads.Skip(1))
                 {
-                    Assert.That(quad.Width, Is.GreaterThanOrEqualTo(bounds.Width),
+                    Assert.That(quad.Width, Is.GreaterThanOrEqualTo(hullModel ? 3.8f : bounds.Width),
                         "A wide hull cannot be clipped to the width of a pole.");
-                    Assert.That(quad.Height, Is.GreaterThanOrEqualTo(bounds.Height));
+                    Assert.That(quad.Height, Is.GreaterThanOrEqualTo(hullModel ? 2.6f : bounds.Height));
                     Assert.That(Vector2.Distance(quad.Center, centre), Is.InRange(0.01f, maxShift),
                         "A floor sprite's shadow must not move to a humanoid foot pivot.");
                 }
@@ -627,7 +662,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             frame.Sources.RemoveAt(2);
             frame.Sources.Reverse();
             Draw();
-            Assert.That(contacts.ProjectionBuilds, Is.EqualTo(1), "Reordered sources need fresh indices.");
+            Assert.That(contacts.ProjectionBuilds, Is.Zero, "Reorder remaps stable slots without a new ray test.");
             Assert.That(contacts.AtlasUpdates, Is.Zero);
             frame.Sources.RemoveAt(1);
             Draw();

@@ -8,22 +8,25 @@ using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Storage.Components;
 using Content.Shared.Vehicle.Components;
+using Robust.Client.GameObjects;
 
 namespace Content.Client.CMU14.Lighting;
 
 internal sealed partial class CinematicContactRenderer
 {
-    // Bounds in world axes relative to the entity origin. Z = 0 is the floor.
+    // Bounds relative to the entity origin. Vehicles may keep their local axes. Z = 0 is the floor.
     internal readonly record struct SolidPart(Vector3 Min, Vector3 Max, bool Round = false);
 
     internal static int GetSolids(IEntityManager entities, EntityUid uid, Angle rotation, bool rail,
-        float height, Vector2 size, Span<SolidPart> parts)
+        float height, Vector2 size, Span<SolidPart> parts, bool localVehicle = false)
     {
-        if (parts.IsEmpty || entities.HasComponent<MobStateComponent>(uid) || entities.HasComponent<VehicleComponent>(uid))
+        if (parts.IsEmpty || entities.HasComponent<MobStateComponent>(uid))
             return 0;
 
         // Match the quarter turns encoded by CMUTacticalReconstructionSystem.
         var turns = (int) Math.Round(rotation.Theta / (Math.PI / 2)) & 3;
+        if (entities.HasComponent<VehicleComponent>(uid))
+            return UsesLocalAxes(entities, uid) ? VehicleSolids(entities, uid, localVehicle ? 0 : turns, height, parts) : 0;
         if (rail)
             return RailSolids(entities.HasComponent<CMUVaultOnBumpRailingComponent>(uid), height, size, turns, parts);
 
@@ -55,10 +58,19 @@ internal sealed partial class CinematicContactRenderer
         if (entities.HasComponent<ItemComponent>(uid))
             return 0;
 
+        if (entities.TryGetComponent<SpriteComponent>(uid, out var sprite) && IsPost(entities, uid, sprite))
+            return PostSolids(sprite, turns, height, parts);
+        if (IsVendor(entities, uid))
+            return FixtureSolids(FixtureBounds(entities, uid), false, turns, height, parts);
+
         var crate = entities.HasComponent<CrateOpenableComponent>(uid);
-        if (!crate && !entities.HasComponent<ReagentTankComponent>(uid)
-            && (!entities.TryGetComponent<EntityStorageComponent>(uid, out var storage) || storage.Open))
-            return 0;
+        if (!crate && !entities.HasComponent<ReagentTankComponent>(uid))
+        {
+            if (!entities.TryGetComponent<EntityStorageComponent>(uid, out var storage))
+                return IsTable(entities, uid) ? FixtureSolids(FixtureBounds(entities, uid), true, turns, height, parts) : 0;
+            if (storage.Open)
+                return 0;
+        }
 
         // GroundProfile already distinguished narrow drums from wide wooden
         // crates using their fixtures. Use the drum width as the true diameter.
