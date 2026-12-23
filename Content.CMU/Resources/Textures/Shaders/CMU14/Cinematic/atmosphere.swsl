@@ -65,6 +65,8 @@ void fragment()
         beam *= (1.0 - smoothstep(0.35, 0.65, across / max(along, 0.01)))
             * smoothstep(0.0, 0.35, along);
     }
+    if (dot(muzzle_axis.xy, muzzle_axis.xy) > 0.5)
+        beam *= flashFootprint(world);
     if (beam <= 0.001 || radial <= 0.0)
         discard;
     highp float density = atmosphere_density + local_medium;

@@ -199,6 +199,8 @@
 
 - type: cmuCinematicLightProfile
   id: CMUMuzzleFlash
+  atmosphere: 0.48
+  beamFalloff: 1.3
   emissionSize: 0.78, 0.13
   core: 4.5
   bloom: 0.8
@@ -215,6 +217,8 @@
 
 - type: cmuCinematicLightProfile
   id: CMULauncherFlash
+  atmosphere: 0.9
+  beamFalloff: 1.25
   emissionSize: 1.02, 0.2
   core: 5
   bloom: 0.9
@@ -242,7 +246,7 @@
   atmosphere: 0.35
   proceduralEmission: true
   requirePower: false
-  pulseDuration: 0.3
+  pulseDuration: 0.32
   priority: 4
   innerGlow: 2.3
   outerGlow: 0.8

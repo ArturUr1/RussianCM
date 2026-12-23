@@ -29,7 +29,7 @@ highp float muzzleEmission(highp vec2 world)
         highp vec2 tip = muzzleLocal(source_position - world) / vec2(0.25, 0.075);
         highp float spark = smoothstep(-0.24, 0.15, tip.x) * (1.0 - smoothstep(0.2, 1.0, tip.x))
             * exp(-tip.y * tip.y);
-        return gas + 0.13 * spark;
+        return gas * visibleAt(emission_position) + 0.16 * spark;
     }
     // Rifle and pistol flashes have a narrow core and two shorter side jets.
     highp float x = clamp(p.x, 0.0, 1.0);
@@ -77,7 +77,7 @@ void fragment()
     }
     else
     {
-        if (visibleAt(emission_position) < 0.5)
+        if (muzzle_axis.z < 0.5 && visibleAt(emission_position) < 0.5)
             discard;
         if (dot(muzzle_axis.xy, muzzle_axis.xy) > 0.5)
         {

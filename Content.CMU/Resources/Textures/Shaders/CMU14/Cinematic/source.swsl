@@ -16,6 +16,25 @@ highp vec2 muzzleLocal(highp vec2 delta)
     return vec2(dot(delta, muzzle_axis.xy), dot(delta, vec2(-muzzle_axis.y, muzzle_axis.x)));
 }
 
+// The exhaust and the front spark share the native visibility polygon.
+// Occluding the rear nozzle must not extinguish the visible barrel tip.
+highp float flashFootprint(highp vec2 world)
+{
+    bool launcher = muzzle_axis.z > 0.5;
+    highp vec2 local = muzzleLocal(world - emission_position);
+    highp float width = launcher ? 0.2 + max(local.x, 0.0) * 0.56
+                                 : 0.13 + max(local.x, 0.0) * 0.33;
+    highp float flank = local.y / width;
+    highp float beam = smoothstep(-0.18, 0.18, local.x) * exp(-flank * flank);
+    if (!launcher)
+        return beam;
+
+    highp vec2 tip = muzzleLocal(source_position - world);
+    highp float spark = smoothstep(-0.08, 0.10, tip.x)
+        * (1.0 - smoothstep(0.14, 0.62, tip.x)) * exp(-tip.y * tip.y * 42.0);
+    return max(beam * visibleAt(emission_position), 0.28 * spark);
+}
+
 highp float sourceMaskRadius(highp vec2 position, highp float width, highp float radius)
 {
     if (!has_light_mask)

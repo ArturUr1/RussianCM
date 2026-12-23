@@ -62,19 +62,24 @@ public sealed partial class CinematicReactiveLightSystem : EntitySystem
 
     // The effect transform follows the tracked barrel. The independent mask
     // rotation of the native point light is usually zero even on a moving turret.
-    internal static Vector3 MuzzleAxis(in CinematicLightSource source)
+    internal static Vector3 MuzzleAxis(in CinematicLightSource source) =>
+        MuzzleAxis(source.Profile.ID, source.EntityRotation);
+
+    internal static Vector3 MuzzleAxis(string profile, Angle rotation)
     {
-        return source.Profile.ID switch
+        return profile switch
         {
-            MuzzleProfile => new Vector3(source.EntityRotation.ToVec(), 0f),
-            LauncherProfile => new Vector3(-source.EntityRotation.ToVec(), 1f),
+            MuzzleProfile => new Vector3(rotation.ToVec(), 0f),
+            LauncherProfile => new Vector3(-rotation.ToVec(), 1f),
             _ => Vector3.Zero,
         };
     }
 
     public float GetPulse(CMUCinematicEmitterComponent emitter, CMUCinematicLightProfilePrototype profile)
     {
-        if (profile.PulseDuration <= 0f)
+        // The explosion system already animates both native energy and radius.
+        // A second decay here would cut off the flash while the shock wave expands.
+        if (profile.PulseDuration <= 0f || profile.ID == "CMUExplosion")
             return 1f;
         return emitter.PulseStarted is { } started
             ? CinematicLightingGeometry.Pulse((float) (_timing.CurTime - started).TotalSeconds, profile.PulseDuration)

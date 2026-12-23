@@ -333,7 +333,9 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             MathHelper.Lerp(targetColor.B, style.B, tint), targetColor.A);
         var color = _reactive.GetColor(uid, targetColor);
         var maskRotation = light?.Rotation ?? Angle.Zero;
-        if (light is { MaskAutoRotate: true })
+        // Portable RMC floodlights use a fixed sprite and rotate their beam with the mount.
+        if (light is { MaskAutoRotate: true }
+            || profile.ID is "CMUFloodlight" or "CMUSmallFloodlight")
             maskRotation += rotation;
         var distance = Vector2.DistanceSquared(position, eye.Position.Position + eye.Offset);
         // Local screens have no native light to fall back on. A large street light
