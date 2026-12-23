@@ -43,13 +43,14 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture? Irradiance;
     public IRenderTexture? Reflections;
     public IRenderTexture? AtmosphereTarget;
+    public IRenderTexture? Density;
     public IRenderTexture? NativeLightCopy;
     public bool SurfacePrepared;
     public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
     private long _targetBytes;
     public long TargetBytes => _targetBytes + (Contact?.ExtraBytes ?? 0);
     public int TargetCount => (Contact?.ExtraPageCount ?? 0) + Pyramid.Length + (Blockers == null ? 0 : 1) + (Emission == null ? 0 : 1)
-        + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 5);
+        + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 6);
 
     public CinematicViewportResources(IClyde clyde, IEntityManager entities, IPrototypeManager prototypes,
         IResourceCache textures, ITileDefinitionManager tiles, IConfigurationManager config,
@@ -73,7 +74,7 @@ internal sealed class CinematicViewportResources : IDisposable
             Water = new CinematicWaterSurfaceRenderer(entities, prototypes, Frame, Material);
             Material.Water = Water;
             Contact = new CinematicContactRenderer(clyde, entities, prototypes, Frame, Material, Occlusion, quality);
-            Atmosphere = new CinematicAtmosphereRenderer(entities, config, prototypes, Frame, Occlusion, quality);
+            Atmosphere = new CinematicAtmosphereRenderer(entities, config, prototypes, Frame, Material, Occlusion, quality);
             SurfaceComposite = prototypes.Index(SurfaceShader).InstanceUnique();
             var contact = prototypes.Index<ShaderPrototype>("CMUCinematicContactComposite");
             ContactComposite = contact.InstanceUnique();
@@ -118,6 +119,8 @@ internal sealed class CinematicViewportResources : IDisposable
             Materials = Create(reduced, "materials", RenderTargetColorFormat.Rgba8, filter: false);
             Reflections = Create(reduced, "reflections");
             AtmosphereTarget = Create(reduced, "atmosphere");
+            // One filtered mask per viewport. R accumulates smoke, G holds exposure to weather.
+            Density = Create(new Vector2i((size.X + 3) / 4, (size.Y + 3) / 4), "density");
         }
         Pyramid = new IRenderTexture[_quality.BloomLevels];
         for (var i = 0; i < Pyramid.Length; i++)
@@ -159,6 +162,8 @@ internal sealed class CinematicViewportResources : IDisposable
         Reflections = null;
         AtmosphereTarget?.Dispose();
         AtmosphereTarget = null;
+        Density?.Dispose();
+        Density = null;
         NativeLightCopy?.Dispose();
         NativeLightCopy = null;
         foreach (var target in Pyramid)

@@ -277,7 +277,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
                 resources.Blockers.Texture, resources.Blockers);
         var atmosphere = resources.AtmosphereTarget != null && _system.BudgetBlend < 1f;
         if (atmosphere)
-            resources.Atmosphere!.Render(resources.AtmosphereTarget!);
+            resources.Atmosphere!.Render(resources.AtmosphereTarget!, resources.Density!);
         resources.Occlusion.EndMeshes();
 
         var composite = resources.Composite;

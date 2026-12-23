@@ -3,6 +3,7 @@ using Content.Shared.CCVar;
 using System.Numerics;
 using Content.Client.CMU14.PlanetSky;
 using Content.Shared.Chemistry.Components;
+using Content.Client.Chemistry.Visualizers;
 using Content.Shared.CMU14.Audio;
 using Robust.Shared.Map;
 using Robust.Client.GameObjects;
@@ -20,9 +21,15 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     private readonly CMUWindSystem _wind;
     private readonly CMUAcousticSpaceSystem _space;
     private readonly EntityLookupSystem _lookup;
-    private readonly SharedTransformSystem _transform;
+    private readonly CinematicMaterialRenderer _materials;
     private readonly HashSet<Entity<SmokeComponent>> _smoke = new();
-    private readonly List<Vector2> _clouds = new(64);
+    private readonly List<CinematicMaterialRenderer.Layer> _clouds = new(64);
+    private readonly ShaderInstance _smokeShader;
+    private readonly Action _drawDensity;
+    private Texture _density = Texture.Black;
+    private float _weather;
+    private float _strength;
+    private int _beamCount;
     private readonly IConfigurationManager _config;
     private readonly CinematicRenderContext _frame;
     private readonly CinematicOcclusionRenderer _occlusion;
@@ -33,14 +40,16 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     public int LastSources { get; private set; }
 
     public CinematicAtmosphereRenderer(IEntityManager entities, IConfigurationManager config,
-        IPrototypeManager prototypes, CinematicRenderContext frame, CinematicOcclusionRenderer occlusion,
-        CinematicLightingQuality quality)
+        IPrototypeManager prototypes, CinematicRenderContext frame, CinematicMaterialRenderer materials,
+        CinematicOcclusionRenderer occlusion, CinematicLightingQuality quality)
     {
         _entities = entities;
         _wind = entities.System<CMUWindSystem>();
         _space = entities.System<CMUAcousticSpaceSystem>();
         _lookup = entities.System<EntityLookupSystem>();
-        _transform = entities.System<SharedTransformSystem>();
+        _materials = materials;
+        _smokeShader = prototypes.Index<ShaderPrototype>("CMUCinematicSmokeDensity").InstanceUnique();
+        _drawDensity = DrawDensity;
         _config = config;
         _frame = frame;
         _occlusion = occlusion;
@@ -50,36 +59,72 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         _draw = Draw;
     }
 
-    public void Render(IRenderTexture target) => _frame.Render(target, _draw, CinematicRenderContext.RadianceClearColor);
+    public void Render(IRenderTexture target, IRenderTexture density)
+    {
+        LastSources = 0;
+        _beamCount = 0;
+        _density = Texture.Black;
+        _strength = Math.Clamp(_config.GetCVar(CCVars.CMUCinematicAtmosphere), 0f, 1f);
+        if (_frame.Controls.Atmosphere && _strength > 0f && _frame.Sources.Count > 0)
+        {
+            CollectSmoke();
+            _weather = _materials.HasWeatherExposure ? WeatherDensity(_wind.Sample(_frame.MapUid)) : 0f;
+            var hasMedium = _weather > 0f || _clouds.Count > 0;
+            _beamCount = SelectBeams(hasMedium);
+            if (_beamCount > 0 && hasMedium)
+            {
+                _frame.Render(density, _drawDensity, CinematicRenderContext.RadianceClearColor);
+                _density = density.Texture;
+            }
+        }
+        // Clear even on empty frames, including after the last cloud disperses.
+        _frame.Render(target, _draw, CinematicRenderContext.RadianceClearColor);
+    }
+
+    internal int CollectSmoke()
+    {
+        _smoke.Clear();
+        _clouds.Clear();
+        // RMC smoke has a 96-pixel frame. Include its visible fringe at the viewport edge.
+        _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox().Enlarged(1.5f), _smoke);
+        foreach (var smoke in _smoke)
+        {
+            if (!_entities.TryGetComponent<SpriteComponent>(smoke, out var sprite)
+                || !_entities.TryGetComponent<TransformComponent>(smoke, out var transform)
+                || _entities.HasComponent<FoamVisualsComponent>(smoke)
+                || !_materials.VisibleSurface(smoke, transform))
+                continue;
+            _materials.CollectLayers(sprite, transform, _clouds);
+        }
+        return _clouds.Count;
+    }
+
+    private void DrawDensity()
+    {
+        if (_weather > 0f)
+            _materials.DrawWeatherExposure();
+        if (_clouds.Count == 0)
+            return;
+        _frame.BindFrame(_smokeShader);
+        _frame.Handle.UseShader(_smokeShader);
+        foreach (var layer in _clouds)
+        {
+            _frame.SetWorldTransform(layer.Matrix);
+            _frame.Handle.DrawTextureRect(layer.Texture, layer.Bounds, Color.White.WithAlpha(layer.Opacity));
+        }
+    }
+
+    internal static float WeatherDensity(CMUWindSystem.Sky sky) =>
+        Math.Clamp(0.35f * sky.Storm + 0.5f * (sky.Ash + sky.Sand + sky.Snow), 0f, 0.85f);
 
     private void Draw()
     {
-        LastSources = 0;
-        if (!_frame.Controls.Atmosphere)
-            return;
-        var strength = _config.GetCVar(CCVars.CMUCinematicAtmosphere);
-        if (strength <= 0f)
-            return;
-        var count = SelectBeams();
+        var count = _beamCount;
         if (count == 0)
             return;
         var cutoff = count == _beams.Length ? _beams[--count].Score : 0f;
         var sky = _wind.Sample(_frame.MapUid);
         var reducedMotion = _config.GetCVar(CCVars.ReducedMotion);
-        var haze = Math.Clamp(0.35f * sky.Storm + 0.5f * (sky.Ash + sky.Sand + sky.Snow), 0f, 0.85f);
-        _smoke.Clear();
-        _clouds.Clear();
-        _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _smoke);
-        foreach (var smoke in _smoke)
-        {
-            if (!_entities.TryGetComponent<SpriteComponent>(smoke, out var sprite)
-                || !sprite.Visible || sprite.ContainerOccluded || sprite.Color.A <= 0.01f
-                || !_entities.TryGetComponent<TransformComponent>(smoke, out var transform))
-                continue;
-            _clouds.Add(_transform.GetWorldPosition(transform));
-            if (_clouds.Count >= 64)
-                break;
-        }
         for (var i = 0; i < count; i++)
         {
             var (index, score) = _beams[i];
@@ -89,23 +134,13 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
             var source = _frame.Sources[index];
             var outside = !_space.Enclosed(new MapCoordinates(source.Position, _frame.Map));
             _entities.TryGetComponent<CMUCinematicAtmosphereComponent>(source.Grid ?? _frame.MapUid, out var room);
-            var density = VolumeDensity(strength, outside, source.Profile.BeamCone, room?.Density, haze);
+            // Pulse effects illuminate the actual cloud or weather at the sample only.
+            var density = source.Profile.PulseDuration > 0f ? 0f :
+                VolumeDensity(_strength, outside, source.Profile.BeamCone, room?.Density, 0f);
             var motes = !source.Profile.ProceduralEmission && (outside || source.Profile.BeamCone)
                 && room is not { Density: <= 0f };
-            var flow = MoteFlow(motes, reducedMotion || !outside, sky.Outdoor, sky.Drift, strength);
-            var nearest = Vector2.Zero;
-            var min = source.Radius * source.Radius;
-            var cloudStrength = 0f;
-            foreach (var cloud in _clouds)
-            {
-                var distance = Vector2.DistanceSquared(source.Position, cloud);
-                if (distance >= min)
-                    continue;
-                nearest = cloud;
-                min = distance;
-                cloudStrength = strength;
-            }
-            if (density <= 0f && flow.W <= 0f && cloudStrength <= 0f)
+            var flow = MoteFlow(motes, reducedMotion || !outside, sky.Outdoor, sky.Drift, _strength);
+            if (density <= 0f && flow.W <= 0f && _weather <= 0f && _clouds.Count == 0)
                 continue;
             var mesh = _occlusion.GetMesh(source, _quality);
             if (!mesh.Valid)
@@ -114,8 +149,8 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
             _frame.BindFrame(shader);
             _frame.BindSource(shader, source);
             shader.SetParameter("mote_flow", flow);
-            shader.SetParameter("cloud_position", nearest);
-            shader.SetParameter("cloud_density", cloudStrength);
+            shader.SetParameter("density_texture", _density);
+            shader.SetParameter("medium_strength", new Vector2(_clouds.Count > 0 ? _strength : 0f, _weather * _strength));
             shader.SetParameter("atmosphere_density", density);
             shader.SetParameter("atmosphere_strength", Math.Clamp(source.Profile.Atmosphere, 0f, 4f) * gain);
             shader.SetParameter("beam_width", Math.Clamp(source.Profile.BeamWidth, 0.2f, 2f));
@@ -128,13 +163,14 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
 
     // Keep one challenger so that the last visible beam fades before the slots swap.
     // Wall reveal can change energy after the main list has already been sorted.
-    private int SelectBeams()
+    private int SelectBeams(bool hasMedium)
     {
         var count = 0;
         for (var i = 0; i < _frame.Sources.Count; i++)
         {
             var source = _frame.Sources[i];
-            if (source.Profile.Atmosphere <= 0f || source.Energy <= 0f)
+            if (source.Profile.Atmosphere <= 0f || source.Energy <= 0f
+                || !hasMedium && source.Profile.PulseDuration > 0f)
                 continue;
             var score = source.Score * Math.Min(1f, source.Energy) * Math.Min(1f, source.Profile.Atmosphere * 2f);
             var slot = count;
@@ -175,5 +211,9 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     internal static float CombineDensity(float userDensity, float roomDensity) =>
         Math.Clamp(userDensity, 0f, 1f) * Math.Clamp(roomDensity, 0f, 1f);
 
-    public void Dispose() => _shaders.Dispose();
+    public void Dispose()
+    {
+        _smokeShader.Dispose();
+        _shaders.Dispose();
+    }
 }

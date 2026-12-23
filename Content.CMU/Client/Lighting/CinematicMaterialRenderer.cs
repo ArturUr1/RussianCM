@@ -39,6 +39,11 @@ internal sealed class CinematicMaterialRenderer
     private readonly SharedWeatherSystem _weather;
     private List<Entity<MapGridComponent>> _grids = new();
     private readonly List<(Matrix3x2 Matrix, int End)> _batches = new();
+    private readonly List<WorldRect> _exposed = new();
+    private readonly List<(Matrix3x2 Matrix, int End)> _weatherBatches = new();
+    private EntityUid _wetMap;
+    private float _wetTime;
+    private float _wetness;
     private List<WorldRect> _rects = new(128);
     private List<WorldRect> _lastRects = new(128);
     private IRenderTexture? _lastTarget;
@@ -70,14 +75,24 @@ internal sealed class CinematicMaterialRenderer
         _grids.Clear();
         _decks.Clear();
         _map.FindGridsIntersecting(_frame.Map, _frame.Bounds, ref _grids);
-        var rain = _grids.Count == 0 ? 0f : Math.Clamp(_wind.Sample(_frame.MapUid).Rain, 0f, 1f);
-        var asphalt = rain > 0f ? Encode(0.04f + 1.15f * rain, 0.94f - 0.69f * rain, rain) : default;
+        var sky = _grids.Count == 0 ? default : _wind.Sample(_frame.MapUid);
+        var elapsed = sky.Time - _wetTime;
+        if (_wetMap != _frame.MapUid || !sky.Outdoor || elapsed < 0f)
+            _wetness = 0f;
+        _wetness = FilmWetness(_wetness, sky.Rain, elapsed);
+        _wetMap = _frame.MapUid;
+        _wetTime = sky.Time;
+        var asphalt = Encode(0.04f + 1.15f * _wetness, 0.94f - 0.69f * _wetness, _wetness);
+        var weather = _frame.Controls.Atmosphere && CinematicAtmosphereRenderer.WeatherDensity(sky) > 0f;
+        _exposed.Clear();
+        _weatherBatches.Clear();
         foreach (var grid in _grids)
         {
             RoofComponent? roof = null;
-            if (rain > 0f)
+            if (weather || _wetness > 0f)
                 _entities.TryGetComponent(grid.Owner, out roof);
             var start = _rects.Count;
+            var weatherStart = _exposed.Count;
             var tiles = _map.GetTilesIntersecting(grid.Owner, grid, _frame.Bounds);
             while (tiles.MoveNext(out var tile))
             {
@@ -89,10 +104,18 @@ internal sealed class CinematicMaterialRenderer
                     color = FindMaterial(definition);
                     _tileColors.Add(tile.Tile.TypeId, color);
                 }
-                var wet = color.RainSensitive && rain > 0f && _weather.CanWeatherAffect((grid.Owner, grid.Comp, roof), tile);
-                AppendTile(_rects, start, _lookup.GetLocalBounds(tile, grid.Comp.TileSize), wet ? asphalt : color.Dry);
+                var exposed = (weather || color.RainSensitive && _wetness > 0f)
+                    && _weather.CanWeatherAffect((grid.Owner, grid.Comp, roof), tile);
+                var bounds = _lookup.GetLocalBounds(tile, grid.Comp.TileSize);
+                var wet = exposed && color.RainSensitive && _wetness > 0f;
+                AppendTile(_rects, start, bounds, wet ? asphalt : color.Dry);
+                if (weather && exposed)
+                    AppendTile(_exposed, weatherStart, bounds, new Color(0f, 1f, 0f));
             }
-            _batches.Add((_transform.GetWorldMatrix(grid.Owner), _rects.Count));
+            var matrix = _transform.GetWorldMatrix(grid.Owner);
+            _batches.Add((matrix, _rects.Count));
+            if (_exposed.Count > weatherStart)
+                _weatherBatches.Add((matrix, _exposed.Count));
         }
 
         _surfaces.Clear();
@@ -121,6 +144,26 @@ internal sealed class CinematicMaterialRenderer
             _lastTarget = target;
             _lastMask = mask;
             (_rects, _lastRects) = (_lastRects, _rects);
+        }
+    }
+
+    // Follow increasing rain immediately. A saturated road dries over one minute
+    // of round time, including time spent off screen. Shelter is checked per tile.
+    internal static float FilmWetness(float previous, float rain, float elapsed) =>
+        Math.Clamp(Math.Max(rain, previous - Math.Max(elapsed, 0f) / 60f), 0f, 1f);
+
+    internal bool HasWeatherExposure => _exposed.Count > 0;
+
+    internal void DrawWeatherExposure()
+    {
+        _frame.Handle.UseShader(_unshaded);
+        var rects = CollectionsMarshal.AsSpan(_exposed);
+        var start = 0;
+        foreach (var (matrix, end) in _weatherBatches)
+        {
+            _frame.SetWorldTransform(matrix);
+            _frame.Handle.DrawRectsUnmodulated(rects[start..end]);
+            start = end;
         }
     }
 

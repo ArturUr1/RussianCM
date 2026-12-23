@@ -14,6 +14,11 @@
   path: /Textures/Shaders/CMU14/Cinematic/spill.swsl
 
 - type: shader
+  id: CMUCinematicSmokeDensity
+  kind: source
+  path: /Textures/Shaders/CMU14/Cinematic/smoke-density.swsl
+
+- type: shader
   id: CMUCinematicAtmosphere
   kind: source
   path: /Textures/Shaders/CMU14/Cinematic/atmosphere.swsl

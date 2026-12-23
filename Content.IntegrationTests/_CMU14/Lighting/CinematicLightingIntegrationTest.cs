@@ -38,7 +38,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         await Client.WaitAssertion(() =>
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
-                "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
+                "CMUCinematicAtmosphere", "CMUCinematicSmokeDensity", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
                 "CMUCinematicBodyHeight", "CMUCinematicSolid", "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
@@ -357,6 +357,54 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             SEntMan.DeleteEntity(SEntMan.GetEntity(fixtureNet));
             Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
         });
+    }
+
+    [Test]
+    public async Task SmokeAccumulatesVisibleLayersAndDropsHiddenCloudsImmediately()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity grid = default;
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
+            grid = SEntMan.GetNetEntity(map.Grid.Owner);
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var coords = new EntityCoordinates(CEntMan.GetEntity(grid), map.GridCoords.Position);
+            var origin = CEntMan.System<SharedTransformSystem>().ToMapCoordinates(coords);
+            var clyde = Client.ResolveDependency<IClyde>();
+            using var viewport = clyde.CreateViewport(new Vector2i(256, 192));
+            viewport.Eye = new ClientEye { Position = origin };
+            using var resources = new CinematicViewportResources(clyde, CEntMan, CProtoMan,
+                Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                Client.ResolveDependency<IConfigurationManager>(), CinematicLightingQuality.For(3));
+            resources.EnsureSize(viewport.Size, origin.MapId);
+            resources.Frame.Viewport = viewport;
+            resources.Frame.Map = origin.MapId;
+            resources.Frame.Bounds = new Box2Rotated(Box2.CenteredAround(origin.Position, new Vector2(8)), Angle.Zero);
+            var first = CEntMan.SpawnEntity("CMUSmokeGrenade", coords);
+            var second = CEntMan.SpawnEntity("CMUSmokeGrenade", coords);
+            try
+            {
+                var atmosphere = resources.Atmosphere!;
+                var sprites = CEntMan.System<SpriteSystem>();
+                var both = atmosphere.CollectSmoke();
+                sprites.SetVisible((first, CEntMan.GetComponent<SpriteComponent>(first)), false);
+                var one = atmosphere.CollectSmoke();
+                Assert.That(one, Is.Positive);
+                Assert.That(both, Is.EqualTo(2 * one));
+                sprites.SetContainerOccluded((second, CEntMan.GetComponent<SpriteComponent>(second)), true);
+                Assert.That(atmosphere.CollectSmoke(), Is.Zero);
+            }
+            finally
+            {
+                CEntMan.DeleteEntity(first);
+                CEntMan.DeleteEntity(second);
+            }
+        });
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, null));
     }
 
     [Test]
@@ -721,6 +769,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.Materials, Is.Null);
             Assert.That(resources.Reflections, Is.Null);
             Assert.That(resources.AtmosphereTarget, Is.Null);
+            Assert.That(resources.Density, Is.Null);
             Assert.That(resources.Water, Is.Null);
             Assert.That(resources.Silhouettes, Is.Null);
             Assert.That(resources.Bodies, Is.Null);
@@ -770,7 +819,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 "Odd viewport sizes must give both atlas fields exactly the same integer texel grid.");
             Assert.That(resources.Silhouettes!.Size, Is.EqualTo(resources.Contact!.AtlasSize));
             Assert.That(resources.Bodies!.Size, Is.EqualTo(resources.Blockers.Size));
-            Assert.That(resources.TargetCount, Is.EqualTo(14));
+            Assert.That(resources.Density!.Size, Is.EqualTo(new Vector2i(17, 9)));
+            Assert.That(resources.TargetCount, Is.EqualTo(15));
             var clears = new List<Color?>();
             var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
             drawing.Setup(h => h.RenderInRenderTarget(It.IsAny<IRenderTarget>(), It.IsAny<Action>(), It.IsAny<Color?>()))
@@ -782,7 +832,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
             resources.Spill!.RenderIrradiance(resources.Irradiance!);
             resources.Spill.RenderReflections(resources.Reflections!, resources.Materials!.Texture);
-            resources.Atmosphere!.Render(resources.AtmosphereTarget!);
+            resources.Atmosphere!.Render(resources.AtmosphereTarget!, resources.Density!);
             Assert.That(clears.Count, Is.EqualTo(resources.Pyramid.Length + 9));
             Assert.That(clears.Count(clear => clear == null), Is.EqualTo(1),
                 "The contact B contribution must preserve the blocker R and receiver G channels.");

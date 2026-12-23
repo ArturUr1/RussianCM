@@ -113,8 +113,12 @@ void fragment()
         highp vec2 slope = vec2(lateral / spread, (depth - center) / reach);
         highp float facet = 1.0 + dot(slope, slope);
         highp float dry = 1.0 / (facet * facet);
-        highp float film_width = 0.09 + width * 0.7 + roughness * 0.12 + depth * 0.045;
-        highp float film_depth = 0.55 + height * 1.5;
+        // Rough wet asphalt diffuses a short, wide streak. A smooth puddle
+        // preserves more of the emitter shape and extends it down the screen.
+        highp float sharpness = 1.0 - roughness;
+        highp float film_width = 0.065 + width * 0.7 + roughness * 0.26
+            + depth * (0.025 + roughness * 0.08);
+        highp float film_depth = 0.31 + height * 1.5 + sharpness * 0.46;
         highp vec2 film = vec2(lateral / film_width, (depth - center) / film_depth);
         highp float tail = 1.0 / (1.0 + dot(film, film) * 0.8);
         highp float lobe = mix(dry, tail * tail, wet) * smoothstep(0.03, 0.35, depth);
@@ -133,18 +137,19 @@ void fragment()
         highp vec3 reflected = source_color * source_energy;
         if (wet > 0.0 && length(luminous_axis) > 0.001)
         {
-            highp vec2 patch_offset = vec2(lateral, (center - depth) * 0.38);
-            patch_offset += clamp(vec2(dx, dy), vec2(-0.08), vec2(0.08));
+            highp vec2 patch_offset = vec2(lateral, (center - depth) / (1.0 + sharpness * 2.0));
+            // Floor detail modulates the highlight but cannot steer its reflection
+            // towards an adjacent wall or the edge of the pool.
             highp vec2 sample_uv = worldUv(emission_position + right * patch_offset.x + down * patch_offset.y);
             if (abs(patch_offset.x) <= width && abs(patch_offset.y) <= height &&
                 sample_uv.x > texel.x && sample_uv.y > texel.y &&
                 sample_uv.x < 1.0 - texel.x && sample_uv.y < 1.0 - texel.y)
             {
-                highp vec2 tap = vec2(texel.x * 0.75, 0.0);
+                highp vec2 tap = vec2(texel.x * (0.5 + roughness * 0.5), 0.0);
                 highp vec3 live = texture2D(emission_texture, sample_uv).rgb * 0.5;
                 live += texture2D(emission_texture, sample_uv + tap).rgb * 0.25;
                 live += texture2D(emission_texture, sample_uv - tap).rgb * 0.25;
-                reflected += wet * min(live * 0.22, reflected * 0.85);
+                reflected += wet * sharpness * min(live * 0.30, reflected * 0.85);
             }
         }
         highp vec3 radiance = reflected * (material.r * 4.0) * reflection_strength * 1.35

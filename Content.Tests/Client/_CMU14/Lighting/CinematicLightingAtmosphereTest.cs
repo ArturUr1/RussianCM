@@ -1,4 +1,6 @@
 using System.Numerics;
+using Content.Client.CMU14.PlanetSky;
+using static Content.Client.CMU14.Lighting.CinematicMaterialRenderer;
 using NUnit.Framework;
 using static Content.Client.CMU14.Lighting.CinematicAtmosphereRenderer;
 
@@ -43,6 +45,23 @@ public sealed class CinematicLightingAtmosphereTest
         {
             Assert.That(VolumeDensity(0f, true, true, 1f, 1f), Is.Zero);
             Assert.That(MoteFlow(true, false, true, Vector2.One, 0f), Is.EqualTo(Vector4.Zero));
+        });
+    }
+
+    [Test]
+    public void ExposedPrecipitationScattersAndTheRoadDriesByRoundTime()
+    {
+        var sky = default(CMUWindSystem.Sky);
+        var half = FilmWetness(1f, 0f, 30f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(WeatherDensity(sky), Is.Zero);
+            Assert.That(WeatherDensity(sky with { Storm = 1f, Rain = 1f }), Is.Positive);
+            Assert.That(WeatherDensity(sky with { Ash = 1f, Sand = 1f, Snow = 1f }), Is.EqualTo(0.85f));
+            Assert.That(half, Is.EqualTo(0.5f));
+            Assert.That(FilmWetness(half, 0f, 30f), Is.Zero);
+            Assert.That(FilmWetness(half, 0.75f, 5f), Is.EqualTo(0.75f));
+            Assert.That(FilmWetness(1f, 0f, 90f), Is.Zero);
         });
     }
 
