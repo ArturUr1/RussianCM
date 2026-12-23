@@ -18,11 +18,12 @@ void fragment()
 {
     // Sample the binary silhouette at texel centres even on a filtered atlas.
     highp vec2 uv = (floor(UV) + 0.5) * TEXTURE_PIXEL_SIZE;
-    if (texture2D(TEXTURE, uv).r < 0.5)
+    highp vec3 section = texture2D(TEXTURE, uv).rgb;
+    if (section.r < 0.5)
         discard;
     if (visibleAt(UV2) < 0.5 || visibleAt(frameWorld(frameUv(FRAGCOORD.xy))) < 0.5)
         discard;
 
-    highp float height = receiver_data.g * clamp(receiver_data.a, 0.0, 1.0);
+    highp float height = receiver_data.g * clamp(receiver_data.a, 0.0, 1.0) * section.b;
     COLOR = vec4(receiver_data.r, height, receiver_data.b, 1.0);
 }

@@ -64,15 +64,15 @@ internal sealed partial class CinematicContactRenderer
         // Leave clearance below the chassis; only the tracks or tyres touch down.
         if (entities.HasComponent<VehicleRideSurfaceComponent>(uid))
         {
-            if (parts.Length < 5)
+            if (parts.Length < 4)
                 return 0;
 
-            parts[0] = Body(0f, 0.04f, 0f, 0.18f, 0.96f, 0.38f);
-            parts[1] = Body(0.82f, 0.04f, 0f, 1f, 0.96f, 0.38f);
-            parts[2] = Body(0.13f, 0f, 0.14f, 0.87f, 1f, 0.55f);
-            parts[3] = Body(0.06f, 0.08f, 0.38f, 0.94f, 0.91f, 0.66f);
-            parts[4] = Body(0.23f, 0.30f, 0.66f, 0.77f, 0.71f, 1f);
-            return 5;
+            // The detachable turret has its own pivot and elevation above this hull.
+            parts[0] = Body(0f, 0.04f, 0f, 0.18f, 0.96f, 0.58f);
+            parts[1] = Body(0.82f, 0.04f, 0f, 1f, 0.96f, 0.58f);
+            parts[2] = Body(0.13f, 0f, 0.21f, 0.87f, 1f, 0.83f);
+            parts[3] = Body(0.06f, 0.08f, 0.58f, 0.94f, 0.91f, 1f);
+            return 4;
         }
 
         if (parts.Length < 7)

@@ -20,10 +20,10 @@ void vertex()
     VERTEX = apply_mvp(VERTEX);
 }
 
-highp float silhouette(highp vec2 uv)
+highp vec3 sectionAt(highp vec2 uv)
 {
     highp vec2 half_cell = (atlas_layout.y * 0.5 - 0.5) * TEXTURE_PIXEL_SIZE;
-    return texture2D(TEXTURE, clamp(uv, atlas_center - half_cell, atlas_center + half_cell)).r;
+    return texture2D(TEXTURE, clamp(uv, atlas_center - half_cell, atlas_center + half_cell)).rgb;
 }
 
 #include "/Textures/Shaders/CMU14/Cinematic/volume.swsl"
@@ -54,8 +54,8 @@ void fragment()
     if (travel > 0.0)
     {
         highp vec2 sweep = vec2(dot(UV, right), dot(UV, up));
-        highp vec2 side = vec2(-sweep.y, sweep.x) / travel * (0.009 + 0.75 * volume_data.a);
-        shadow *= castVolume(uv, sweep * fraction * texel, side * texel);
+        highp vec2 side = vec2(-sweep.y, sweep.x) / travel * (0.009 + 0.75 * volume_data.a * fraction);
+        shadow *= castVolume(uv, sweep * fraction * texel, side * texel, fraction);
         if (shadow < 0.001 || visibleAt(source_position) < 0.5)
             discard;
         shadow *= sourceMask(UV2, 1.0);

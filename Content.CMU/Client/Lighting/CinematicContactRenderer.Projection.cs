@@ -15,7 +15,8 @@ internal sealed partial class CinematicContactRenderer
         ["part_max0", "part_max1", "part_max2", "part_max3", "part_max4", "part_max5", "part_max6", "part_max7"];
 
     private readonly record struct SolidBinding(Vector2 Origin, Vector2 Direction, float Strength, float Height,
-        float Slope, float Reach, float Penumbra, int Count, bool Round, float Owner, float Lamp, Vector2 Axis, bool Batch = false);
+        float Slope, float Reach, float Penumbra, int Count, bool Round, float Owner, float Lamp, Vector2 Axis,
+        bool Batch = false, TurretShape Turret = default);
 
     private void InitializeSolids(IPrototypeManager prototypes)
     {
@@ -26,6 +27,10 @@ internal sealed partial class CinematicContactRenderer
 
     private Pose PrepareSolid(AtlasCell cell, in Caster caster, in Pose pose)
     {
+        if (UsesLocalAxes(_entities, caster.Uid))
+            return PrepareVehicle(cell, caster, pose);
+
+        cell.Vehicle = null;
         cell.PartCount = GetSolids(_entities, caster.Uid, caster.Rotation, caster.Rail, pose.Height, pose.Size, cell.Parts, localVehicle: true);
         if (cell.PartCount == 0)
             return pose;
@@ -38,15 +43,10 @@ internal sealed partial class CinematicContactRenderer
             max = Vector3.Max(max, cell.Parts[i].Max);
         }
 
-        var oriented = UsesLocalAxes(_entities, caster.Uid);
-        var axis = oriented ? caster.Rotation.ToVec() : Vector2.UnitX;
-        var bounds = new Box2(min.X, min.Y, max.X, max.Y);
-        if (oriented)
-            bounds = Matrix3Helpers.CreateTransform(Vector2.Zero, caster.Rotation).TransformBox(bounds);
         return pose with
         {
-            SolidAxis = axis,
-            SolidBounds = bounds,
+            SolidAxis = Vector2.UnitX,
+            SolidBounds = new Box2(min.X, min.Y, max.X, max.Y),
             PhysicalHeight = max.Z,
         };
     }
@@ -60,11 +60,12 @@ internal sealed partial class CinematicContactRenderer
         var baseShape = pose.SolidBounds.Translated(caster.Origin);
         var contact = new SolidBinding(caster.Origin, Vector2.UnitX, pose.Strength,
             pose.PhysicalHeight, 0f, 0f, 0f, cell.PartCount, cell.Parts[0].Round,
-            ReceiverId(prepared.Slot), 0f, pose.SolidAxis);
+            ReceiverId(prepared.Slot), 0f, pose.SolidAxis, Turret: cell.Vehicle?.Turret ?? default);
 
         _frame.SetWorldTransform(Matrix3x2.Identity);
         var index = prepared.Slot * _lights.Length;
-        SubmitSolid(index, cell, contact, -1, baseShape.Enlarged(0.08f));
+        var footprint = cell.Vehicle?.Contact.Translated(caster.Origin) ?? baseShape;
+        SubmitSolid(index, cell, contact, -1, footprint.Enlarged(0.08f));
         for (var i = prepared.Start; i < prepared.End; i++)
         {
             var cast = _projections[i];
@@ -109,6 +110,12 @@ internal sealed partial class CinematicContactRenderer
             shader.SetParameter("lamp_id", binding.Lamp);
             shader.SetParameter("part_count", binding.Count);
             shader.SetParameter("round_body", binding.Round);
+            if (old?.Turret != binding.Turret)
+            {
+                shader.SetParameter("turret_pose", binding.Turret.Pose);
+                shader.SetParameter("turret_shape", binding.Turret.Shape);
+                shader.SetParameter("barrel_size", binding.Turret.Barrel);
+            }
         }
         for (var i = 0; i < binding.Count; i++)
         {

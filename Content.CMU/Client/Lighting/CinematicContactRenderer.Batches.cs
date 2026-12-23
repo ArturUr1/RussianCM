@@ -74,9 +74,10 @@ internal sealed partial class CinematicContactRenderer
     {
         public bool Equals(GroupKey other) =>
             Source == other.Source && Axis == other.Axis && Cell.PartCount == other.Cell.PartCount
+            && Cell.Vehicle?.Turret == other.Cell.Vehicle?.Turret
             && Cell.Parts.AsSpan(0, Cell.PartCount).SequenceEqual(other.Cell.Parts.AsSpan(0, other.Cell.PartCount));
 
-        public override int GetHashCode() => HashCode.Combine(Source, Axis, Cell.PartCount, Cell.Parts[0]);
+        public override int GetHashCode() => HashCode.Combine(Source, Axis, Cell.PartCount, Cell.Parts[0], Cell.Vehicle?.Turret);
     }
 
     private readonly Dictionary<GroupKey, int> _groups = new();
@@ -115,12 +116,13 @@ internal sealed partial class CinematicContactRenderer
         foreach (var (key, index) in _groups)
         {
             var cell = key.Cell;
-            var height = 0f;
+            var turret = cell.Vehicle?.Turret ?? default;
+            var height = turret.Shape.W;
             for (var i = 0; i < cell.PartCount; i++)
                 height = Math.Max(height, cell.Parts[i].Max.Z);
             var lamp = key.Source < 0 ? 0f : OwnerId(_frame.Sources[key.Source].Uid);
             var binding = new SolidBinding(default, default, 0f, height, 0f, 0f, 0f,
-                cell.PartCount, cell.Parts[0].Round, 0f, lamp, key.Axis, true);
+                cell.PartCount, cell.Parts[0].Round, 0f, lamp, key.Axis, true, turret);
             var shader = BindSolid(index, cell, binding);
             if (key.Source >= 0)
                 _frame.BindSource(shader, _frame.Sources[key.Source]);

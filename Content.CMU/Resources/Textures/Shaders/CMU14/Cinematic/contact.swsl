@@ -19,9 +19,9 @@ uniform highp float physical_height;
 uniform highp vec4 silhouette_mapping;
 uniform highp vec4 silhouette_cell;
 
-highp float silhouette(highp vec2 uv)
+highp vec3 sectionAt(highp vec2 uv)
 {
-    return texture2D(silhouette_texture, clamp(uv, silhouette_cell.xy, silhouette_cell.zw)).r;
+    return texture2D(silhouette_texture, clamp(uv, silhouette_cell.xy, silhouette_cell.zw)).rgb;
 }
 
 #include "/Textures/Shaders/CMU14/Cinematic/volume.swsl"
@@ -33,8 +33,16 @@ highp float footprint(highp vec2 delta, highp float travel_scale)
     highp vec2 axis = vec2(dot(contact_axis, right), dot(contact_axis, up));
     highp vec2 uv = silhouette_mapping.xy + vec2(dot(delta, right), dot(delta, up)) * silhouette_mapping.zw;
     highp vec2 travel = axis * (shadow_reach * travel_scale) * silhouette_mapping.zw;
-    highp vec2 side = vec2(-axis.y, axis.x) * (0.009 + 0.75 * shadow_penumbra) * silhouette_mapping.zw;
-    return castVolume(uv, travel, side);
+    highp vec2 side = vec2(-axis.y, axis.x) * (0.009 + 0.75 * shadow_penumbra * travel_scale) * silhouette_mapping.zw;
+    return castVolume(uv, travel, side, travel_scale);
+}
+
+// A depth sample counts only if the opaque part at the ray intersection
+// is thick enough to reach it. G and R share the same bilinear coverage.
+highp float sectionEdge(highp vec2 uv, highp float relative_offset)
+{
+    highp vec3 section = sectionAt(uv);
+    return clamp((section.g - 4.0 * relative_offset * section.r) * 8.0, 0.0, section.r);
 }
 
 void fragment()
@@ -91,16 +99,17 @@ void fragment()
                 + silhouette(uv + opposite) + silhouette(uv - opposite)) * 0.0625;
             coverage += (silhouette(uv + vec2(offset.x, 0.0)) + silhouette(uv - vec2(offset.x, 0.0))
                 + silhouette(uv + vec2(0.0, offset.y)) + silhouette(uv - vec2(0.0, offset.y))) * 0.125;
-            // A body has depth along the incident ray. Intersect the near and
-            // far edges of that slab as well as its centre, clipping at the
-            // receiving surface. Keep the legs separate and taper at the head.
-            highp float thickness = min(0.13, physical_height * 0.075)
-                * (1.0 - 0.5 * smoothstep(0.73, 1.0, sample_height));
-            highp float dz = min(0.14, thickness / max(contact_size.x, 0.01));
+            // Probe the core and outer part of each section along the ray.
+            // Use the height above this receiver, even on raised furniture.
+            highp float slope = physical_height / max(contact_size.x, 0.01);
             highp vec2 step_uv = vec2(0.0, contact_size.y * silhouette_mapping.w);
-            highp float near_edge = silhouette(uv - step_uv * min(depth, dz));
-            highp float far_edge = silhouette(uv + step_uv * min(1.0 - sample_height, dz));
-            coverage = max(coverage, 0.36 * (near_edge + far_edge));
+            highp float dz = min(0.08, 0.036 * slope);
+            highp float near_edge = sectionEdge(uv - step_uv * min(depth, dz), 0.036);
+            highp float far_edge = sectionEdge(uv + step_uv * min(1.0 - sample_height, dz), 0.036);
+            highp float outer = min(0.15, 0.084 * slope);
+            near_edge += sectionEdge(uv - step_uv * min(depth, outer), 0.084);
+            far_edge += sectionEdge(uv + step_uv * min(1.0 - sample_height, outer), 0.084);
+            coverage = max(coverage, 0.22 * (near_edge + far_edge));
             shadow *= coverage * (1.0 - 0.42 * depth * depth)
                 * (1.0 - smoothstep(0.91, 1.0, max(sample_height, along / shadow_reach)));
         }

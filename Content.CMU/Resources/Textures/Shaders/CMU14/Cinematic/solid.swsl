@@ -39,6 +39,11 @@ uniform highp vec3 part_min6;
 uniform highp vec3 part_max6;
 uniform highp vec3 part_min7;
 uniform highp vec3 part_max7;
+// Turret pivot and local right axis in the hull frame, half extents and
+// bottom/top elevation, then the pivot-to-muzzle length and barrel radius.
+uniform highp vec4 turret_pose;
+uniform highp vec4 turret_shape;
+uniform highp vec2 barrel_size;
 
 void vertex()
 {
@@ -71,7 +76,7 @@ highp float supportShadow(highp float edge, highp float elevation)
 
 // Receiver XY is relative to the model pivot, Z is the surface height, W is
 // half a screen pixel in world units. Only material above that surface casts.
-highp float boxShadow(highp vec4 receiver, highp vec3 lo, highp vec3 hi)
+highp float boxShadow(highp vec4 receiver, highp vec2 ray, highp vec3 lo, highp vec3 hi)
 {
     highp float top = hi.z - receiver.z;
     if (top <= 0.0)
@@ -88,16 +93,16 @@ highp float boxShadow(highp vec4 receiver, highp vec3 lo, highp vec3 hi)
     }
 
     highp float travel = (top - base) * 0.5 * shadow_slope;
-    p -= shadow_axis * ((base + top) * 0.5 * shadow_slope);
+    p -= ray * ((base + top) * 0.5 * shadow_slope);
 
     // A swept rectangle is the intersection of three strips. The last strip
     // clips both diagonal corners, including when the ray parallels a box edge.
-    highp vec2 side = vec2(-shadow_axis.y, shadow_axis.x);
-    highp vec2 gap = abs(p) - extent - abs(shadow_axis) * travel;
+    highp vec2 side = vec2(-ray.y, ray.x);
+    highp vec2 gap = abs(p) - extent - abs(ray) * travel;
     highp float lateral = abs(dot(p, side)) - dot(extent, abs(side));
     highp float edge = max(max(gap.x, gap.y), lateral);
-    highp float span = max(travel + dot(extent, abs(shadow_axis)), 0.0001);
-    highp float t = clamp(0.5 + 0.5 * dot(p, shadow_axis) / span, 0.0, 1.0);
+    highp float span = max(travel + dot(extent, abs(ray)), 0.0001);
+    highp float t = clamp(0.5 + 0.5 * dot(p, ray) / span, 0.0, 1.0);
     highp float width = receiver.w + shadow_penumbra * mix(base, top, t) / max(solid_height, 0.001);
     return 1.0 - smoothstep(-width, width, edge);
 }
@@ -162,21 +167,41 @@ void fragment()
     else
     {
         // One union per lamp. Overlapping legs, seat and back never stack opacity.
-        coverage = boxShadow(receiver, part_min0, part_max0);
+        coverage = boxShadow(receiver, shadow_axis, part_min0, part_max0);
         if (part_count > 1 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min1, part_max1));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min1, part_max1));
         if (part_count > 2 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min2, part_max2));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min2, part_max2));
         if (part_count > 3 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min3, part_max3));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min3, part_max3));
         if (part_count > 4 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min4, part_max4));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min4, part_max4));
         if (part_count > 5 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min5, part_max5));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min5, part_max5));
         if (part_count > 6 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min6, part_max6));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min6, part_max6));
         if (part_count > 7 && coverage < 1.0)
-            coverage = max(coverage, boxShadow(receiver, part_min7, part_max7));
+            coverage = max(coverage, boxShadow(receiver, shadow_axis, part_min7, part_max7));
+    }
+
+    // Rotate both the receiver and the projected ray around the drawn pivot.
+    // A single union keeps the barrel from darkening the hull shadow twice.
+    if (!contact_only && turret_shape.w > height && coverage < 1.0)
+    {
+        highp vec2 right = turret_pose.zw;
+        highp vec2 up = vec2(-right.y, right.x);
+        highp vec2 local_delta = delta - turret_pose.xy;
+        highp vec4 local_receiver = vec4(dot(local_delta, right), dot(local_delta, up), receiver.zw);
+        highp vec2 local_ray = vec2(dot(shadow_axis, right), dot(shadow_axis, up));
+        coverage = max(coverage, boxShadow(local_receiver, local_ray,
+            vec3(-turret_shape.xy, turret_shape.z), vec3(turret_shape.xy, turret_shape.w)));
+        if (barrel_size.x > turret_shape.y && coverage < 1.0)
+        {
+            highp float center = mix(turret_shape.z, turret_shape.w, 0.55);
+            highp float r = barrel_size.y;
+            coverage = max(coverage, boxShadow(local_receiver, local_ray,
+                vec3(-r, -barrel_size.x, center - r), vec3(r, 0.0, center + r)));
+        }
     }
 
     if (coverage <= 0.0 || visibleAt(solid_origin) < 0.5 || visibleAt(world) < 0.5)

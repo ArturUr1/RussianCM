@@ -23,7 +23,7 @@ using Depth = Content.Shared.DrawDepth.DrawDepth;
 namespace Content.Client.CMU14.Lighting;
 
 /// <summary>
-/// Build one binary silhouette per caster, then project it into blocker B for each nearby lamp.
+/// Build a silhouette and cross-section per caster, then project it into blocker B for each nearby lamp.
 /// The atlas stays private to this viewport. Only the FOV-tested result is applied to the floor.
 /// </summary>
 internal sealed partial class CinematicContactRenderer : IDisposable
@@ -45,7 +45,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
     private readonly CinematicShaderPool _shaders;
     private readonly CinematicShaderPool _masks;
     private Binding?[] _bindings;
-    private Vector4?[] _corners;
+    private MaskBinding?[] _maskBindings;
     private readonly List<Caster> _casters;
     internal int CasterCount => _frame.Controls.Contacts ? _casters.Count : 0;
     internal int DetailedCount { get; private set; }
@@ -93,7 +93,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         _bindings = new Binding?[PageSize * (lights + 1)];
         _shaders = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicContact"), _bindings.Length, initializeLightMask: true);
         _masks = new CinematicShaderPool(prototypes.Index<ShaderPrototype>("CMUCinematicSilhouette"), layers);
-        _corners = new Vector4?[layers];
+        _maskBindings = new MaskBinding?[layers];
         _erase = prototypes.Index<ShaderPrototype>("CMUCinematicSilhouette").InstanceUnique();
         _erase.SetParameter("erase_cell", true);
         _cells = new AtlasCell[PageSize];
@@ -239,6 +239,10 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         var used = 0;
         var origin = CellCenter(slot);
         var target = Matrix3x2.CreateScale(pose.Scale, -pose.Scale) * Matrix3x2.CreateTranslation(origin);
+        var sections = pose.Humanoid ? ActorLayers(caster, layers.Count) : default;
+        var bodyAxis = pose.Humanoid
+            ? BodyAxis(pose.Local, pose.Scale, new Vector2(origin.X, AtlasSize.Y - origin.Y))
+            : Vector3.Zero;
         for (var i = 0; i < layers.Count; i++)
         {
             if (layers[i] is not SpriteComponent.Layer layer || layer.Blank || !layer.Visible
@@ -282,7 +286,9 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             var corners = caster.Actor || pose.Standing || caster.Item || pose.Span > 1.5f
                 ? FrameCorners(texture) : Vector4.Zero;
             var layerIndex = used++;
-            var next = new MaskLayer(texture, transform, rect, corners);
+            var section = pose.Humanoid ? sections[i] : 0f;
+            var profile = new Vector4(bodyAxis, pose.Flat ? -section : section);
+            var next = new MaskLayer(texture, transform, rect, new MaskBinding(corners, profile));
             if (layerIndex == cell.Layers.Count)
             {
                 cell.Layers.Add(next);
@@ -459,6 +465,7 @@ internal sealed partial class CinematicContactRenderer : IDisposable
     private readonly record struct Pose(Vector2 Foot, Vector2 Pivot, Vector2 Axis, Vector2 Size, float Strength,
         float Height, float Scale, Matrix3x2 Local, bool Standing, float GroundReach, float Span)
     {
+        public bool Humanoid { get; init; }
         public float PhysicalHeight { get; init; }
         public Vector2 SolidAxis { get; init; }
         public Box2 SolidBounds { get; init; }

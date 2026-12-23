@@ -19,7 +19,8 @@ internal sealed partial class CinematicContactRenderer
 
     // Only the layers actually drawn into the cell matter. A moving sprite can keep
     // its silhouette, but a new RSI frame, direction, equipment or scale changes it.
-    private readonly record struct MaskLayer(Texture Texture, Matrix3x2 Transform, Box2 Rect, Vector4 Corners);
+    private readonly record struct MaskBinding(Vector4 Corners, Vector4 Profile);
+    private readonly record struct MaskLayer(Texture Texture, Matrix3x2 Transform, Box2 Rect, MaskBinding Binding);
     private readonly record struct ProjectionKey(Vector2 Origin, Vector2 Foot, float Width, float Height, float Reach, float Strength, Box2 SolidBounds);
 
     private sealed class AtlasCell(int lights)
@@ -29,6 +30,7 @@ internal sealed partial class CinematicContactRenderer
         public bool Dirty;
         public readonly SolidPart[] Parts = new SolidPart[8];
         public int PartCount;
+        public VehicleModel? Vehicle;
         public readonly List<MaskLayer> Layers = new(4);
         public readonly Projection[] Light = new Projection[lights];
         public ProjectionKey Key;
@@ -38,6 +40,7 @@ internal sealed partial class CinematicContactRenderer
         public void Release()
         {
             Owner = default;
+            Vehicle = null;
             Layers.Clear();
             Count = -1;
             Claimed = Dirty = false;
@@ -99,16 +102,17 @@ internal sealed partial class CinematicContactRenderer
             foreach (var layer in cell.Layers)
             {
                 var used = _usedLayers++;
-                if (used == _corners.Length)
-                    Array.Resize(ref _corners, used * 2);
+                if (used == _maskBindings.Length)
+                    Array.Resize(ref _maskBindings, used * 2);
                 var shader = _masks.Get(used);
-                if (_corners[used] == null)
+                var previous = _maskBindings[used];
+                if (previous == null)
                     shader.SetParameter("erase_cell", false);
-                if (_corners[used] != layer.Corners)
-                {
-                    _corners[used] = layer.Corners;
-                    shader.SetParameter("frame_corners", layer.Corners);
-                }
+                if (previous?.Corners != layer.Binding.Corners)
+                    shader.SetParameter("frame_corners", layer.Binding.Corners);
+                if (previous?.Profile != layer.Binding.Profile)
+                    shader.SetParameter("body_section", layer.Binding.Profile);
+                _maskBindings[used] = layer.Binding;
                 _frame.Handle.UseShader(shader);
                 _frame.Handle.SetTransform(layer.Transform);
                 _frame.Handle.DrawTextureRect(layer.Texture, layer.Rect, Color.White);
