@@ -51,6 +51,23 @@ public sealed class CinematicLightingMuzzleTest : GameTest
                 GunSystem.ConfigureMuzzleFlashLight(effect, light, lights);
                 var radius = light.Radius;
                 var power = light.Energy;
+                // Exercise the actual cartridge path too. A visible unshaded muzzle
+                // sprite alone does not prove that nearby surfaces receive light.
+                var m54 = CEntMan.GetEntity(weapons[2]);
+                var round = CEntMan.SpawnEntity("CMCartridgeRifle10x24mm", coords);
+                var start = CEntMan.GetComponent<TransformComponent>(m54).Coordinates;
+                CEntMan.System<SharedGunSystem>().Shoot((m54, CEntMan.GetComponent<GunComponent>(m54)),
+                    round, start, start.Offset(Vector2.UnitX * 8f), out _);
+                Collect();
+                var flash = sources.Single(s => CEntMan.TryGetComponent<TrackUserComponent>(s.Uid, out var track)
+                    && track.User == m54);
+                Assert.That(flash.Profile.ID, Is.EqualTo("CMUMuzzleFlash"));
+                Assert.That(flash.Radius, Is.GreaterThan(1f));
+                // Check the direct response one tile away after the first 50 ms.
+                var response = flash.Energy * CinematicLightingGeometry.Pulse(0.05f, flash.Profile.PulseDuration)
+                    * flash.Profile.Spill / (1f + flash.Profile.Falloff);
+                Assert.That(response, Is.GreaterThan(1f));
+                CEntMan.DeleteEntity(flash.Uid);
                 FireRocket(weapons[0], 37);
                 FireRocket(weapons[1], -121);
 

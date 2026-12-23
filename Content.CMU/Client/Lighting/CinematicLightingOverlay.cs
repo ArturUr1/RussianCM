@@ -72,7 +72,12 @@ public sealed partial class CinematicLightingOverlay : Overlay
         }
         var resources = _resources.GetForViewport(args.Viewport, _factory);
         if (resources.AllocationFailed)
-            return false;
+        {
+            if (!gatherSources || !resources.CanRetry(Stopwatch.GetTimestamp()))
+                return false;
+            ResetCamera();
+            resources = _resources.GetForViewport(args.Viewport, _factory);
+        }
         if (!gatherSources)
             return resources.SurfacePrepared && resources == _lastResources && resources.Frame.Map == args.MapId
                 && (shadows ? _system.Controls.Contacts && _system.Controls.View == CinematicDebugView.Final
@@ -355,10 +360,18 @@ public sealed partial class CinematicLightingOverlay : Overlay
         };
     }
 
-    protected override void DisposeBehavior()
+    // Called before drawing the main view, never between its lighting passes.
+    // Dispose clears the resource cache and removes its viewport subscriptions.
+    internal void ResetCamera()
     {
         _lastResources = null;
+        _lightResources = null!;
         _resources.Dispose();
+    }
+
+    protected override void DisposeBehavior()
+    {
+        ResetCamera();
         ScreenTexture = null;
         base.DisposeBehavior();
     }

@@ -55,7 +55,13 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 pool.Dispose();
             }
             string[] prototypes = ["RMCLightFixtureAlwaysPowered", "RMCSmallFloodlight", "RMCTallFloodlight",
-                "AU14TallFloodlight", "CMUWarshipAlertBeaconRed", "RMCPropCommunicationsConsole", "ExplosionLight"];
+                "AU14TallFloodlight", "CMUWarshipAlertBeaconRed", "RMCPropCommunicationsConsole", "ExplosionLight",
+                "RMCTileFire", "AU14TileFire", "RMCTileFireNapalm", "RMCTileFireBlue", "RMCCampfire", "RMCBrazier", "RMCFireProp",
+                "Flare", "CMFlare", "RuMCFlareWhite", "RuMCFlareGreen", "RuMCFlareRedCAS",
+                "RMCFlareBullet", "RMCAirFlare", "RuMCAirFlareGreen", "RMCLampGreen",
+                "VehicleTank", "VehicleAPC", "VehicleHumvee", "VehicleVan", "VehicleBoxVan",
+                "CMUVehicleLowBeam", "CMUVehicleHighBeam", "CMUVehicleSearchlightBeam",
+                "CMUVehicleLampGlow", "CMUVehicleInteriorLight", "CMUEmergencyLightbarSlow"];
             foreach (var id in prototypes)
             {
                 var entity = CProtoMan.Index<EntityPrototype>(id);
@@ -288,6 +294,138 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 config.SetCVar(CCVars.CMUCinematicLighting, original);
             }
         });
+    }
+
+    [Test]
+    public async Task TankCabinExteriorAndExitKeepLightingOnTheViewedMap()
+    {
+        var map = await Pair.CreateTestMap();
+        var session = ServerSession!;
+        var previous = session.AttachedEntity;
+        EntityUid tank = default;
+        EntityUid passenger = default;
+        var config = Client.ResolveDependency<IConfigurationManager>();
+        var saved = config.GetCVar(CCVars.CMUCinematicLighting);
+        try
+        {
+            await Client.WaitPost(() => config.SetCVar(CCVars.CMUCinematicLighting, 3));
+            await Server.WaitAssertion(() =>
+            {
+                tank = SEntMan.SpawnEntity("VehicleTank", map.GridCoords);
+                Assert.That(Server.System<Content.Shared._RMC14.Vehicle.VehicleSystem>()
+                    .TryGetInteriorEntryCoordinates(tank, 0, out var entry), Is.True);
+                passenger = SEntMan.SpawnEntity("CMMobHuman", entry);
+                Server.PlayerMan.SetAttachedEntity(session, passenger);
+            });
+
+            using var viewport = Client.ResolveDependency<IClyde>().CreateViewport(new Vector2i(65, 33));
+            foreach (var phase in new[] { "cabin", "exterior", "cabin", "exit" })
+            {
+                await Server.WaitPost(() =>
+                {
+                    Server.System<SharedEyeSystem>().SetTarget(passenger, phase == "exterior" ? tank : null);
+                    if (phase == "exit")
+                        Server.System<SharedTransformSystem>().SetCoordinates(passenger, map.GridCoords);
+                });
+                await Pair.RunUntilSynced();
+                await Pair.RunTicksSync(14);
+                await Client.WaitAssertion(() =>
+                {
+                    var body = ToClientUid(passenger);
+                    var target = CEntMan.GetComponent<Robust.Shared.GameObjects.EyeComponent>(body).Target ?? body;
+                    var coords = Client.System<SharedTransformSystem>().GetMapCoordinates(target);
+                    var eye = new ClientEye { Position = coords };
+                    viewport.Eye = eye;
+                    var system = Client.System<CinematicLightingSystem>();
+                    using var scope = system.BeginViewport(viewport);
+                    Assert.That(system.IsEligible(viewport, Client.ResolveDependency<ILightManager>()), Is.True, phase);
+                    Assert.That(config.GetCVar(CCVars.CMUCinematicLighting), Is.EqualTo(3));
+                    Assert.That(coords.MapId == map.MapId, Is.EqualTo(phase != "cabin"), phase);
+                    var lamp = CEntMan.SpawnEntity("CMUVehicleInteriorLight", coords);
+                    try
+                    {
+                        var sources = new List<CinematicLightSource>();
+                        system.CollectSources(coords.MapId, Box2.CenteredAround(coords.Position, new Vector2(14)), eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == lamp && s.Energy > 0f), Is.True, phase);
+                    }
+                    finally
+                    {
+                        CEntMan.DeleteEntity(lamp);
+                    }
+                });
+            }
+        }
+        finally
+        {
+            await Client.WaitPost(() => config.SetCVar(CCVars.CMUCinematicLighting, saved));
+            await Server.WaitPost(() =>
+            {
+                Server.PlayerMan.SetAttachedEntity(session, previous);
+                if (SEntMan.EntityExists(passenger))
+                    SEntMan.DeleteEntity(passenger);
+                if (SEntMan.EntityExists(tank))
+                    SEntMan.DeleteEntity(tank);
+            });
+        }
+    }
+
+    [Test]
+    public async Task FlareAndHeadlightFollowTheNativeSwitchAndLens()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity grid = default;
+        await Server.WaitPost(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, map.Grid.Owner);
+            grid = SEntMan.GetNetEntity(map.Grid.Owner);
+        });
+        await Pair.RunUntilSynced();
+        await Client.WaitAssertion(() =>
+        {
+            var config = Client.ResolveDependency<IConfigurationManager>();
+            var saved = config.GetCVar(CCVars.CMUCinematicLighting);
+            var system = CEntMan.System<CinematicLightingSystem>();
+            var lights = CEntMan.System<SharedPointLightSystem>();
+            var transform = CEntMan.System<SharedTransformSystem>();
+            var coords = transform.GetMapCoordinates(CEntMan.GetEntity(grid));
+            var eye = new ClientEye { Position = coords };
+            var sources = new List<CinematicLightSource>();
+            var bounds = Box2.CenteredAround(coords.Position, new Vector2(18));
+            try
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, 3);
+                foreach (var id in new[] { "CMFlare", "RuMCFlareGreen", "CMUVehicleHighBeam", "RMCLampGreen",
+                             "RMCFireProp", "RMCCampfire", "RMCTileFireForever", "RMCTileFireBlue" })
+                {
+                    var uid = CEntMan.SpawnEntity(id, coords);
+                    try
+                    {
+                        var light = CEntMan.GetComponent<PointLightComponent>(uid);
+                        lights.SetEnabled(uid, false, light);
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        Assert.That(sources.Any(s => s.Uid == uid), Is.False, id);
+                        lights.SetEnabled(uid, true, light);
+                        transform.SetWorldRotationNoLerp(uid, Angle.FromDegrees(90));
+                        system.CollectSources(coords.MapId, bounds, eye, sources);
+                        var active = sources.Single(s => s.Uid == uid);
+                        Assert.That(active.Energy, Is.Positive, id);
+                        Assert.That(active.NativeColor, Is.EqualTo(light.Color), id);
+                        // Anchored fires snap to tile centres on spawn.
+                        var expected = transform.GetMapCoordinates(uid).Position + Angle.FromDegrees(90).RotateVec(light.Offset);
+                        Assert.That(Vector2.Distance(active.Position, expected), Is.LessThan(0.001f), id);
+                    }
+                    finally
+                    {
+                        CEntMan.DeleteEntity(uid);
+                    }
+                }
+            }
+            finally
+            {
+                config.SetCVar(CCVars.CMUCinematicLighting, saved);
+            }
+        });
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, null));
     }
 
     [Test]
@@ -877,7 +1015,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     }
 
     [Test]
-    public async Task FailedBloomAllocationReleasesPartialTargetsAndStopsRetryingForThisViewport()
+    public async Task FailedBloomAllocationReleasesTargetsAndBacksOffBeforeRecreation()
     {
         await Client.WaitAssertion(() =>
         {
@@ -927,6 +1065,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 Assert.That(resources.TargetBytes, Is.Zero);
                 Assert.That(resources.TargetCount, Is.Zero);
                 Assert.That(allocated.Count, Is.GreaterThan(1));
+                Assert.That(resources.CanRetry(System.Diagnostics.Stopwatch.GetTimestamp()), Is.False);
+                Assert.That(resources.CanRetry(long.MaxValue), Is.True);
                 var firstAttempts = attempts;
                 Assert.That(resources.EnsureSize(new Vector2i(65, 33), MapId.Nullspace), Is.False);
                 Assert.That(resources.EnsureSize(new Vector2i(320, 180), new MapId(1)), Is.False);

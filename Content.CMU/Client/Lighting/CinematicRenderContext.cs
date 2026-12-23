@@ -117,8 +117,13 @@ internal sealed class CinematicRenderContext
     public void BindSource(ShaderInstance shader, in CinematicLightSource source)
     {
         var emission = source.LuminousPosition ?? source.EmissionPosition;
+        // Older hulls have a single omnidirectional gameplay light behind the
+        // nose. New vehicles already have independently masked lens entities.
+        var axis = source.Profile.ID == "CMUVehicleOptics" && source.Mask == null
+            && Vector2.DistanceSquared(emission, source.Position) > 0.01f
+            ? Vector2.Normalize(emission - source.Position) : Vector2.Zero;
         var binding = new SourceBinding(source.Position, emission, source.Radius,
-            source.Color, source.Energy, source.Rotation, source.Mask, CinematicReactiveLightSystem.MuzzleAxis(source));
+            source.Color, source.Energy, source.Rotation, source.Mask, CinematicReactiveLightSystem.MuzzleAxis(source), axis);
         if (_sourceBindings.TryGetValue(shader, out var previous) && previous == binding)
             return;
         _sourceBindings[shader] = binding;
@@ -126,6 +131,7 @@ internal sealed class CinematicRenderContext
         shader.SetParameter("emission_position", emission);
         shader.SetParameter("source_radius", source.Radius);
         shader.SetParameter("muzzle_axis", binding.MuzzleAxis);
+        shader.SetParameter("headlight_axis", axis);
         var linear = Color.FromSrgb(source.Color);
         shader.SetParameter("source_color", new Vector3(linear.R, linear.G, linear.B));
         shader.SetParameter("source_energy", source.Energy);
@@ -147,5 +153,5 @@ internal sealed class CinematicRenderContext
     private readonly record struct FrameBinding(Vector2i Size, Vector2 Origin, Vector2 X, Vector2 Y,
         Vector2 Eye, bool DrawFov, Texture Fov);
     private readonly record struct SourceBinding(Vector2 Position, Vector2 Emission, float Radius,
-        Color Color, float Energy, Angle Rotation, ProtoId<LightMaskPrototype>? Mask, Vector3 MuzzleAxis);
+        Color Color, float Energy, Angle Rotation, ProtoId<LightMaskPrototype>? Mask, Vector3 MuzzleAxis, Vector2 HeadlightAxis);
 }

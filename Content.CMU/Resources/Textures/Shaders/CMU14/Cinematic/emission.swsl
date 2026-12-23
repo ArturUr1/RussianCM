@@ -89,6 +89,8 @@ void fragment()
         else
         {
             highp vec2 delta = (world - emission_position) / max(emission_size, vec2(0.02));
+            if (dot(headlight_axis, headlight_axis) > 0.5)
+                delta = headlightLocal(world) / vec2(0.085, 0.12);
             mask = exp(-dot(delta, delta) * 3.5);
         }
     }

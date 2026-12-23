@@ -49,6 +49,9 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture? NativeLightCopy;
     public bool SurfacePrepared;
     public bool AllocationFailed { get; private set; }
+    private long _failedAt;
+    internal bool CanRetry(long now) => AllocationFailed &&
+        System.Diagnostics.Stopwatch.GetElapsedTime(_failedAt, now) >= TimeSpan.FromSeconds(10);
     public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
     private long _targetBytes;
     public long TargetBytes => _targetBytes + (Contact?.ExtraBytes ?? 0);
@@ -200,9 +203,10 @@ internal sealed class CinematicViewportResources : IDisposable
     private bool DisableViewport(TargetAllocationException error)
     {
         AllocationFailed = true;
+        _failedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         DisposeTargets();
         Logger.GetSawmill("cmu.lighting").Warning(
-            $"Cinematic lighting disabled for this viewport. Failed to allocate {error.Message}. {error.InnerException}");
+            $"Cinematic lighting paused for this viewport. Retrying in 10 seconds. Failed to allocate {error.Message}. {error.InnerException}");
         return false;
     }
 

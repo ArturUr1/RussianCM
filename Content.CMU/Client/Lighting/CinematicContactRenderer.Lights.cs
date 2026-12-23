@@ -40,7 +40,9 @@ internal sealed partial class CinematicContactRenderer
         _lampIndex.Finish();
 
         static bool Casts(in CinematicLightSource source) =>
-            source.NativeEnergy > 0f && !source.Profile.ProceduralEmission;
+            source.NativeEnergy > 0f && (!source.Profile.ProceduralEmission ||
+                source.Profile.ID is "CMUFlareLight" or "CMUCabinLight" ||
+                source.Profile.ID == "CMUVehicleOptics" && source.Mask == null);
     }
 
     private int FindLights(in Caster caster, in Pose pose, ulong nearby, Projection[] output)

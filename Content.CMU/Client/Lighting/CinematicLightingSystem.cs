@@ -43,6 +43,8 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     private int _limit;
     internal float BudgetBlend { get; private set; }
     private bool _suppressFlashes;
+    [Dependency] private Robust.Client.Player.IPlayerManager _player = default!;
+    private CameraContext? _camera;
     private long? _activeViewport;
     private CinematicLightingOverlay? _overlay;
     private CinematicSurfaceLightingOverlay? _surfaceOverlay;
@@ -147,10 +149,41 @@ public sealed partial class CinematicLightingSystem : EntitySystem
         _overlay = null;
     }
 
+    // A vehicle can move the occupant to another grid or change the eye target
+    // while keeping the same Clyde viewport, render size and even the same map.
+    internal readonly record struct CameraContext(MapId Map, EntityUid? Parent, EntityUid? Target, bool InVehicle);
+
+    private void UpdateCamera(IClydeViewport viewport)
+    {
+        if (viewport.Eye is not { } view || view.Position.MapId == MapId.Nullspace)
+            return;
+
+        var user = _player.LocalEntity;
+        var camera = new CameraContext(view.Position.MapId,
+            TryComp(user, out TransformComponent? xform) ? xform.ParentUid : null,
+            TryComp(user, out EyeComponent? eye) ? eye.Target : null,
+            HasComp<Content.Shared._RMC14.Vehicle.VehicleViewToggleComponent>(user));
+        if (_camera == camera)
+            return;
+
+        if (_camera != null)
+        {
+            _overlay?.ResetCamera();
+            _reactive.Clear();
+            _budget = default;
+            BudgetBlend = 0f;
+            _candidates = _flashes = 0;
+        }
+        _camera = camera;
+    }
+
     public ViewportScope BeginViewport(IClydeViewport viewport)
     {
         if (_activeViewport == null)
+        {
+            UpdateCamera(viewport);
             LastFrame = default;
+        }
         var previous = _activeViewport;
         _activeViewport = viewport.Id;
         return new ViewportScope(this, previous);
@@ -247,7 +280,12 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             && (power.PowerDisabled || power.NeedsPower && !power.Powered))
             return;
 
+        // Cabin lights use an editor-only marker. Its sprite is deliberately hidden
+        // in play, while the native light still illuminates the interior.
+        var cabinMarker = profile.ID == "CMUCabinLight" && light != null && HasComp<Content.Client.Markers.MarkerComponent>(uid);
         TryComp<SpriteComponent>(uid, out var sprite);
+        if (cabinMarker)
+            sprite = null;
         if (sprite != null)
         {
             if (!sprite.Visible || sprite.Color.A <= 0.01f)
@@ -268,7 +306,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
         {
             if (TryComp<MetaDataComponent>(current, out var metadata) && metadata.VisibilityMask != 1)
                 return;
-            if (TryComp<SpriteComponent>(current, out var parentSprite)
+            if ((current != uid || !cabinMarker) && TryComp<SpriteComponent>(current, out var parentSprite)
                 && (!parentSprite.Visible || parentSprite.Color.A <= 0.01f))
                 return;
             if (profile.FollowParentLight && current != uid

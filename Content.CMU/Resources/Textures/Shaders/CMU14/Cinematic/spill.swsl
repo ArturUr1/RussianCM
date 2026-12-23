@@ -76,7 +76,19 @@ void fragment()
         highp vec2 sample_point = reflection_pass ? world + normalize(world_y) * 0.63 : world;
         if (muzzle_axis.z > 0.5 && dot(sample_point - source_position, muzzle_axis.xy) <= 0.08)
             origin = source_position;
-        mask *= flashFootprint(sample_point);
+        highp float jet = flashFootprint(sample_point);
+        if (reflection_pass)
+            mask *= jet;
+        else
+        {
+            // A narrow flame illuminates a broad patch of nearby surfaces.
+            // Keep the spill inside the existing visibility mesh and light radius.
+            highp vec2 barrel = muzzleLocal(world - source_position);
+            highp float ahead = muzzle_axis.z > 0.5 ? -barrel.x : barrel.x;
+            highp float axial = (ahead - 0.28) * (ahead < 0.0 ? 1.05 : 0.64);
+            highp float diffuse = 1.0 / (1.0 + axial * axial + barrel.y * barrel.y * 1.35);
+            mask *= max(jet, diffuse);
+        }
     }
 
     highp vec2 tangent = vec2(-light_direction.y, light_direction.x);
@@ -161,7 +173,10 @@ void fragment()
     {
         // Integrate three points on the real emitter axis. A flat max(abs(x)-span,0)
         // distance creates a plateau with rectangular shoulders on neighbouring floor tiles.
-        highp float direct = direct_enabled ? areaResponse(delta, tangent, light_direction) : 0.0;
+        highp vec2 incident = delta;
+        if (dot(headlight_axis, headlight_axis) > 0.5)
+            incident = headlightLocal(world) * vec2(0.54, 1.0);
+        highp float direct = direct_enabled ? areaResponse(incident, tangent, light_direction) : 0.0;
         highp vec2 bounce_delta = delta - light_direction * 0.55;
         highp float bounce = indirect_enabled
             ? 1.0 / (1.0 + dot(bounce_delta, bounce_delta) * 7.0) : 0.0;
