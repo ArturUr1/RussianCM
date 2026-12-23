@@ -6,6 +6,7 @@ using Content.Shared.Weather;
 using Content.Shared.Tag;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 using Content.Shared.Light.Components;
+using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -37,6 +38,9 @@ internal sealed class CinematicMaterialRenderer
     private readonly Dictionary<int, (Color Dry, bool RainSensitive)> _tileColors = new();
     private readonly CMUWindSystem _wind;
     private readonly SharedWeatherSystem _weather;
+    private readonly SharedRoofSystem _roofs;
+    private readonly Dictionary<Vector2i, Color> _roofColors = new();
+    private readonly HashSet<Vector2i> _exactRoofTiles = new();
     private List<Entity<MapGridComponent>> _grids = new();
     private readonly List<(Matrix3x2 Matrix, int End)> _batches = new();
     private readonly List<WorldRect> _exposed = new();
@@ -62,10 +66,23 @@ internal sealed class CinematicMaterialRenderer
         _map = entities.System<SharedMapSystem>();
         _wind = entities.System<CMUWindSystem>();
         _weather = entities.System<SharedWeatherSystem>();
+        _roofs = entities.System<SharedRoofSystem>();
         _transform = entities.System<SharedTransformSystem>();
         _lookup = entities.System<EntityLookupSystem>();
         _unshaded = prototypes.Index<ShaderPrototype>("unshaded").Instance();
         _draw = Draw;
+    }
+
+    // No previous viewport target or exposure may survive a map transition or resize.
+    internal void InvalidateMask()
+    {
+        _lastTarget = null;
+        _lastMask = default;
+        _lastRects.Clear();
+        _exposed.Clear();
+        _weatherBatches.Clear();
+        _roofColors.Clear();
+        _exactRoofTiles.Clear();
     }
 
     public void Render(IRenderTexture target)
@@ -83,14 +100,14 @@ internal sealed class CinematicMaterialRenderer
         _wetMap = _frame.MapUid;
         _wetTime = sky.Time;
         var asphalt = Encode(0.04f + 1.15f * _wetness, 0.94f - 0.69f * _wetness, _wetness);
-        var weather = _frame.Controls.Atmosphere && CinematicAtmosphereRenderer.WeatherDensity(sky) > 0f;
+        var weather = CinematicAtmosphereRenderer.WeatherDensity(sky) > 0f
+            && CinematicAtmosphereRenderer.HasActiveBeam(_frame);
         _exposed.Clear();
         _weatherBatches.Clear();
         foreach (var grid in _grids)
         {
             RoofComponent? roof = null;
-            if (weather || _wetness > 0f)
-                _entities.TryGetComponent(grid.Owner, out roof);
+            var checkedRoofs = false;
             var start = _rects.Count;
             var weatherStart = _exposed.Count;
             var tiles = _map.GetTilesIntersecting(grid.Owner, grid, _frame.Bounds);
@@ -104,8 +121,27 @@ internal sealed class CinematicMaterialRenderer
                     color = FindMaterial(definition);
                     _tileColors.Add(tile.Tile.TypeId, color);
                 }
-                var exposed = (weather || color.RainSensitive && _wetness > 0f)
-                    && _weather.CanWeatherAffect((grid.Owner, grid.Comp, roof), tile);
+                var exposed = false;
+                if (weather || color.RainSensitive && _wetness > 0f)
+                {
+                    // Match the weather stencil. One spatial query per grid, only when a
+                    // visible tile needs it. Rebuild each pass for moving roofs and edits.
+                    if (!checkedRoofs)
+                    {
+                        checkedRoofs = true;
+                        if (_entities.TryGetComponent(grid.Owner, out roof))
+                        {
+                            var local = _transform.GetInvWorldMatrix(grid.Owner)
+                                .TransformBox(_frame.Bounds.Enlarged(1f).CalcBoundingBox());
+                            _roofs.GetEntityRoofColors((grid.Owner, grid.Comp, roof), local, _roofColors, _exactRoofTiles);
+                        }
+                    }
+                    var index = tile.GridIndices;
+                    var roofed = roof != null && _roofs.IsRooved((grid.Owner, grid.Comp, roof), index,
+                        _exactRoofTiles.Contains(index), _roofColors.ContainsKey(index));
+                    // Area rules, anchored blockers and upper floors still come from gameplay.
+                    exposed = !roofed && _weather.CanWeatherAffect((grid.Owner, grid.Comp, roof), tile, roofed: false);
+                }
                 var bounds = _lookup.GetLocalBounds(tile, grid.Comp.TileSize);
                 var wet = exposed && color.RainSensitive && _wetness > 0f;
                 AppendTile(_rects, start, bounds, wet ? asphalt : color.Dry);
@@ -118,6 +154,8 @@ internal sealed class CinematicMaterialRenderer
                 _weatherBatches.Add((matrix, _exposed.Count));
         }
 
+        _roofColors.Clear();
+        _exactRoofTiles.Clear();
         _surfaces.Clear();
         _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox(), _surfaces);
         Water?.CollectMask();

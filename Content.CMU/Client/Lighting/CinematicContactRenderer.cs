@@ -160,9 +160,10 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         EnsurePages();
         AssignCells();
         TrackLights();
-        for (var i = 0; i < _casters.Count; i++)
+        var casters = CollectionsMarshal.AsSpan(_casters);
+        for (var i = 0; i < casters.Length; i++)
         {
-            var caster = _casters[i];
+            ref readonly var caster = ref casters[i];
             var pose = GetPose(caster);
             var slot = _slots[i];
             var cell = _cells[slot];
@@ -239,7 +240,8 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         var used = 0;
         var origin = CellCenter(slot);
         var target = Matrix3x2.CreateScale(pose.Scale, -pose.Scale) * Matrix3x2.CreateTranslation(origin);
-        var sections = pose.Humanoid ? ActorLayers(caster, layers.Count) : default;
+        if (pose.Humanoid)
+            PrepareActorLayers(caster, layers.Count);
         var bodyAxis = pose.Humanoid
             ? BodyAxis(pose.Local, pose.Scale, new Vector2(origin.X, AtlasSize.Y - origin.Y))
             : Vector3.Zero;
@@ -286,7 +288,10 @@ internal sealed partial class CinematicContactRenderer : IDisposable
             var corners = caster.Actor || pose.Standing || caster.Item || pose.Span > 1.5f
                 ? FrameCorners(texture) : Vector4.Zero;
             var layerIndex = used++;
-            var section = pose.Humanoid ? sections[i] : 0f;
+            // The receiver pass needs this same clipped area, including the
+            // transforms of held items. Avoid a second matrix pass over all layers.
+            cell.FrameBounds = layerIndex == 0 ? region : cell.FrameBounds.Union(region);
+            var section = pose.Humanoid ? _layerDepth[i] : 0f;
             var profile = new Vector4(bodyAxis, pose.Flat ? -section : section);
             var next = new MaskLayer(texture, transform, rect, new MaskBinding(corners, profile));
             if (layerIndex == cell.Layers.Count)

@@ -107,10 +107,7 @@ internal sealed partial class CinematicContactRenderer
         var pose = prepared.Pose;
         // StageSilhouette already rejected layers outside this cell's inset.
         // Bound the quad to the staged frames instead of sampling all 80x80 texels.
-        var layers = CollectionsMarshal.AsSpan(cell.Layers);
-        var bounds = layers[0].Transform.TransformBox(layers[0].Rect);
-        for (var i = 1; i < layers.Length; i++)
-            bounds = bounds.Union(layers[i].Transform.TransformBox(layers[i].Rect));
+        var bounds = cell.FrameBounds;
 
         // The atlas was drawn in top-left pixel coordinates. Undo that flip,
         // then invert the same pivot and pixel scale used by the flat projection.

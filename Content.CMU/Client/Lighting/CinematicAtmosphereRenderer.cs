@@ -1,6 +1,7 @@
 using Content.Client.CMU14.Lighting.Configuration;
 using Content.Shared.CCVar;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Content.Client.CMU14.PlanetSky;
 using Content.Shared.Chemistry.Components;
 using Content.Client.Chemistry.Visualizers;
@@ -59,13 +60,25 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         _draw = Draw;
     }
 
+    internal static bool HasActiveBeam(CinematicRenderContext frame)
+    {
+        if (!frame.Controls.Atmosphere)
+            return false;
+        foreach (ref readonly var source in CollectionsMarshal.AsSpan(frame.Sources))
+        {
+            if (source.Energy > 0f && source.Profile.Atmosphere > 0f)
+                return true;
+        }
+        return false;
+    }
+
     public void Render(IRenderTexture target, IRenderTexture density)
     {
         LastSources = 0;
         _beamCount = 0;
         _density = Texture.Black;
         _strength = Math.Clamp(_config.GetCVar(CCVars.CMUCinematicAtmosphere), 0f, 1f);
-        if (_frame.Controls.Atmosphere && _strength > 0f && _frame.Sources.Count > 0)
+        if (_strength > 0f && HasActiveBeam(_frame))
         {
             CollectSmoke();
             _weather = _materials.HasWeatherExposure ? WeatherDensity(_wind.Sample(_frame.MapUid)) : 0f;
@@ -79,6 +92,9 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         }
         // Clear even on empty frames, including after the last cloud disperses.
         _frame.Render(target, _draw, CinematicRenderContext.RadianceClearColor);
+        // Collections keep capacity, but no old sprite or target references when the pass goes idle.
+        _clouds.Clear();
+        _density = Texture.Black;
     }
 
     internal int CollectSmoke()
@@ -96,6 +112,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
                 continue;
             _materials.CollectLayers(sprite, transform, _clouds);
         }
+        _smoke.Clear();
         return _clouds.Count;
     }
 
@@ -166,9 +183,10 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     private int SelectBeams(bool hasMedium)
     {
         var count = 0;
-        for (var i = 0; i < _frame.Sources.Count; i++)
+        var sources = CollectionsMarshal.AsSpan(_frame.Sources);
+        for (var i = 0; i < sources.Length; i++)
         {
-            var source = _frame.Sources[i];
+            ref readonly var source = ref sources[i];
             if (source.Profile.Atmosphere <= 0f || source.Energy <= 0f
                 || !hasMedium && source.Profile.PulseDuration > 0f)
                 continue;

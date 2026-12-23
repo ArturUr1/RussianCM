@@ -30,6 +30,26 @@ public sealed class CinematicLightingTurretTest
     }
 
     [Test]
+    public void ContactPassSkipsRaisedTopsButKeepsLateSupportsAndNearFloorParts()
+    {
+        var parts = new[]
+        {
+            Part(0.6f), // seat before legs
+            Part(0f),
+            Part(0.09f),
+            Part(0.10f),
+            Part(1.35f),
+        };
+        Assert.That(CinematicContactRenderer.ContactPartCount(parts), Is.EqualTo(3));
+        Assert.That(CinematicContactRenderer.ContactPartCount(parts[..2]), Is.EqualTo(2));
+        Assert.That(CinematicContactRenderer.ContactPartCount(parts[3..]), Is.Zero);
+        Assert.That(parts[4].Min.Z, Is.EqualTo(1.35f), "The full lamp pass retains every part.");
+
+        static CinematicContactRenderer.SolidPart Part(float bottom) =>
+            new(new Vector3(0f, 0f, bottom), new Vector3(1f, 1f, bottom + 0.2f));
+    }
+
+    [Test]
     public void RemovingBarrelRestoresRoofBoundsAndChangesBatchIdentity()
     {
         var roof = CinematicContactRenderer.TurretShape.Create(Vector2.Zero, Angle.Zero,

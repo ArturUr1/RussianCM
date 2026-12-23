@@ -27,14 +27,16 @@ internal sealed partial class CinematicContactRenderer
         public float Reach => Math.Clamp(Height * 0.62f, 0.035f, 0.76f);
     }
 
-    private static readonly Dictionary<CMUReconMaterial, GroundVolume> FurnitureVolumes = BuildFurnitureVolumes();
+    private sealed record FurnitureGeometry(GroundVolume Volume, SolidPart[][] Turns);
+
+    private static readonly Dictionary<CMUReconMaterial, FurnitureGeometry> Furniture = BuildFurniture();
 
     // Reuse the game's static furniture models once. Elevations include the deck,
     // so measure from the lowest support. A narrow frame lets more light through
     // than a full cabinet of equal height.
-    private static Dictionary<CMUReconMaterial, GroundVolume> BuildFurnitureVolumes()
+    private static Dictionary<CMUReconMaterial, FurnitureGeometry> BuildFurniture()
     {
-        var volumes = new Dictionary<CMUReconMaterial, GroundVolume>();
+        var volumes = new Dictionary<CMUReconMaterial, FurnitureGeometry>();
         foreach (var material in Enum.GetValues<CMUReconMaterial>())
         {
             if (!CMUReconFurniture.TryGet((byte) material, out var model))
@@ -55,7 +57,20 @@ internal sealed partial class CinematicContactRenderer
             if (capacity > 0f)
             {
                 var density = 0.16f + 0.22f * MathF.Sqrt(Math.Clamp(filled / capacity, 0f, 1f));
-                volumes[material] = new GroundVolume(height, footprint, density);
+                // Only four orientations exist in the reconstruction data.
+                // Cache the transformed parts once, including each model's deck offset.
+                var origin = new Vector3(0.5f, 0.5f, bottom);
+                var turns = new SolidPart[4][];
+                for (var turn = 0; turn < turns.Length; turn++)
+                {
+                    var parts = turns[turn] = new SolidPart[model.Parts.Length];
+                    for (var i = 0; i < parts.Length; i++)
+                    {
+                        var part = model.Parts[i];
+                        parts[i] = OrientedBox(part.Min - origin, part.Max - origin, turn);
+                    }
+                }
+                volumes[material] = new FurnitureGeometry(new GroundVolume(height, footprint, density), turns);
             }
         }
         return volumes;
@@ -73,8 +88,8 @@ internal sealed partial class CinematicContactRenderer
             && entities.System<FoldableSystem>().IsFolded(uid, folding))
             return new GroundVolume(0.17f, new Vector2(0.48f, 0.16f), 0.16f);
         if (entities.TryGetComponent<CMUReconFurnitureComponent>(uid, out var furniture)
-            && FurnitureVolumes.TryGetValue(furniture.Material, out var model))
-            return model;
+            && Furniture.TryGetValue(furniture.Material, out var model))
+            return model.Volume;
 
         if (entities.TryGetComponent<ItemComponent>(uid, out var item))
         {
@@ -137,12 +152,11 @@ internal sealed partial class CinematicContactRenderer
     // The pack and held item override it with their own relative half-depth.
     private float[] _layerDepth = Array.Empty<float>();
 
-    private ReadOnlySpan<float> ActorLayers(Caster caster, int count)
+    private void PrepareActorLayers(Caster caster, int count)
     {
         if (_layerDepth.Length < count)
             Array.Resize(ref _layerDepth, Math.Max(64, count));
-        var depths = _layerDepth.AsSpan(0, count);
-        depths.Fill(1f);
+        _layerDepth.AsSpan(0, count).Fill(1f);
         if (_entities.TryGetComponent<InventorySlotsComponent>(caster.Uid, out var inventory))
         {
             if (inventory.VisualLayerKeys.TryGetValue("back", out var pack))
@@ -155,7 +169,6 @@ internal sealed partial class CinematicContactRenderer
             foreach (var keys in hands.RevealedLayers.Values)
                 SetDepth(keys, 0.028f);
         }
-        return depths;
 
         void SetDepth(HashSet<string> keys, float depth)
         {

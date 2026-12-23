@@ -42,6 +42,11 @@ public sealed partial class CinematicLightingDebugCommand : IConsoleCommand
 
     public void Execute(IConsoleShell shell, string argStr, string[] args)
     {
+        if (args is ["sample", var duration] && int.TryParse(duration, out var seconds) && seconds is >= 1 and <= 60)
+        {
+            _entities.System<CinematicLightingCaptureSystem>().SampleLive(seconds);
+            return;
+        }
         if (args is ["sample"])
         {
             _entities.System<CinematicLightingCaptureSystem>().SampleLive();

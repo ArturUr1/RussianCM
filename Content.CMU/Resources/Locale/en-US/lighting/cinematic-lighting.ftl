@@ -24,6 +24,6 @@ cmu-cinematic-capture-already-running = A lighting capture is already running. U
 cmu-cinematic-demo-load-failed = Failed to load the CMU map review copy.
 cmu-cinematic-demo-map-loaded = Loaded actual map { $path }, map { $map }, camera { $x }, { $y }. Power is fixed for every preset; the authored ambient is preserved.
 cmu-cinematic-debug-description = Inspect cinematic lighting fields without GPU readback.
-cmu-cinematic-debug-help = cmu_cinematic_debug all|off|native|direct|indirect|emissive|core|inner|outer|bloom|reflections|materials|atmosphere|occlusion|contacts|heights|received|sample|snapshot|shot; enable|disable direct|indirect|reflections|glow|atmosphere|contacts|received; quality 0..4; window 1920 1080.
+cmu-cinematic-debug-help = cmu_cinematic_debug all|off|native|direct|indirect|emissive|core|inner|outer|bloom|reflections|materials|atmosphere|occlusion|contacts|heights|received|sample [1..60]|snapshot|shot; enable|disable direct|indirect|reflections|glow|atmosphere|contacts|received; quality 0..4; window 1920 1080.
 cmu-cinematic-review-state-error = State changes require an isolated review map: all, lamp-off, screens-off, alarm, spotlight, alarm-off, spotlight-off.
 cmu-cinematic-review-state = Review state: { $state }; selected lamp: { $lamp }.

@@ -101,6 +101,13 @@ highp float boxShadow(highp vec4 receiver, highp vec2 ray, highp vec3 lo, highp 
     highp vec2 gap = abs(p) - extent - abs(ray) * travel;
     highp float lateral = abs(dot(p, side)) - dot(extent, abs(side));
     highp float edge = max(max(gap.x, gap.y), lateral);
+    // The height fraction cannot exceed one. Away from this outermost
+    // penumbra the exact coverage is already known, even on a raised receiver.
+    highp float widest = receiver.w + shadow_penumbra;
+    if (edge >= widest)
+        return 0.0;
+    if (edge <= -widest)
+        return 1.0;
     highp float span = max(travel + dot(extent, abs(ray)), 0.0001);
     highp float t = clamp(0.5 + 0.5 * dot(p, ray) / span, 0.0, 1.0);
     highp float width = receiver.w + shadow_penumbra * mix(base, top, t) / max(solid_height, 0.001);

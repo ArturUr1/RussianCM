@@ -37,22 +37,13 @@ internal sealed partial class CinematicContactRenderer
         // Unfolded chairs can still have ItemComponent. Keep the gaps between
         // supports and the space underneath elevated surfaces.
         if (entities.TryGetComponent<CMUReconFurnitureComponent>(uid, out var furniture)
-            && CMUReconFurniture.TryGet((byte) furniture.Material, out var model))
+            && Furniture.TryGetValue(furniture.Material, out var model))
         {
-            var count = model.Parts.Length;
-            if (count > CMUReconFurniture.MaxParts || count > parts.Length)
+            var geometry = model.Turns[turns];
+            if (geometry.Length > CMUReconFurniture.MaxParts || geometry.Length > parts.Length)
                 return 0;
-
-            var bottom = model.Height;
-            foreach (var part in model.Parts)
-                bottom = Math.Min(bottom, part.Min.Z);
-            var origin = new Vector3(0.5f, 0.5f, bottom);
-            for (var i = 0; i < count; i++)
-            {
-                var part = model.Parts[i];
-                parts[i] = OrientedBox(part.Min - origin, part.Max - origin, turns);
-            }
-            return count;
+            geometry.AsSpan().CopyTo(parts);
+            return geometry.Length;
         }
 
         if (entities.HasComponent<ItemComponent>(uid))

@@ -89,6 +89,7 @@ internal sealed class CinematicViewportResources : IDisposable
         if (_map != map)
         {
             Occlusion.Clear();
+            Material?.InvalidateMask();
             SurfacePrepared = false;
             _map = map;
         }
@@ -154,6 +155,7 @@ internal sealed class CinematicViewportResources : IDisposable
         Silhouettes = null;
         Bodies?.Dispose();
         Bodies = null;
+        Material?.InvalidateMask();
         Materials?.Dispose();
         Materials = null;
         Irradiance?.Dispose();

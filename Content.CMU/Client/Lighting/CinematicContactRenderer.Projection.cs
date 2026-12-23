@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.CMU14.TacticalMap.Reconstruction;
 using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
 
@@ -31,6 +32,11 @@ internal sealed partial class CinematicContactRenderer
             return PrepareVehicle(cell, caster, pose);
 
         cell.Vehicle = null;
+        // Ordinary inventory items always use the extruded silhouette. Chairs
+        // can keep ItemComponent while unfolded and still require their model.
+        if (caster.Item && !_entities.HasComponent<CMUReconFurnitureComponent>(caster.Uid))
+            return pose;
+
         cell.PartCount = GetSolids(_entities, caster.Uid, caster.Rotation, caster.Rail, pose.Height, pose.Size, cell.Parts, localVehicle: true);
         if (cell.PartCount == 0)
             return pose;
@@ -51,6 +57,16 @@ internal sealed partial class CinematicContactRenderer
         };
     }
 
+    // At floor level supportShadow fades out completely at 0.10 m.
+    // Keep the original order for all remaining parts, including legs after seats.
+    internal static int ContactPartCount(ReadOnlySpan<SolidPart> parts)
+    {
+        var count = parts.Length;
+        while (count > 0 && parts[count - 1].Min.Z >= 0.10f)
+            count--;
+        return count;
+    }
+
     // One union of the projected parts per source. The GPU intersects the shape
     // at the height of the actual receiver pixel, independently for each lamp.
     private void DrawSolid(in Caster caster, in Prepared prepared)
@@ -58,26 +74,33 @@ internal sealed partial class CinematicContactRenderer
         var pose = prepared.Pose;
         var cell = _cells[prepared.Slot];
         var baseShape = pose.SolidBounds.Translated(caster.Origin);
+        var supports = ContactPartCount(cell.Parts.AsSpan(0, cell.PartCount));
         var contact = new SolidBinding(caster.Origin, Vector2.UnitX, pose.Strength,
-            pose.PhysicalHeight, 0f, 0f, 0f, cell.PartCount, cell.Parts[0].Round,
-            ReceiverId(prepared.Slot), 0f, pose.SolidAxis, Turret: cell.Vehicle?.Turret ?? default);
+            pose.PhysicalHeight, 0f, 0f, 0f, supports, cell.Parts[0].Round,
+            ReceiverId(prepared.Slot), 0f, pose.SolidAxis);
 
-        _frame.SetWorldTransform(Matrix3x2.Identity);
+        if (!BatchSolids)
+            _frame.SetWorldTransform(Matrix3x2.Identity);
         var index = prepared.Slot * _lights.Length;
-        var footprint = cell.Vehicle?.Contact.Translated(caster.Origin) ?? baseShape;
-        SubmitSolid(index, cell, contact, -1, footprint.Enlarged(0.08f));
+        if (supports > 0)
+        {
+            var footprint = cell.Vehicle?.Contact.Translated(caster.Origin) ?? baseShape;
+            SubmitSolid(index, cell, contact, -1, footprint.Enlarged(0.08f));
+        }
         for (var i = prepared.Start; i < prepared.End; i++)
         {
             var cast = _projections[i];
-            var source = _frame.Sources[cast.Source];
             var binding = contact with
             {
+                Count = cell.PartCount,
+                Turret = cell.Vehicle?.Turret ?? default,
                 Direction = cast.Direction,
                 Slope = cast.Length / pose.PhysicalHeight,
                 Reach = cast.Reach,
                 Penumbra = cast.Penumbra,
                 Strength = cast.Strength,
-                Lamp = OwnerId(source.Uid),
+                // Batched quads share the source lookup in DrawSolidGroups.
+                Lamp = BatchSolids ? 0f : OwnerId(_frame.Sources[cast.Source].Uid),
             };
             var delta = cast.Direction * cast.Length;
             var area = Box2.CenteredAround(baseShape.Center + delta * 0.5f, baseShape.Size + Vector2.Abs(delta));
@@ -94,28 +117,51 @@ internal sealed partial class CinematicContactRenderer
         if (old != binding)
         {
             _solidBindings[index] = binding;
-            shader.SetParameter("body_texture", _bodies);
-            shader.SetParameter("contact_origin", binding.Origin);
-            shader.SetParameter("batched_solid", binding.Batch);
-            var side = new Vector2(-binding.Axis.Y, binding.Axis.X);
-            shader.SetParameter("solid_axis", binding.Axis);
-            shader.SetParameter("uniform_axis", new Vector2(Vector2.Dot(binding.Direction, binding.Axis),
-                Vector2.Dot(binding.Direction, side)));
-            shader.SetParameter("uniform_slope", binding.Slope);
-            shader.SetParameter("shadow_reach", binding.Reach);
-            shader.SetParameter("uniform_penumbra", binding.Penumbra);
-            shader.SetParameter("solid_height", binding.Height);
-            shader.SetParameter("contact_strength", binding.Strength);
-            shader.SetParameter("owner_id", binding.Owner);
-            shader.SetParameter("lamp_id", binding.Lamp);
-            shader.SetParameter("part_count", binding.Count);
-            shader.SetParameter("round_body", binding.Round);
-            if (old?.Turret != binding.Turret)
+            // Body texture replacement invalidates all slots in Render. Batch
+            // vertices carry per-caster parameters, so yaw alone changes one uniform.
+            if (old == null)
+                shader.SetParameter("body_texture", _bodies);
+            if (old?.Batch != binding.Batch)
+                shader.SetParameter("batched_solid", binding.Batch);
+            if (old?.Axis != binding.Axis)
+                shader.SetParameter("solid_axis", binding.Axis);
+            if (!binding.Batch)
             {
-                shader.SetParameter("turret_pose", binding.Turret.Pose);
-                shader.SetParameter("turret_shape", binding.Turret.Shape);
-                shader.SetParameter("barrel_size", binding.Turret.Barrel);
+                // A slot can switch from a batch back to a scalar when the camera moves.
+                var reset = old == null || old.Value.Batch;
+                if (reset || old?.Origin != binding.Origin)
+                    shader.SetParameter("contact_origin", binding.Origin);
+                if (reset || old?.Direction != binding.Direction || old?.Axis != binding.Axis)
+                {
+                    var side = new Vector2(-binding.Axis.Y, binding.Axis.X);
+                    shader.SetParameter("uniform_axis", new Vector2(Vector2.Dot(binding.Direction, binding.Axis),
+                        Vector2.Dot(binding.Direction, side)));
+                }
+                if (reset || old?.Slope != binding.Slope)
+                    shader.SetParameter("uniform_slope", binding.Slope);
+                if (reset || old?.Reach != binding.Reach)
+                    shader.SetParameter("shadow_reach", binding.Reach);
+                if (reset || old?.Penumbra != binding.Penumbra)
+                    shader.SetParameter("uniform_penumbra", binding.Penumbra);
+                if (reset || old?.Strength != binding.Strength)
+                    shader.SetParameter("contact_strength", binding.Strength);
+                if (reset || old?.Owner != binding.Owner)
+                    shader.SetParameter("owner_id", binding.Owner);
             }
+            if (old?.Height != binding.Height)
+                shader.SetParameter("solid_height", binding.Height);
+            if (old?.Lamp != binding.Lamp)
+                shader.SetParameter("lamp_id", binding.Lamp);
+            if (old?.Count != binding.Count)
+                shader.SetParameter("part_count", binding.Count);
+            if (old?.Round != binding.Round)
+                shader.SetParameter("round_body", binding.Round);
+            if (old?.Turret.Pose != binding.Turret.Pose)
+                shader.SetParameter("turret_pose", binding.Turret.Pose);
+            if (old?.Turret.Shape != binding.Turret.Shape)
+                shader.SetParameter("turret_shape", binding.Turret.Shape);
+            if (old?.Turret.Barrel != binding.Turret.Barrel)
+                shader.SetParameter("barrel_size", binding.Turret.Barrel);
         }
         for (var i = 0; i < binding.Count; i++)
         {

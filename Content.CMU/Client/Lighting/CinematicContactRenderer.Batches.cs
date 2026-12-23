@@ -21,8 +21,10 @@ internal sealed partial class CinematicContactRenderer
 
     // The scalar and batched paths sample the same extruded mask. Only group
     // identical transforms; offset or downscaled sprites need their own UV basis.
+    private bool BatchSolids => _casters.Count >= 8;
+
     private bool CanBatch(in Caster caster, in Pose pose) =>
-        _casters.Count >= 8 && pose.Flat && pose.Pivot == Vector2.Zero
+        BatchSolids && pose.Flat && pose.Pivot == Vector2.Zero
         && pose.Foot == caster.Origin && pose.Scale == EyeManager.PixelsPerMeter;
 
     private void QueueVolume(in Caster caster, in Prepared prepared)
@@ -70,14 +72,20 @@ internal sealed partial class CinematicContactRenderer
 
     // Only group exact matches. The parts are immutable between Prepare and
     // Draw, and the table is cleared before the next Prepare mutates any cell.
-    private readonly record struct GroupKey(int Source, Vector2 Axis, AtlasCell Cell)
+    private readonly record struct GroupKey(int Source, Vector2 Axis, AtlasCell Cell, int Count)
     {
+        // A turret never touches the ground. Share its chassis contact pass
+        // across different gun angles, but preserve exact yaw for every lamp.
         public bool Equals(GroupKey other) =>
-            Source == other.Source && Axis == other.Axis && Cell.PartCount == other.Cell.PartCount
-            && Cell.Vehicle?.Turret == other.Cell.Vehicle?.Turret
-            && Cell.Parts.AsSpan(0, Cell.PartCount).SequenceEqual(other.Cell.Parts.AsSpan(0, other.Cell.PartCount));
+            Source == other.Source && Axis == other.Axis && Count == other.Count
+            && (Source < 0 || Cell.Vehicle == other.Cell.Vehicle || Cell.Vehicle?.Turret == other.Cell.Vehicle?.Turret)
+            && Cell.Parts.AsSpan(0, Count).SequenceEqual(other.Cell.Parts.AsSpan(0, Count));
 
-        public override int GetHashCode() => HashCode.Combine(Source, Axis, Cell.PartCount, Cell.Parts[0], Cell.Vehicle?.Turret);
+        public override int GetHashCode()
+        {
+            var hash = HashCode.Combine(Source, Axis, Count, Cell.Parts[0]);
+            return Source >= 0 && Cell.Vehicle is { } vehicle ? HashCode.Combine(hash, vehicle.Turret) : hash;
+        }
     }
 
     private readonly Dictionary<GroupKey, int> _groups = new();
@@ -85,7 +93,7 @@ internal sealed partial class CinematicContactRenderer
 
     private void SubmitSolid(int index, AtlasCell cell, in SolidBinding binding, int source, Box2 area)
     {
-        if (_casters.Count < 8)
+        if (!BatchSolids)
         {
             var shader = BindSolid(index, cell, binding);
             if (source >= 0)
@@ -94,7 +102,7 @@ internal sealed partial class CinematicContactRenderer
             return;
         }
 
-        var key = new GroupKey(source, binding.Axis, cell);
+        var key = new GroupKey(source, binding.Axis, cell, binding.Count);
         if (!_groups.TryGetValue(key, out var group))
         {
             group = _groups.Count;
@@ -116,13 +124,13 @@ internal sealed partial class CinematicContactRenderer
         foreach (var (key, index) in _groups)
         {
             var cell = key.Cell;
-            var turret = cell.Vehicle?.Turret ?? default;
+            var turret = key.Source < 0 ? default : cell.Vehicle?.Turret ?? default;
             var height = turret.Shape.W;
-            for (var i = 0; i < cell.PartCount; i++)
+            for (var i = 0; i < key.Count; i++)
                 height = Math.Max(height, cell.Parts[i].Max.Z);
             var lamp = key.Source < 0 ? 0f : OwnerId(_frame.Sources[key.Source].Uid);
             var binding = new SolidBinding(default, default, 0f, height, 0f, 0f, 0f,
-                cell.PartCount, cell.Parts[0].Round, 0f, lamp, key.Axis, true, turret);
+                key.Count, cell.Parts[0].Round, 0f, lamp, key.Axis, true, turret);
             var shader = BindSolid(index, cell, binding);
             if (key.Source >= 0)
                 _frame.BindSource(shader, _frame.Sources[key.Source]);

@@ -81,10 +81,16 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
     private int _minDetailed;
     private int _maxDetailed;
 
-    internal void SampleLive()
+    private int _liveSeconds;
+    private double _peakCpu;
+    private long _peakBytes;
+
+    internal void SampleLive(int seconds = 6)
     {
         if (_active || _eyes.MainViewport is not ScalingViewport { Eye: { } eye })
             return;
+        _peakCpu = _peakBytes = 0;
+        _liveSeconds = Math.Clamp(seconds, 1, 60);
         _liveStart = _lastFrame = Stopwatch.GetTimestamp();
         _lastPosition = eye.Position.Position + eye.Offset;
         _movedFrames = _maxDetailed = 0;
@@ -109,18 +115,22 @@ public sealed partial class CinematicLightingCaptureSystem : EntitySystem
         var stats = EntityManager.System<CinematicLightingSystem>().LastFrame;
         _minDetailed = Math.Min(_minDetailed, stats.Detailed);
         _maxDetailed = Math.Max(_maxDetailed, stats.Detailed);
+        _peakCpu = Math.Max(_peakCpu, stats.CpuMilliseconds);
+        _peakBytes = Math.Max(_peakBytes, stats.TargetBytes);
         _cpuTotal += stats.CpuMilliseconds;
         _atlasUpdates += stats.AtlasUpdates;
         _projectionBuilds += stats.ProjectionBuilds;
         _samples.Add(Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds);
         _lastFrame = now;
-        if (_samples.Count < 65536 && Stopwatch.GetElapsedTime(started, now).TotalSeconds < 6)
+        if (_samples.Count < 65536 && Stopwatch.GetElapsedTime(started, now).TotalSeconds < _liveSeconds)
             return;
 
         _liveStart = null;
         _samples.Sort();
         WriteLog($"live preset={stats.Quality} frames={_samples.Count} moving={_movedFrames} "
-            + $"p50_ms={F(Percentile(0.5))} p95_ms={F(Percentile(0.95))} cinematic_cpu_ms={F(_cpuTotal / _samples.Count)} "
+            + $"p50_ms={F(Percentile(0.5))} p95_ms={F(Percentile(0.95))} p99_ms={F(Percentile(0.99))} worst_ms={F(_samples[^1])} "
+            + $"seconds={_liveSeconds} target_bytes={stats.TargetBytes} peak_bytes={_peakBytes} peak_cpu_ms={F(_peakCpu)} "
+            + $"adaptive_reduced={EntityManager.System<CinematicLightingSystem>().Reduced} cinematic_cpu_ms={F(_cpuTotal / _samples.Count)} "
             + $"min_detailed={_minDetailed} max_detailed={_maxDetailed} casts={stats.Projections} "
             + $"atlas_updates={_atlasUpdates} projection_builds={_projectionBuilds}");
     }

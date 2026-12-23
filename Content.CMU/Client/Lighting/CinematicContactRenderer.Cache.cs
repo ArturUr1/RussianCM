@@ -31,6 +31,7 @@ internal sealed partial class CinematicContactRenderer
         public readonly SolidPart[] Parts = new SolidPart[8];
         public int PartCount;
         public VehicleModel? Vehicle;
+        public Box2 FrameBounds;
         public readonly List<MaskLayer> Layers = new(4);
         public readonly Projection[] Light = new Projection[lights];
         public ProjectionKey Key;
