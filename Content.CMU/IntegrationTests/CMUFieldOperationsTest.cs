@@ -194,15 +194,18 @@ public sealed class CMUFieldOperationsTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var xeno = SSpawnAtPosition("CMXenoDrone", map.GridCoords);
-            // Keep ordinary words and punctuation intact while applying the active faction vocabulary.
-            var message = $"{Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant()}, landing zone, " +
+            var chat = Server.System<CMChatSystem>();
+            const string ordinary = "landing zone";
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, ordinary), Is.EqualTo(ordinary));
+
+            var message = $"{Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant()}, {ordinary}, " +
                           $"{Loc.GetString("cm-chatsan-word-lz").ToUpperInvariant()}, " +
                           $"{Loc.GetString("cm-chatsan-word-sniper")} and {Loc.GetString("cm-chatsan-word-marines")}";
-            var expected = $"{Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant()}, landing zone, " +
+            var expected = $"{Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant()}, {ordinary}, " +
                            $"{Loc.GetString("cm-chatsan-replacement-lz").ToUpperInvariant()}, " +
                            $"{Loc.GetString("cm-chatsan-replacement-sniper")} and {Loc.GetString("cm-chatsan-replacement-marines")}";
 
-            Assert.That(Server.System<CMChatSystem>().SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(expected));
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(expected));
         });
     }
 
