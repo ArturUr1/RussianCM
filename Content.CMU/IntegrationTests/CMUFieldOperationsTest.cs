@@ -188,14 +188,22 @@ public sealed class CMUFieldOperationsTest : GameTest
     }
 
     [Test]
-    public async Task OrdinaryXenoSpeechIsUnchanged()
+    public async Task XenoSpeechPreservesOrdinaryWordsAndCapitalizesVocabulary()
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
             var xeno = SSpawnAtPosition("CMXenoDrone", map.GridCoords);
-            const string message = "BRO, landing zone, LZ, sniper and marines";
-            Assert.That(Server.System<CMChatSystem>().SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(message));
+            var chat = Server.System<CMChatSystem>();
+            const string ordinary = "landing zone";
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, ordinary), Is.EqualTo(ordinary));
+
+            var bro = Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant();
+            var lz = Loc.GetString("cm-chatsan-word-lz").ToUpperInvariant();
+            var sister = Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant();
+            var perch = Loc.GetString("cm-chatsan-replacement-lz").ToUpperInvariant();
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, $"{bro}, {ordinary}, {lz}"),
+                Is.EqualTo($"{sister}, {ordinary}, {perch}"));
         });
     }
 
