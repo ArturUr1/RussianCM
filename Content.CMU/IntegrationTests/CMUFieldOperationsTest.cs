@@ -188,7 +188,7 @@ public sealed class CMUFieldOperationsTest : GameTest
     }
 
     [Test]
-    public async Task XenoSpeechPreservesOrdinaryWordsAndCapitalizesVocabulary()
+    public async Task XenoSpeechReplacesLocalizedTermsAndPreservesOtherWords()
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
@@ -198,12 +198,14 @@ public sealed class CMUFieldOperationsTest : GameTest
             const string ordinary = "landing zone";
             Assert.That(chat.SanitizeMessageReplaceWords(xeno, ordinary), Is.EqualTo(ordinary));
 
-            var bro = Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant();
-            var lz = Loc.GetString("cm-chatsan-word-lz").ToUpperInvariant();
-            var sister = Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant();
-            var perch = Loc.GetString("cm-chatsan-replacement-lz").ToUpperInvariant();
-            Assert.That(chat.SanitizeMessageReplaceWords(xeno, $"{bro}, {ordinary}, {lz}"),
-                Is.EqualTo($"{sister}, {ordinary}, {perch}"));
+            var message = $"{Loc.GetString("cm-chatsan-word-bro").ToUpperInvariant()}, {ordinary}, " +
+                          $"{Loc.GetString("cm-chatsan-word-lz").ToUpperInvariant()}, " +
+                          $"{Loc.GetString("cm-chatsan-word-sniper")} and {Loc.GetString("cm-chatsan-word-marines")}";
+            var expected = $"{Loc.GetString("cm-chatsan-replacement-bro").ToUpperInvariant()}, {ordinary}, " +
+                           $"{Loc.GetString("cm-chatsan-replacement-lz").ToUpperInvariant()}, " +
+                           $"{Loc.GetString("cm-chatsan-replacement-sniper")} and {Loc.GetString("cm-chatsan-replacement-marines")}";
+
+            Assert.That(chat.SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(expected));
         });
     }
 
