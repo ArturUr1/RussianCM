@@ -61,4 +61,5 @@
   reflectivity: 0.04
   roughness: 0.94
   priority: 3
-  tiles: [ RMCFloorAsphalt, RMCFloorAsphaltTile, RMCFloorAsphaltSunBleached ]
+  # StableGarrison's marked lanes inherit the separate Hybrisa asphalt family.
+  tiles: [ RMCFloorAsphalt, RMCFloorAsphaltTile, RMCFloorAsphaltSunBleached, RMCPlanetHybrisaAsphalt ]
