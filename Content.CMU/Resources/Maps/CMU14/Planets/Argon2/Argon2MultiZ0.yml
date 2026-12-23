@@ -34181,7 +34181,6 @@ entities:
       parent: 1
       pos: 7.5,-166.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: AU14JerseyBarricade
   entities:
   - uid: 14360
@@ -35654,8 +35653,6 @@ entities:
       parent: 1
       pos: 27.5,116.5
     - type: WithdrawConsole
-      swipedOwners:
-      - invalid
       isUnlocked: True
 - proto: AUColonyATM
   entities:
@@ -55762,7 +55759,6 @@ entities:
       parent: 1
       pos: 5.5,-166.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: CMUTacticalMapTableLargeRotatedGovfor
   entities:
   - uid: 7229
@@ -55771,7 +55767,6 @@ entities:
       parent: 1
       pos: 36.5,-146.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: CMUTallFloodlightColony
   entities:
   - uid: 67
@@ -76076,9 +76071,6 @@ entities:
       containers:
         entity_storage: !type:Container
           ents:
-          - invalid
-          - invalid
-          - invalid
           - 5526
           - 5524
           showEnts: False
@@ -90589,7 +90581,6 @@ entities:
       parent: 1
       pos: 79.5,-158.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: RMCOverwatchConsoleSPPRotating
   entities:
   - uid: 9940
@@ -90598,7 +90589,6 @@ entities:
       parent: 1
       pos: 59.5,108.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: RMCOverwatchConsoleSPPTOCRotating
   entities:
   - uid: 23810
@@ -90607,7 +90597,6 @@ entities:
       parent: 1
       pos: -10.045223,-29.883118
     - type: TacticalMapComputer
-      map: invalid
       blips:
         804317:
           status: Alive

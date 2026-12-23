@@ -16801,28 +16801,24 @@ entities:
       parent: 1
       pos: 30.471817,-141.44739
     - type: TacticalMapComputer
-      map: invalid
   - uid: 129
     components:
     - type: Transform
       parent: 1
       pos: 32.65741,-146.41946
     - type: TacticalMapComputer
-      map: invalid
   - uid: 1371
     components:
     - type: Transform
       parent: 1
       pos: 30.465519,-141.46463
     - type: TacticalMapComputer
-      map: invalid
   - uid: 1373
     components:
     - type: Transform
       parent: 1
       pos: 30.475935,-141.49591
     - type: TacticalMapComputer
-      map: invalid
 - proto: AU14TallFloodlight
   entities:
   - uid: 9011
@@ -24664,7 +24660,6 @@ entities:
       parent: 1
       pos: 30.5,-146.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: CMUTacticalMapTableGovfor
   entities:
   - uid: 1020
@@ -24673,7 +24668,6 @@ entities:
       parent: 1
       pos: 41.5,-142.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: CMUTallFloodlightColony
   entities:
   - uid: 23057
@@ -46351,14 +46345,12 @@ entities:
       parent: 1
       pos: 32.11235,-146.68727
     - type: TacticalMapComputer
-      map: invalid
   - uid: 94
     components:
     - type: Transform
       parent: 1
       pos: 35.436947,-142.6856
     - type: TacticalMapComputer
-      map: invalid
 - proto: RMCGunRackM357WallFilled
   entities:
   - uid: 20718
@@ -50318,14 +50310,12 @@ entities:
       parent: 1
       pos: 36.5,-142.5
     - type: TacticalMapComputer
-      map: invalid
   - uid: 83
     components:
     - type: Transform
       parent: 1
       pos: 31.5,-140.5
     - type: TacticalMapComputer
-      map: invalid
   - uid: 84
     components:
     - type: Transform
@@ -50333,7 +50323,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 30.5,-142.5
     - type: TacticalMapComputer
-      map: invalid
   - uid: 85
     components:
     - type: Transform
@@ -50341,14 +50330,12 @@ entities:
       rot: 3.141592653589793 rad
       pos: 31.5,-144.5
     - type: TacticalMapComputer
-      map: invalid
   - uid: 87
     components:
     - type: Transform
       parent: 1
       pos: 31.558846,-146.5026
     - type: TacticalMapComputer
-      map: invalid
 - proto: RMCPaperScrapProp
   entities:
   - uid: 9495
