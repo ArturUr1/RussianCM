@@ -5,6 +5,7 @@ using Content.Shared._RMC14.Armor.ThermalCloak;
 using Content.Shared._RMC14.Entrenching;
 using Content.Shared.CMU14.Lighting;
 using Content.Shared.CMU14.Yautja;
+using Content.Shared.Humanoid;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Standing;
@@ -198,7 +199,9 @@ internal sealed partial class CinematicContactRenderer : IDisposable
         if (!sprite.Visible || sprite.ContainerOccluded || sprite.Color.A < 0.98f
             || xform.ParentUid != xform.GridUid && xform.ParentUid != xform.MapUid)
             return true;
-        var actor = _entities.HasComponent<MobStateComponent>(uid);
+        // World mannequins have a complete, outfitted humanoid sprite but no mob state.
+        var actor = _entities.HasComponent<MobStateComponent>(uid)
+            || _entities.HasComponent<HumanoidProfileComponent>(uid);
         _entities.TryGetComponent<CMUCinematicContactComponent>(uid, out var contact);
         var item = !actor && _entities.HasComponent<ItemComponent>(uid);
         // Barricades switch between WallTops, Objects and OverMobs when rotated.

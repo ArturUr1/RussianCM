@@ -29,6 +29,11 @@
   path: /Textures/Shaders/CMU14/Cinematic/composite.swsl
 
 - type: shader
+  id: CMUCinematicDiagnostic
+  kind: source
+  path: /Textures/Shaders/CMU14/Cinematic/diagnostic.swsl
+
+- type: shader
   id: CMUCinematicSurfaceComposite
   kind: source
   path: /Textures/Shaders/CMU14/Cinematic/surface-composite.swsl

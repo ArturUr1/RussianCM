@@ -71,6 +71,8 @@ public sealed partial class CinematicLightingOverlay : Overlay
             return false;
         }
         var resources = _resources.GetForViewport(args.Viewport, _factory);
+        if (resources.AllocationFailed)
+            return false;
         if (!gatherSources)
             return resources.SurfacePrepared && resources == _lastResources && resources.Frame.Map == args.MapId
                 && (shadows ? _system.Controls.Contacts && _system.Controls.View == CinematicDebugView.Final
@@ -80,7 +82,10 @@ public sealed partial class CinematicLightingOverlay : Overlay
         var start = Stopwatch.GetTimestamp();
         _system.CollectSources(args.MapId, args.WorldAABB, args.Viewport.Eye!, resources.Frame.Sources);
         _prepareCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        return resources.Frame.Sources.Count > 0 || _system.Quality.SurfaceEffects && _system.Controls.Contacts;
+        var active = resources.Frame.Sources.Count > 0 || _system.Quality.SurfaceEffects && _system.Controls.Contacts;
+        // BeforeDraw runs synchronously before the first pass. On a failed
+        // allocation, leave the native light and scene intact for this viewport.
+        return active && resources.EnsureSize(args.Viewport.Size, args.MapId, args.Viewport.LightRenderTarget.Size);
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args) => Prepare(args, !_system.Quality.Irradiance);
@@ -91,7 +96,6 @@ public sealed partial class CinematicLightingOverlay : Overlay
         _lastResources = resources;
         resources.Frame.Begin(args, scene);
         resources.Frame.Controls = _system.Controls;
-        resources.EnsureSize(args.Viewport.Size, args.MapId, args.Viewport.LightRenderTarget.Size);
         return resources;
     }
 
@@ -103,6 +107,16 @@ public sealed partial class CinematicLightingOverlay : Overlay
         resources.Occlusion.ApplyWallVisibility(_system.Quality);
         resources.Occlusion.RenderBlockers(resources.Blockers);
         return true;
+    }
+
+    private bool RenderContacts(CinematicViewportResources resources)
+    {
+        resources.Material!.Render(resources.Materials!);
+        if (resources.RenderContacts())
+            return true;
+        resources.Occlusion.EndMeshes();
+        _lastResources = null;
+        return false;
     }
 
     internal void DrawIrradiance(in OverlayDrawArgs args)
@@ -117,8 +131,8 @@ public sealed partial class CinematicLightingOverlay : Overlay
         {
             // Ambient contact survives the last lamp turning off. Do not copy the
             // screen or run radiance, bloom and reflection passes on a dark frame.
-            resources.Material!.Render(resources.Materials!);
-            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!, resources.Bodies!);
+            if (!RenderContacts(resources))
+                return;
             resources.Occlusion.EndMeshes();
             resources.SurfacePrepared = true;
             _lightingCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -165,14 +179,14 @@ public sealed partial class CinematicLightingOverlay : Overlay
         if (!resources.SurfacePrepared)
             return;
         var frame = resources.Frame;
-        resources.Material!.Render(resources.Materials!);
-        resources.Contact!.Render(resources.Blockers, resources.Silhouettes!, resources.Bodies!);
+        if (!RenderContacts(resources))
+            return;
         resources.Spill!.RenderReflections(resources.Reflections!, resources.Materials!.Texture, resources.Emission.Texture);
         var shader = resources.SurfaceComposite!;
         frame.BindFrame(shader);
         shader.SetParameter("target_size", (Vector2) args.Viewport.Size);
         shader.SetParameter("scene_texture", scene);
-        shader.SetParameter("material_texture", resources.Materials.Texture);
+        shader.SetParameter("material_texture", resources.Materials!.Texture);
         shader.SetParameter("blocker_texture", resources.Blockers.Texture);
         shader.SetParameter("reflection_texture", resources.Reflections!.Texture);
         shader.SetParameter("local_exposure", Exposure);
@@ -280,28 +294,46 @@ public sealed partial class CinematicLightingOverlay : Overlay
             resources.Atmosphere!.Render(resources.AtmosphereTarget!, resources.Density!);
         resources.Occlusion.EndMeshes();
 
-        var composite = resources.Composite;
+        var view = _system.Controls.View;
+        var composite = view == CinematicDebugView.Final ? resources.Composite : resources.Diagnostic;
         frame.BindFrame(composite);
         composite.SetParameter("target_size", (Vector2) args.Viewport.Size);
         composite.SetParameter("scene_texture", ScreenTexture);
-        composite.SetParameter("body_texture", BodyTexture(resources));
-        composite.SetParameter("shade_bodies", _system.Controls.Received);
         composite.SetParameter("surface_texture", _stencils.GetNonSpaceStencil(args).Texture);
-        composite.SetParameter("emission_texture", resources.Emission.Texture);
-        composite.SetParameter("atmosphere_texture", (resources.AtmosphereTarget ?? resources.Emission).Texture);
-        composite.SetParameter("atmospheric_effects", atmosphere);
-        composite.SetParameter("atmosphere_gain", 1f - _system.BudgetBlend);
         composite.SetParameter("bloom_compact", resources.Pyramid[0].Texture);
         composite.SetParameter("bloom_medium", resources.Pyramid[Math.Min(1, resources.Pyramid.Length - 1)].Texture);
         composite.SetParameter("bloom_wide", resources.Pyramid[^1].Texture);
-        composite.SetParameter("local_exposure", Exposure);
-        composite.SetParameter("debug_view", (int) _system.Controls.View);
-        composite.SetParameter("glow_enabled", _system.Controls.Glow);
         composite.SetParameter("blocker_texture", resources.Blockers.Texture);
-        composite.SetParameter("direct_texture", (resources.Irradiance ?? resources.Emission).Texture);
-        composite.SetParameter("reflection_texture", (resources.Reflections ?? resources.Emission).Texture);
-        composite.SetParameter("material_texture", (resources.Materials ?? resources.Emission).Texture);
-        composite.SetParameter("native_texture", (resources.NativeLightCopy ?? resources.Emission).Texture);
+        if (view == CinematicDebugView.Final)
+        {
+            composite.SetParameter("body_texture", BodyTexture(resources));
+            composite.SetParameter("shade_bodies", _system.Controls.Received);
+            composite.SetParameter("emission_texture", resources.Emission.Texture);
+            composite.SetParameter("atmosphere_texture", (resources.AtmosphereTarget ?? resources.Emission).Texture);
+            composite.SetParameter("atmospheric_effects", atmosphere);
+            composite.SetParameter("atmosphere_gain", 1f - _system.BudgetBlend);
+            composite.SetParameter("local_exposure", Exposure);
+            composite.SetParameter("glow_enabled", _system.Controls.Glow);
+        }
+        else
+        {
+            // Only bind the requested diagnostic field. Selecting among fourteen
+            // sampler uniforms in the fragment shader keeps every one active.
+            var field = view switch
+            {
+                CinematicDebugView.Native => (resources.NativeLightCopy ?? resources.Emission).Texture,
+                CinematicDebugView.Direct or CinematicDebugView.Indirect => (resources.Irradiance ?? resources.Emission).Texture,
+                CinematicDebugView.Inner => resources.Pyramid[0].Texture,
+                CinematicDebugView.Reflections => (resources.Reflections ?? resources.Emission).Texture,
+                CinematicDebugView.Materials => (resources.Materials ?? resources.Emission).Texture,
+                CinematicDebugView.Atmosphere => atmosphere ? resources.AtmosphereTarget!.Texture : Texture.Black,
+                CinematicDebugView.Occlusion or CinematicDebugView.Contacts => resources.Blockers.Texture,
+                CinematicDebugView.Heights or CinematicDebugView.Received => BodyTexture(resources),
+                _ => resources.Emission.Texture,
+            };
+            composite.SetParameter("debug_view", (int) view);
+            composite.SetParameter("debug_texture", field);
+        }
         args.WorldHandle.SetTransform(Matrix3x2.Identity);
         args.WorldHandle.UseShader(composite);
         args.WorldHandle.DrawRect(args.WorldBounds, Color.White);

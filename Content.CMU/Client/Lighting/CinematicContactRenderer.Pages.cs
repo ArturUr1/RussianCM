@@ -56,9 +56,8 @@ internal sealed partial class CinematicContactRenderer
 
         while (ExtraPageCount + 1 < need)
         {
-            var target = _clyde.CreateRenderTarget(AtlasSize,
-                new RenderTargetFormatParameters(RenderTargetColorFormat.Rgba8, hasDepthStencil: false),
-                new TextureSampleParameters { Filter = true }, "cmu-cinematic-silhouettes-extra");
+            var target = CinematicViewportResources.Allocate(_clyde, AtlasSize, "silhouettes-extra",
+                RenderTargetColorFormat.Rgba8, filter: true);
             _extraPages.Add(target);
             _dirtyPages[ExtraPageCount] = true;
         }

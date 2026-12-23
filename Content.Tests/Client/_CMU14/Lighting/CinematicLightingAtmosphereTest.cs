@@ -1,5 +1,8 @@
 using System.Numerics;
 using Content.Client.CMU14.PlanetSky;
+using Content.Client.CMU14.Lighting;
+using Content.Shared.CMU14.Lighting;
+using Robust.Shared.Maths;
 using static Content.Client.CMU14.Lighting.CinematicMaterialRenderer;
 using NUnit.Framework;
 using static Content.Client.CMU14.Lighting.CinematicAtmosphereRenderer;
@@ -22,6 +25,46 @@ public sealed class CinematicLightingAtmosphereTest
             Assert.That(passing, Is.GreaterThan(entering).And.LessThan(clear));
             Assert.That(clear, Is.EqualTo(BeamGain(2f, 0f)).And.Positive);
         });
+    }
+
+    [Test]
+    public void DistantSmokeAndRainCannotReserveOrDimSteadyBeams()
+    {
+        var steady = new CinematicLightSource
+        {
+            Energy = 1f,
+            Radius = 2f,
+            Score = 1f,
+            Profile = new CMUCinematicLightProfilePrototype { Atmosphere = 1f },
+        };
+        var flash = steady with
+        {
+            Score = 100f,
+            Profile = new CMUCinematicLightProfilePrototype { Atmosphere = 1f, PulseDuration = 0.16f },
+        };
+        var smoke = new Box2(7f, 7f, 10f, 10f);
+        var rain = new Box2(-12f, -4f, -11f, 4f);
+        var queries = 0;
+        bool InRange(Vector2 position, float radius)
+        {
+            queries++;
+            return Reaches(position, radius * radius, smoke) || Reaches(position, radius * radius, rain);
+        }
+
+        var slots = new (int Index, float Weight)[3]; // Two beams and a challenger.
+        var inSmoke = flash with { Position = new Vector2(6f, 8f), Score = 5f };
+        var inRain = flash with { Position = new Vector2(-10f, 0f), Score = 4f };
+        Assert.That(SelectBeams([flash, steady, inSmoke, inRain], slots, InRange), Is.EqualTo(2));
+        Assert.That(slots[0], Is.EqualTo((1, 1f)), "The pulse cutoff must not dim a steady beam.");
+        Assert.That(slots[1].Index, Is.EqualTo(2), "A distant flash cannot take the local flash's slot.");
+        Assert.That(slots[1].Weight, Is.EqualTo(BeamGain(5f, 4f)));
+        Assert.That(SelectBeams([steady, flash], slots, InRange), Is.EqualTo(1));
+        Assert.That(SelectBeams([steady, inRain], slots, null), Is.EqualTo(1));
+        queries = 0;
+        Assert.That(SelectBeams([inSmoke, steady, inRain, steady], slots, InRange), Is.EqualTo(2));
+        Assert.That(queries, Is.Zero, "No medium searches at capacity.");
+        Assert.That(slots[0].Index, Is.EqualTo(1));
+        Assert.That(slots[1].Index, Is.EqualTo(3));
     }
 
     [Test]

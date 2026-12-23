@@ -3,6 +3,7 @@ using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Configuration;
 using Robust.Shared.Graphics;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
@@ -28,6 +29,7 @@ internal sealed class CinematicViewportResources : IDisposable
     public readonly CinematicLightSpillRenderer? Spill;
     public readonly CinematicAtmosphereRenderer? Atmosphere;
     public readonly ShaderInstance Composite;
+    public readonly ShaderInstance Diagnostic;
     public readonly ShaderInstance? SurfaceComposite;
     public readonly ShaderInstance? ContactComposite;
     public readonly ShaderInstance? DeckComposite;
@@ -46,6 +48,7 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture? Density;
     public IRenderTexture? NativeLightCopy;
     public bool SurfacePrepared;
+    public bool AllocationFailed { get; private set; }
     public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
     private long _targetBytes;
     public long TargetBytes => _targetBytes + (Contact?.ExtraBytes ?? 0);
@@ -62,6 +65,7 @@ internal sealed class CinematicViewportResources : IDisposable
         Occlusion = new CinematicOcclusionRenderer(entities, prototypes, Frame);
         Bloom = new CinematicBloomRenderer(prototypes, Frame, Occlusion, quality);
         Composite = prototypes.Index(CompositeShader).InstanceUnique();
+        Diagnostic = prototypes.Index<ShaderPrototype>("CMUCinematicDiagnostic").InstanceUnique();
         if (quality.Irradiance)
         {
             Spill = new CinematicLightSpillRenderer(prototypes, Frame, Occlusion, quality);
@@ -84,8 +88,10 @@ internal sealed class CinematicViewportResources : IDisposable
         }
     }
 
-    public void EnsureSize(Vector2i size, MapId map, Vector2i? nativeLightSize = null)
+    public bool EnsureSize(Vector2i size, MapId map, Vector2i? nativeLightSize = null)
     {
+        if (AllocationFailed || size.X <= 0 || size.Y <= 0)
+            return false;
         if (_map != map)
         {
             Occlusion.Clear();
@@ -94,11 +100,27 @@ internal sealed class CinematicViewportResources : IDisposable
             _map = map;
         }
         var requestedLightSize = nativeLightSize ?? new Vector2i((size.X + 1) / 2, (size.Y + 1) / 2);
+        if (_quality.Irradiance && (requestedLightSize.X <= 0 || requestedLightSize.Y <= 0))
+            return false;
         if (_size == size && (!_quality.Irradiance || _nativeLightSize == requestedLightSize))
-            return;
+            return true;
         DisposeTargets();
+        try
+        {
+            CreateTargets(size, requestedLightSize);
+        }
+        catch (TargetAllocationException e)
+        {
+            return DisableViewport(e);
+        }
+        // Publish the size only after every target, including bloom, is ready.
         _size = size;
         _nativeLightSize = requestedLightSize;
+        return true;
+    }
+
+    private void CreateTargets(Vector2i size, Vector2i nativeLightSize)
+    {
         Blockers = Create(size, "blockers", RenderTargetColorFormat.Rgba8);
         // Intrinsic RSI texels remain crisp with nearest sampling; a 2x/3x viewport does
         // not require a full-size HDR copy of each original pixel-art luminous element.
@@ -110,7 +132,7 @@ internal sealed class CinematicViewportResources : IDisposable
         if (_quality.Irradiance)
         {
             Irradiance = Create(reduced, "irradiance");
-            NativeLightCopy = Create(_nativeLightSize, "native-light-copy");
+            NativeLightCopy = Create(nativeLightSize, "native-light-copy");
         }
         if (_quality.SurfaceEffects)
         {
@@ -138,8 +160,50 @@ internal sealed class CinematicViewportResources : IDisposable
         bool filter = true)
     {
         _targetBytes += (long) size.X * size.Y * (format == RenderTargetColorFormat.Rgba16F ? 8 : 4);
-        return _clyde.CreateRenderTarget(size, new RenderTargetFormatParameters(format, hasDepthStencil: false),
-            new TextureSampleParameters { Filter = filter }, $"cmu-cinematic-{label}");
+        return Allocate(_clyde, size, label, format, filter);
+    }
+
+    private sealed class TargetAllocationException(string label, Exception cause) : Exception(label, cause) { }
+
+    // Only a graphics allocation failure triggers fallback. Logic errors in
+    // material, shader and shadow processing must still be reported normally.
+    internal static IRenderTexture Allocate(IClyde clyde, Vector2i size, string label,
+        RenderTargetColorFormat format, bool filter)
+    {
+        try
+        {
+            return clyde.CreateRenderTarget(size, new RenderTargetFormatParameters(format, hasDepthStencil: false),
+                new TextureSampleParameters { Filter = filter }, $"cmu-cinematic-{label}");
+        }
+        catch (Exception e)
+        {
+            throw new TargetAllocationException($"{label} ({size.X}x{size.Y})", e);
+        }
+    }
+
+    public bool RenderContacts()
+    {
+        if (AllocationFailed)
+            return false;
+        try
+        {
+            // A crowded frame may require additional silhouette pages.
+            Contact!.Render(Blockers, Silhouettes!, Bodies!);
+            return true;
+        }
+        catch (TargetAllocationException e)
+        {
+            return DisableViewport(e);
+        }
+    }
+
+    private bool DisableViewport(TargetAllocationException error)
+    {
+        AllocationFailed = true;
+        DisposeTargets();
+        Logger.GetSawmill("cmu.lighting").Warning(
+            $"Cinematic lighting disabled for this viewport. Failed to allocate {error.Message}. {error.InnerException}");
+        return false;
     }
 
     private void DisposeTargets()
@@ -184,6 +248,7 @@ internal sealed class CinematicViewportResources : IDisposable
         Spill?.Dispose();
         Atmosphere?.Dispose();
         Composite.Dispose();
+        Diagnostic.Dispose();
         SurfaceComposite?.Dispose();
         ContactComposite?.Dispose();
         DeckComposite?.Dispose();

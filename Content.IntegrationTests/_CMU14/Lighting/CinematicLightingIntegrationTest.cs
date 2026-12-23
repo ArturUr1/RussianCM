@@ -38,7 +38,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         await Client.WaitAssertion(() =>
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
-                "CMUCinematicAtmosphere", "CMUCinematicSmokeDensity", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
+                "CMUCinematicAtmosphere", "CMUCinematicSmokeDensity", "CMUCinematicComposite", "CMUCinematicDiagnostic", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
                 "CMUCinematicBodyHeight", "CMUCinematicSolid", "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
@@ -64,6 +64,36 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             }
             Assert.That(CProtoMan.Index<EntityPrototype>("CMWindowReinforcedAlmayer")
                 .Components.ContainsKey("CMUCinematicMaterial"), Is.True);
+        });
+    }
+
+    [TestCase("composite.swsl")]
+    [TestCase("diagnostic.swsl")]
+    public async Task CompositeFitsSixteenCombinedTextureUnits(string filename)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var resources = Client.ResolveDependency<IResourceManager>();
+            // Clyde starts custom sampler bindings at Texture6. Count declarations
+            // from the actual include tree, even those a driver might optimize away.
+            var count = Samplers("/Textures/Shaders/CMU14/Cinematic/" + filename);
+            Assert.That(count, Is.InRange(1, 10), filename);
+
+            int Samplers(string path)
+            {
+                var total = 0;
+                using var file = resources.ContentFileRead(new ResPath(path));
+                using var reader = new System.IO.StreamReader(file);
+                while (reader.ReadLine() is { } line)
+                {
+                    line = line.Trim();
+                    if (line.StartsWith("#include \"", System.StringComparison.Ordinal))
+                        total += Samplers(line[10..^1]);
+                    else if (line.StartsWith("uniform ", System.StringComparison.Ordinal) && line.Contains("sampler2D"))
+                        total++;
+                }
+                return total;
+            }
         });
     }
 
@@ -157,6 +187,35 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     }
                     Assert.That(lit, Is.GreaterThanOrEqualTo(12), $"{state} {direction} lost its luminous stripe.");
                 }
+            }
+        });
+    }
+
+    [Test]
+    public async Task SavedQualitySurvivesTheNewInstallationDefault()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var config = Client.ResolveDependency<IConfigurationManager>();
+            var setting = CCVars.CMUCinematicLighting;
+            var original = config.GetCVar(setting);
+            try
+            {
+                foreach (var saved in new[] { 0, 1, 2, 4 })
+                {
+                    using var file = new System.IO.MemoryStream();
+                    config.SetCVar(setting, saved);
+                    config.SaveToTomlStream(file, [setting.Name]);
+                    config.SetCVar(setting, setting.DefaultValue);
+                    Assert.That(CEntMan.System<CinematicLightingSystem>().Quality.SurfaceEffects, Is.True);
+                    using var reload = new System.IO.MemoryStream(file.ToArray());
+                    config.LoadFromTomlStream(reload);
+                    Assert.That(config.GetCVar(setting), Is.EqualTo(saved));
+                }
+            }
+            finally
+            {
+                config.SetCVar(setting, original);
             }
         });
     }
@@ -580,6 +639,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     [TestCase("RMCBarricadeHybrisaPlasticRoadBarrierBlue")]
     [TestCase("RuMCVehicleCLFTank")]
     [TestCase("CMMobRat")]
+    [TestCase("MobHumanDummy")]
     [TestCase("CMWeaponPistolM1984Empty")]
     [TestCase("RMCWeaponRifleM54C")]
     public Task FloorShadowsStayAttachedToTheSprite(string prototype) =>
@@ -636,6 +696,13 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             frame.Sources.Add(Lamp(xform.GridUid!.Value, Vector2.UnitX * 2));
             frame.Sources.Add(Lamp(xform.MapUid!.Value, -Vector2.UnitX * 2));
             Draw();
+            if (prototype == "MobHumanDummy")
+            {
+                Assert.That(resources.Contact!.DetailedCount, Is.GreaterThan(0));
+                Assert.That(resources.Contact.CastCount, Is.GreaterThanOrEqualTo(2),
+                    "An outfittable world mannequin must cast from both sides without a mob state.");
+                return;
+            }
             if (upright)
             {
                 Assert.That(quads, Has.Count.EqualTo(3), "Contact plus two opposing projections.");
@@ -773,6 +840,48 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.Water, Is.Null);
             Assert.That(resources.Silhouettes, Is.Null);
             Assert.That(resources.Bodies, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task FailedBloomAllocationReleasesPartialTargetsAndStopsRetryingForThisViewport()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var allocated = new List<Mock<IRenderTexture>>();
+            var attempts = 0;
+            var clyde = new Mock<IClyde>();
+            clyde.Setup(c => c.CreateRenderTarget(It.IsAny<Vector2i>(), It.IsAny<RenderTargetFormatParameters>(),
+                It.IsAny<TextureSampleParameters?>(), It.IsAny<string>())).Returns(
+                (Vector2i size, RenderTargetFormatParameters format, TextureSampleParameters? sample, string name) =>
+                {
+                    attempts++;
+                    if (name == "cmu-cinematic-bloom-1")
+                        throw new System.InvalidOperationException("Simulated render target failure");
+                    var target = new Mock<IRenderTexture>();
+                    target.SetupGet(t => t.Size).Returns(size);
+                    allocated.Add(target);
+                    return target.Object;
+                });
+            var config = Client.ResolveDependency<IConfigurationManager>();
+            var saved = config.GetCVar(CCVars.CMUCinematicLighting);
+            using (var resources = new CinematicViewportResources(clyde.Object, CEntMan, CProtoMan,
+                       Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                       config, CinematicLightingQuality.For(3)))
+            {
+                Assert.That(resources.EnsureSize(new Vector2i(65, 33), MapId.Nullspace), Is.False);
+                Assert.That(resources.AllocationFailed, Is.True);
+                Assert.That(resources.TargetBytes, Is.Zero);
+                Assert.That(resources.TargetCount, Is.Zero);
+                Assert.That(allocated.Count, Is.GreaterThan(1));
+                var firstAttempts = attempts;
+                Assert.That(resources.EnsureSize(new Vector2i(65, 33), MapId.Nullspace), Is.False);
+                Assert.That(resources.EnsureSize(new Vector2i(320, 180), new MapId(1)), Is.False);
+                Assert.That(attempts, Is.EqualTo(firstAttempts));
+                Assert.That(config.GetCVar(CCVars.CMUCinematicLighting), Is.EqualTo(saved));
+            }
+            foreach (var target in allocated)
+                target.Verify(t => t.Dispose(), Times.Once);
         });
     }
 

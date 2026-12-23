@@ -25,6 +25,8 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     private readonly CinematicMaterialRenderer _materials;
     private readonly HashSet<Entity<SmokeComponent>> _smoke = new();
     private readonly List<CinematicMaterialRenderer.Layer> _clouds = new(64);
+    private readonly List<Box2> _cloudBounds = new(64);
+    private readonly Func<Vector2, float, bool> _touchesMedium;
     private readonly ShaderInstance _smokeShader;
     private readonly Action _drawDensity;
     private Texture _density = Texture.Black;
@@ -36,7 +38,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     private readonly CinematicOcclusionRenderer _occlusion;
     private readonly CinematicLightingQuality _quality;
     private readonly CinematicShaderPool _shaders;
-    private readonly (int Index, float Score)[] _beams;
+    private readonly (int Index, float Weight)[] _beams;
     private readonly Action _draw;
     public int LastSources { get; private set; }
 
@@ -51,6 +53,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         _materials = materials;
         _smokeShader = prototypes.Index<ShaderPrototype>("CMUCinematicSmokeDensity").InstanceUnique();
         _drawDensity = DrawDensity;
+        _touchesMedium = TouchesMedium;
         _config = config;
         _frame = frame;
         _occlusion = occlusion;
@@ -83,7 +86,8 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
             CollectSmoke();
             _weather = _materials.HasWeatherExposure ? WeatherDensity(_wind.Sample(_frame.MapUid)) : 0f;
             var hasMedium = _weather > 0f || _clouds.Count > 0;
-            _beamCount = SelectBeams(hasMedium);
+            _beamCount = SelectBeams(CollectionsMarshal.AsSpan(_frame.Sources), _beams,
+                hasMedium ? _touchesMedium : null);
             if (_beamCount > 0 && hasMedium)
             {
                 _frame.Render(density, _drawDensity, CinematicRenderContext.RadianceClearColor);
@@ -101,6 +105,7 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
     {
         _smoke.Clear();
         _clouds.Clear();
+        _cloudBounds.Clear();
         // RMC smoke has a 96-pixel frame. Include its visible fringe at the viewport edge.
         _lookup.GetEntitiesIntersecting(_frame.Map, _frame.Bounds.CalcBoundingBox().Enlarged(1.5f), _smoke);
         foreach (var smoke in _smoke)
@@ -115,6 +120,28 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         _smoke.Clear();
         return _clouds.Count;
     }
+
+    private bool TouchesMedium(Vector2 position, float radius)
+    {
+        var radiusSquared = radius * radius;
+        if (_weather > 0f && _materials.WeatherWithin(position, radiusSquared))
+            return true;
+
+        // Build each transformed sprite bound at most once, and only if a flash
+        // has a free slot. The density texture still decides actual pixel coverage.
+        var layers = CollectionsMarshal.AsSpan(_clouds);
+        for (var i = 0; i < layers.Length; i++)
+        {
+            if (i == _cloudBounds.Count)
+                _cloudBounds.Add(layers[i].Matrix.TransformBox(layers[i].Bounds));
+            if (Reaches(position, radiusSquared, _cloudBounds[i]))
+                return true;
+        }
+        return false;
+    }
+
+    internal static bool Reaches(Vector2 position, float radiusSquared, in Box2 bounds) =>
+        Vector2.DistanceSquared(position, bounds.ClosestPoint(position)) < radiusSquared;
 
     private void DrawDensity()
     {
@@ -139,13 +166,11 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         var count = _beamCount;
         if (count == 0)
             return;
-        var cutoff = count == _beams.Length ? _beams[--count].Score : 0f;
         var sky = _wind.Sample(_frame.MapUid);
         var reducedMotion = _config.GetCVar(CCVars.ReducedMotion);
         for (var i = 0; i < count; i++)
         {
-            var (index, score) = _beams[i];
-            var gain = BeamGain(score, cutoff);
+            var (index, gain) = _beams[i];
             if (gain <= 0f)
                 continue;
             var source = _frame.Sources[index];
@@ -178,29 +203,43 @@ internal sealed class CinematicAtmosphereRenderer : IDisposable
         }
     }
 
-    // Keep one challenger so that the last visible beam fades before the slots swap.
-    // Wall reveal can change energy after the main list has already been sorted.
-    private int SelectBeams(bool hasMedium)
+    // A flash may fill a spare slot, but never displace or dim a steady beam.
+    // At capacity, skip all pulse coverage checks, including during sustained fire.
+    internal static int SelectBeams(ReadOnlySpan<CinematicLightSource> sources, Span<(int Index, float Weight)> beams,
+        Func<Vector2, float, bool>? touchesMedium)
+    {
+        var count = RankBeams(sources, beams, null);
+        if (touchesMedium != null && count < beams.Length - 1)
+            count += RankBeams(sources, beams[count..], touchesMedium);
+        return count;
+    }
+
+    // Reserve the last entry for a challenger in each group and turn scores into
+    // gains before the next group reuses that entry. Wall reveal can change energy.
+    private static int RankBeams(ReadOnlySpan<CinematicLightSource> sources, Span<(int Index, float Weight)> beams,
+        Func<Vector2, float, bool>? pulseFilter)
     {
         var count = 0;
-        var sources = CollectionsMarshal.AsSpan(_frame.Sources);
         for (var i = 0; i < sources.Length; i++)
         {
             ref readonly var source = ref sources[i];
             if (source.Profile.Atmosphere <= 0f || source.Energy <= 0f
-                || !hasMedium && source.Profile.PulseDuration > 0f)
+                || (source.Profile.PulseDuration > 0f) != (pulseFilter != null))
                 continue;
             var score = source.Score * Math.Min(1f, source.Energy) * Math.Min(1f, source.Profile.Atmosphere * 2f);
             var slot = count;
-            while (slot > 0 && _beams[slot - 1].Score < score)
+            while (slot > 0 && beams[slot - 1].Weight < score)
                 slot--;
-            if (slot >= _beams.Length)
+            if (slot >= beams.Length || pulseFilter != null && !pulseFilter(source.Position, source.Radius))
                 continue;
-            count = Math.Min(count + 1, _beams.Length);
+            count = Math.Min(count + 1, beams.Length);
             for (var j = count - 1; j > slot; j--)
-                _beams[j] = _beams[j - 1];
-            _beams[slot] = (i, score);
+                beams[j] = beams[j - 1];
+            beams[slot] = (i, score);
         }
+        var cutoff = count == beams.Length ? beams[--count].Weight : 0f;
+        for (var i = 0; i < count; i++)
+            beams[i].Weight = BeamGain(beams[i].Weight, cutoff);
         return count;
     }
 

@@ -495,6 +495,21 @@ public sealed class CinematicLightingGeometryTest
     }
 
     [Test]
+    public void DenseShadowsCanTriggerAdaptationWithoutAFlash()
+    {
+        var budget = new CinematicLightingBudget();
+        for (var i = 0; i < 12; i++)
+            budget.Update(true, 0.032f, 4, 0, 380);
+        Assert.That(budget.Reduced, Is.True);
+        for (var i = 0; i < 90; i++)
+            budget.Update(true, 0.032f, 4, 0, 110);
+        Assert.That(budget.Reduced, Is.True);
+        for (var i = 0; i < 130; i++)
+            budget.Update(true, 0.016f, 4, 0, 110);
+        Assert.That(budget.Reduced, Is.False);
+    }
+
+    [Test]
     public void PresetsBoundEveryExpensiveFeatureAndOffHasNoBudget()
     {
         Assert.That(CinematicLightingQuality.For(0), Is.EqualTo(default(CinematicLightingQuality)));

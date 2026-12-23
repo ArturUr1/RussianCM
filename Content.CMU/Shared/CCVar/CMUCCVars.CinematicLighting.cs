@@ -6,7 +6,7 @@ public sealed partial class CCVars
 {
     /// <summary>0 = original rendering, 1 = low, 2 = medium, 3 = high, 4 = ultra. Applied live.</summary>
     public static readonly CVarDef<int> CMUCinematicLighting =
-        CVarDef.Create("cmu.lighting.cinematic_quality", 0, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("cmu.lighting.cinematic_quality", 3, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     public static readonly CVarDef<bool> CMUCinematicAdaptive =
         CVarDef.Create("cmu.lighting.cinematic_adaptive", true, CVar.CLIENTONLY | CVar.ARCHIVE);

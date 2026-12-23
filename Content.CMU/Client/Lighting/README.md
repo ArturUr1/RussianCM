@@ -1,6 +1,7 @@
 # Cinematic lighting V5
 
-The effect is client-side and off on a clean install. Use Options → Graphics, or change
+New clients use High with adaptive quality enabled. Saved settings, including Off, take
+precedence. Use Options → Graphics, or change
 `cmu.lighting.cinematic_quality` in the client console. Saving a different preset recreates
 the viewport resources. People who used the experimental V4 values should reselect their preset.
 
@@ -61,9 +62,11 @@ the viewport resources. People who used the experimental V4 values should resele
   model, rotated in quarter turns around the tile centre. Each light casts the union of
   those parts once. A raised slab casts a translated polygon. Only the supports touch
   the floor. Vehicle hulls, tracks, tyres and cabins rotate in chassis space. Shape and
-  height are approximate. The turret does not rotate independently in the shadow model.
+  height are approximate. A vehicle's primary turret rotates independently. Its longest
+  mounted barrel follows the weapon offset. Smaller secondary weapons share that silhouette.
   Flat gear and unknown props use a sampled extrusion of their sprite alpha. Standing
-  bodies use the silhouette plus a depth estimate along the light ray.
+  bodies use a depth estimate per body section and visible equipment layer. Prone bodies
+  have a shorter projection. The scene remains a 2.5D approximation of the current sprites.
 - The nearest-filtered RGBA8 body target stores the frontmost silhouette ID and approximate
   height, one pixel per viewport pixel on High and Ultra. This costs 4.92 MiB at 1344 × 960.
   Receiver order follows draw depth, render order, screen bottom and entity ID. Alpha gaps
@@ -95,9 +98,10 @@ the viewport resources. People who used the experimental V4 values should resele
   response. Current puddle and floor-water sprite alpha limit the wet mask. Water's native
   submersion shader samples the same response. The water reflection pass runs below carpets and actors.
 - Asphalt uses the colony rain intensity and the weather system's tile exposure, including
-  shelter. Beams use the real light mask, local atmosphere, outdoor haze and nearby visible
-  smoke. Only one nearby cloud per source contributes. Neutral fixtures in selected medical,
-  industrial and crew areas get a palette accent. Saturated alarm colours are retained.
+  shelter. Exposed asphalt dries gradually. A shared texture accumulates visible smoke
+  layers and marks exposed ground. Beams integrate optical depth through overlapping clouds.
+  The texture is rebuilt for the current viewport. Neutral fixtures in selected
+  medical, industrial and crew areas get a palette accent. Saturated alarm colours are retained.
 - Clear outdoor air has sparse drifting motes within 1.8 metres of a lamp and a faint
   glow close to the bulb. Reduced motion freezes the motes. Weather, room density and
   smoke can add scattering independently.
@@ -110,6 +114,10 @@ the viewport resources. People who used the experimental V4 values should resele
   lifetimes. Projected point lights already present on the receiving Z level add diffuse
   light. The renderer never scans another level. Reduced motion and disabled flashing suppress
   additional combat and beacon flashes.
+- Rifle flashes and launcher exhaust use the tracked barrel angle. A launcher has a
+  forward spark and a separate rear jet. Their visibility is tested individually after
+  the muzzle passes the native visibility check. Smoke and reflections follow the jet
+  footprint. Explosion brightness follows the existing point light's energy curve.
 - Near a budget cutoff, the score of the first excluded candidate sets the taper for the
   weakest lights and beams. Displays receive a higher score because they have no native
   light to fall back on. Adaptive source limits and scattering blend over roughly 250 ms.
@@ -181,8 +189,10 @@ time in the effect, while `p50_ms` and `p95_ms` cover the entire frame.
 Each row also reports the final frame's eligible sprites (`candidates`), valid silhouettes
 (`detailed`), active per-light projections (`casts`), grouped sprites (`batched`) and groups
 (`batches`). Use `cmu_cinematic_debug sample` for a six-second live sample without locking
-the camera or changing graphics settings. The log includes the number of frames whose
-eye position changed. This is independent of the fixed-camera five-preset comparison.
+the camera or changing graphics settings. An optional duration accepts 1 to 60 seconds.
+Use `cmu_cinematic_debug sample 60` after warm-up. The log includes the median, p95,
+p99 and worst frame interval, the camera motion count, lighting CPU time and the peak
+bytes held by the lighting render targets. This is independent of the fixed-camera five-preset comparison.
 
 The client writes unmodified world viewport PNGs and `frame-times.log` under
 `cinematic-lighting/<UTC>` in its user data directory. Each preset has a two-second warm-up.

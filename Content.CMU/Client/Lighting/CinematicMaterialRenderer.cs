@@ -192,6 +192,28 @@ internal sealed class CinematicMaterialRenderer
 
     internal bool HasWeatherExposure => _exposed.Count > 0;
 
+    internal bool WeatherWithin(Vector2 position, float radiusSquared)
+    {
+        // Test the compact runs in grid space. Rotating their world bounding
+        // boxes would admit dry rooms along a diagonal outside wall.
+        var rects = CollectionsMarshal.AsSpan(_exposed);
+        var start = 0;
+        foreach (var (matrix, end) in _weatherBatches)
+        {
+            if (Matrix3x2.Invert(matrix, out var inverse))
+            {
+                var local = Vector2.Transform(position, inverse);
+                for (var i = start; i < end; i++)
+                {
+                    if (CinematicAtmosphereRenderer.Reaches(local, radiusSquared, rects[i].Rect))
+                        return true;
+                }
+            }
+            start = end;
+        }
+        return false;
+    }
+
     internal void DrawWeatherExposure()
     {
         _frame.Handle.UseShader(_unshaded);

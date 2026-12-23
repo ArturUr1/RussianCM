@@ -68,8 +68,16 @@ void fragment()
     if (visibleAt(source_position) < 0.5 || visibleAt(world) < 0.5)
         discard;
     highp float mask = sourceMask(world, 1.0);
+    highp vec2 origin = emission_position;
     if (dot(muzzle_axis.xy, muzzle_axis.xy) > 0.5)
-        mask *= flashFootprint(world);
+    {
+        // Sample the jet above its floor image. Project the forward spark from
+        // the muzzle even if the rear jet is hidden around a corner.
+        highp vec2 sample_point = reflection_pass ? world + normalize(world_y) * 0.63 : world;
+        if (muzzle_axis.z > 0.5 && dot(sample_point - source_position, muzzle_axis.xy) <= 0.08)
+            origin = source_position;
+        mask *= flashFootprint(sample_point);
+    }
 
     highp vec2 tangent = vec2(-light_direction.y, light_direction.x);
     if (wall_mounted && length(luminous_axis) > 0.001)
@@ -90,10 +98,10 @@ void fragment()
         // live emitter, independent of how the visibility polygon was clipped.
         highp vec2 right = normalize(world_x);
         highp vec2 down = -normalize(world_y);
-        highp vec2 offset = world - emission_position;
+        highp vec2 offset = world - origin;
         highp float depth = dot(offset, down);
         highp float lateral = dot(offset, right);
-        if (depth < 0.03 || visibleAt(emission_position) < 0.5)
+        if (depth < 0.03 || visibleAt(origin) < 0.5)
             discard;
         highp float roughness = clamp(material.g, 0.08, 1.0);
         highp float wet = smoothstep(0.25, 1.0, material.b);
@@ -133,7 +141,7 @@ void fragment()
             highp vec2 patch_offset = vec2(lateral, (center - depth) / (1.0 + sharpness * 2.0));
             // Floor detail modulates the highlight but cannot steer its reflection
             // towards an adjacent wall or the edge of the pool.
-            highp vec2 sample_uv = worldUv(emission_position + right * patch_offset.x + down * patch_offset.y);
+            highp vec2 sample_uv = worldUv(origin + right * patch_offset.x + down * patch_offset.y);
             if (abs(patch_offset.x) <= width && abs(patch_offset.y) <= height &&
                 sample_uv.x > texel.x && sample_uv.y > texel.y &&
                 sample_uv.x < 1.0 - texel.x && sample_uv.y < 1.0 - texel.y)

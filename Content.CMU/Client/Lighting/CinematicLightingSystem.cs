@@ -168,7 +168,7 @@ public sealed partial class CinematicLightingSystem : EntitySystem
     internal void CollectSources(MapId map, Box2 bounds, IEye eye, List<CinematicLightSource> sources)
     {
         _budget.Update(Quality.Irradiance && _config.GetCVar(CCVars.CMUCinematicAdaptive),
-            (float) _timing.RealFrameTime.TotalSeconds, _candidates, _flashes);
+            (float) _timing.RealFrameTime.TotalSeconds, _candidates, _flashes, LastFrame.Projections);
         // Keep the larger list just during the transition. Power loss and visibility still
         // take effect immediately: this blend never retains a source across frames.
         var step = Math.Clamp((float) _timing.RealFrameTime.TotalSeconds * 4f, 0f, 0.2f);
@@ -310,7 +310,8 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             return;
 
         var pulse = emitter == null ? 1f : _reactive.GetPulse(emitter, profile);
-        var energy = Math.Clamp(light?.Energy ?? 1f, 0f, 3f) * Math.Clamp(emitter?.Intensity ?? 1f, 0f, 3f) * pulse;
+        var energy = CinematicReactiveLightSystem.LightEnergy(profile.ID, light?.Energy ?? 1f)
+            * Math.Clamp(emitter?.Intensity ?? 1f, 0f, 3f) * pulse;
         if (!float.IsFinite(energy) || energy <= 0.001f)
             return;
 
@@ -332,11 +333,8 @@ public sealed partial class CinematicLightingSystem : EntitySystem
             MathHelper.Lerp(targetColor.G, style.G, tint),
             MathHelper.Lerp(targetColor.B, style.B, tint), targetColor.A);
         var color = _reactive.GetColor(uid, targetColor);
-        var maskRotation = light?.Rotation ?? Angle.Zero;
-        // Portable RMC floodlights use a fixed sprite and rotate their beam with the mount.
-        if (light is { MaskAutoRotate: true }
-            || profile.ID is "CMUFloodlight" or "CMUSmallFloodlight")
-            maskRotation += rotation;
+        // Match the native mask even when a portable fixture is rotated off the grid axes.
+        var maskRotation = light == null ? Angle.Zero : SharedPointLightSystem.GetMaskWorldRotation(light, rotation);
         var distance = Vector2.DistanceSquared(position, eye.Position.Position + eye.Offset);
         // Local screens have no native light to fall back on. A large street light
         // outside the room must not displace a whole row of visible displays.

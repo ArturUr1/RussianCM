@@ -75,6 +75,15 @@ public sealed partial class CinematicReactiveLightSystem : EntitySystem
         };
     }
 
+    // Leave weak flashes linear. Bright explosions have a smooth shoulder so their
+    // native peak and subsequent falloff stay distinct inside the HDR light budget.
+    internal static float LightEnergy(string profile, float native)
+    {
+        if (profile != "CMUExplosion" || native <= 1f || !float.IsFinite(native))
+            return Math.Clamp(native, 0f, 3f);
+        return 3f - 4f / (native + 1f);
+    }
+
     public float GetPulse(CMUCinematicEmitterComponent emitter, CMUCinematicLightProfilePrototype profile)
     {
         // The explosion system already animates both native energy and radius.
