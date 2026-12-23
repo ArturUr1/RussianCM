@@ -25,6 +25,7 @@ using Robust.Shared.ContentPack;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Utility;
 using SixLabors.ImageSharp.PixelFormats;
+using Serilog.Events;
 
 namespace Content.IntegrationTests.CMU14.Lighting;
 
@@ -701,6 +702,14 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 Assert.That(resources.Contact!.DetailedCount, Is.GreaterThan(0));
                 Assert.That(resources.Contact.CastCount, Is.GreaterThanOrEqualTo(2),
                     "An outfittable world mannequin must cast from both sides without a mob state.");
+                Assert.That(quads, Has.Count.EqualTo(3));
+                var foot = quads[0].Center - (coords.Position + sprite.Offset);
+                Assert.That(MathF.Abs(foot.X), Is.LessThan(0.01f));
+                Assert.That(foot.Y, Is.InRange(-0.51f, -0.25f), "The contact belongs at the boots.");
+                CEntMan.System<SpriteSystem>().SetVisible((caster, sprite), false);
+                Draw();
+                Assert.That(resources.Contact.CastCount, Is.Zero);
+                Assert.That(quads, Is.Empty);
                 return;
             }
             if (upright)
@@ -750,13 +759,37 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                     Assert.That(quads[0].Width, Is.EqualTo(3.8f + 0.16f).Within(0.02f));
                     Assert.That(quads[0].Height, Is.EqualTo(2.6f + 0.16f).Within(0.02f));
                 }
-                var maxShift = hullModel ? 1.5f : prototype is "CMMobRat" or "CMWeaponPistolM1984Empty" or "RMCWeaponRifleM54C"
-                    ? 0.065f : 0.3f;
                 foreach (var quad in quads.Skip(1))
                 {
-                    Assert.That(quad.Width, Is.GreaterThanOrEqualTo(hullModel ? 3.8f : bounds.Width),
-                        "A wide hull cannot be clipped to the width of a pole.");
-                    Assert.That(quad.Height, Is.GreaterThanOrEqualTo(hullModel ? 2.6f : bounds.Height));
+                    if (hullModel)
+                    {
+                        // The west-facing CLF railgun extends 50 sprite pixels plus its
+                        // one-metre muzzle offset from the pivot (VehicleUPPTankRailgun).
+                        // Its overhang shifts both swept boxes west by half that distance.
+                        var muzzle = 50f / EyeManager.PixelsPerMeter + 1f;
+                        var overhang = muzzle - 1.9f;
+                        var travel = CinematicLightingGeometry.SolidLength(2f, 2.05f);
+                        var direction = quad.Center.X < centre.X ? -1f : 1f;
+                        var expectedX = centre.X + (direction * travel - overhang) * 0.5f;
+                        Assert.That(quad.Center.X, Is.EqualTo(expectedX).Within(0.001f));
+                        Assert.That(quad.Center.Y, Is.EqualTo(centre.Y).Within(0.001f));
+                        // Both lights must cover the entire original chassis, including
+                        // the rear edge, and the unprojected tip at the other end.
+                        var halfHull = new Vector2(1.9f, 1.3f);
+                        Assert.That(quad.Contains(centre - halfHull), Is.True);
+                        Assert.That(quad.Contains(centre + halfHull), Is.True);
+                        Assert.That(quad.Contains(centre - Vector2.UnitX * muzzle), Is.True);
+                        var padding = CinematicLightingGeometry.ShadowPenumbra(Vector2.UnitX, Vector2.Zero,
+                            0f, profile.EmissionSize, 2f, travel) + 0.035f;
+                        Assert.That(quad.Width, Is.EqualTo(3.8f + overhang + travel + 2f * padding).Within(0.001f));
+                        Assert.That(quad.Height, Is.EqualTo(2.6f + 2f * padding).Within(0.001f));
+                        continue;
+                    }
+
+                    var maxShift = prototype is "CMMobRat" or "CMWeaponPistolM1984Empty" or "RMCWeaponRifleM54C"
+                        ? 0.065f : 0.3f;
+                    Assert.That(quad.Width, Is.GreaterThanOrEqualTo(bounds.Width));
+                    Assert.That(quad.Height, Is.GreaterThanOrEqualTo(bounds.Height));
                     Assert.That(Vector2.Distance(quad.Center, centre), Is.InRange(0.01f, maxShift),
                         "A floor sprite's shadow must not move to a humanoid foot pivot.");
                 }
@@ -865,10 +898,30 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 });
             var config = Client.ResolveDependency<IConfigurationManager>();
             var saved = config.GetCVar(CCVars.CMUCinematicLighting);
-            using (var resources = new CinematicViewportResources(clyde.Object, CEntMan, CProtoMan,
-                       Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
-                       config, CinematicLightingQuality.For(3)))
+            var warnings = 0;
+            bool ExpectedWarning(string sawmill, LogEvent message)
             {
+                if (sawmill != "cmu.lighting" || message.Level != LogEventLevel.Warning)
+                    return false;
+                var text = message.RenderMessage();
+                if (!text.Contains("Failed to allocate bloom-1 (17x9)", System.StringComparison.Ordinal)
+                    || !text.Contains("Simulated render target failure", System.StringComparison.Ordinal))
+                    return false;
+                warnings++;
+                return true;
+            }
+
+            var handler = Pair.ClientLogHandler;
+            var previousLevel = handler.FailureLevel;
+            handler.JudgeLog += ExpectedWarning;
+            try
+            {
+                // JudgeLog is only called for messages at the failure threshold or higher.
+                if (previousLevel == null || previousLevel > Robust.Shared.Log.LogLevel.Warning)
+                    handler.FailureLevel = Robust.Shared.Log.LogLevel.Warning;
+                using var resources = new CinematicViewportResources(clyde.Object, CEntMan, CProtoMan,
+                    Client.ResolveDependency<IResourceCache>(), Client.ResolveDependency<ITileDefinitionManager>(),
+                    config, CinematicLightingQuality.For(3));
                 Assert.That(resources.EnsureSize(new Vector2i(65, 33), MapId.Nullspace), Is.False);
                 Assert.That(resources.AllocationFailed, Is.True);
                 Assert.That(resources.TargetBytes, Is.Zero);
@@ -880,6 +933,12 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 Assert.That(attempts, Is.EqualTo(firstAttempts));
                 Assert.That(config.GetCVar(CCVars.CMUCinematicLighting), Is.EqualTo(saved));
             }
+            finally
+            {
+                handler.JudgeLog -= ExpectedWarning;
+                handler.FailureLevel = previousLevel;
+            }
+            Assert.That(warnings, Is.EqualTo(1), "Report a failed viewport once, even across resizes.");
             foreach (var target in allocated)
                 target.Verify(t => t.Dispose(), Times.Once);
         });

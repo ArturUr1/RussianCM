@@ -107,15 +107,12 @@ the viewport resources. People who used the experimental V4 values should resele
   smoke can add scattering independently.
 - Streetlights use a crop of the luminous head. Landing lights illuminate the pad on
   all sides and receive changes to the existing server light's enabled state and energy.
-- Rifle muzzle lighting follows the barrel. For launchers the principal jet follows
-  the reverse of the firing direction. The exhaust starts behind the shooter using
-  the tracked muzzle offset. A separate spark remains at the tip.
 - Existing client light systems drive flickering fixtures, alert rotation and explosion
   lifetimes. Projected point lights already present on the receiving Z level add diffuse
   light. The renderer never scans another level. Reduced motion and disabled flashing suppress
   additional combat and beacon flashes.
 - Rifle flashes and launcher exhaust use the tracked barrel angle. A launcher has a
-  forward spark and a separate rear jet. Their visibility is tested individually after
+  forward spark and a separate rear jet behind the tracked shooter. Their visibility is tested individually after
   the muzzle passes the native visibility check. Smoke and reflections follow the jet
   footprint. Explosion brightness follows the existing point light's energy curve.
 - Near a budget cutoff, the score of the first excluded candidate sets the taper for the
@@ -123,8 +120,8 @@ the viewport resources. People who used the experimental V4 values should resele
   light to fall back on. Adaptive source limits and scattering blend over roughly 250 ms.
 - Occlusion meshes reuse exact local edge sets when the viewport geometry changes elsewhere.
   Over-budget geometry fails closed. A quarter of the selected slots can go to transients.
-  With `cmu.lighting.cinematic_adaptive`, sustained slow, busy frames halve the source cap and
-  skip scattering. Recovery takes two stable or quiet seconds. The preset and targets stay put.
+  With `cmu.lighting.cinematic_adaptive`, sustained slow frames during combat or in scenes with many
+  lights or projected shadows halve the source cap and skip scattering. Recovery takes two stable or quiet seconds. The preset and targets stay put.
 
 ## Reproduce the review
 
