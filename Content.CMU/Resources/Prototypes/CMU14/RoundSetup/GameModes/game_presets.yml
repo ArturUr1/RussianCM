@@ -101,6 +101,7 @@
   anprcDirectionFinding: false
   supportedPlanets:
   - SharedPlanetPool
+  - RUMCArgon2
   rules:
   - AuVoteRule
   - PlatoonSpawn
