@@ -158,12 +158,20 @@ namespace Content.Server.CMU14.Round
             _selectedGovforShip = shipId;
             _gameTicker.UpdateInfoText();
         }
-        public void SetPreset(GamePresetPrototype? preset)
+        public void SetPreset(GamePresetPrototype? preset) => _selectedPreset = preset;
+
+        // The admin preset skips the planet, ship and threat votes. Discard any earlier lobby results
+        // before GameTicker.LoadMaps reads the selected planet.
+        internal void SelectGunGamePlanet(GamePresetPrototype preset)
         {
-            if (_kabanChoice != null && _selectedPreset != null && _selectedPreset.ID != preset?.ID)
-                StopVoteSequence(false); // CMU14: retain the new ticker preset while discarding the old paid plan.
-            _selectedPreset = preset;
+            var planets = GamePlanetPoolPrototype.ExpandPlanetIds(_prototypeManager, preset.PlanetPool, preset.SupportedPlanets);
+            var id = _random.Pick(planets);
+            _state.Reset();
+            _state.SelectedPreset = preset;
+            if (!SetPlanet(id))
+                throw new InvalidOperationException($"Invalid Gun Game planet {id}");
         }
+
         public void SetSelectedThreat(ThreatPrototype? threat)
         {
             _state.SelectedThreat = threat;
