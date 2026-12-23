@@ -3,8 +3,12 @@ blend_mode add;
 
 #include "/Textures/Shaders/CMU14/Cinematic/frame.swsl"
 
+uniform sampler2D body_texture;
+
 void fragment()
 {
+    if (texture2D(body_texture, frameUv(FRAGCOORD.xy)).r > 0.5 / 255.0)
+        discard;
     if (visibleAt(UV2) < 0.5 || visibleAt(frameWorld(frameUv(FRAGCOORD.xy))) < 0.5)
         discard;
     COLOR = vec4(0.0, 0.0, 1.0 - smoothstep(0.04, 1.0, length(UV)), 1.0);

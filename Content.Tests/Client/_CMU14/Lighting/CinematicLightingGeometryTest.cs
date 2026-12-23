@@ -13,6 +13,17 @@ namespace Content.Tests.Client.CMU14.Lighting;
 public sealed class CinematicLightingGeometryTest
 {
     [Test]
+    public void SolidProjectionStartsAtTheFootAndShrinksOnAnElevatedReceiver()
+    {
+        var floor = SolidLength(3f, 1.2f);
+        var desk = SolidLength(3f, 1.2f - 0.75f);
+        Assert.That(desk, Is.GreaterThan(0f).And.LessThan(floor));
+        Assert.That(SolidLength(3f, 0f), Is.Zero);
+        Assert.That(SolidLength(0f, 1.2f), Is.Zero);
+        Assert.That(SolidLength(8f, 1.2f), Is.GreaterThan(floor).And.LessThan(3f));
+    }
+
+    [Test]
     public void DetailFadesBeforeEviction()
     {
         Assert.That(ShadowDetail(100f, float.PositiveInfinity), Is.EqualTo(1f));

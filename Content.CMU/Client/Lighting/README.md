@@ -29,8 +29,8 @@ the viewport resources. People who used the experimental V4 values should resele
   Texture, transform, frame rectangle and corner probes identify each contributing layer.
   Only changed cells are erased and repainted. An unused cell cannot be sampled and its next
   occupant starts with a clear. A new target or map invalidates the entire atlas. Diagnostic
-  captures expose only the composited shadow mask.
-- Each eligible light projects the same silhouette away from the source. The shadow has a
+  views show screen-space masks, never the private atlas cells.
+- Each eligible light projects the caster away from the source. The shadow has a
   sharper contact edge, then a wider penumbra. Apparent lamp width depends on its luminous
   axis, span, profile and distance. Light sharing accounts for linear RGB luminance, energy
   and range. Even lamps beyond the per-object projection budget contribute fill. Shadow
@@ -48,13 +48,23 @@ the viewport resources. People who used the experimental V4 values should resele
   normal view skips the radiance, bloom and reflection passes. The contact pass runs after
   floor coverings and before bodies. Over a gap only opaque pixels of carpet or grating
   receive shading. On solid floors the material mask covers the tile once.
-- Fences stay eligible when rotation changes their draw depth. Barrels, railings and
-  furniture keep their screen orientation. Their alpha contours travel along the light
-  ray. A smooth distance curve contracts the projection at the base of a lamp and lets
-  contrast fade at its outer edge. Only a physical obstruction clips a projection.
-- Furniture reuses the tactical map model's footprint, height above its supports and
-  approximate occupied volume. Tanks, drums, folded objects and railings use component and
-  fixture data. Loose items use their inventory shape to avoid measuring transparent padding.
+- V5.9 models upright drums as cylinders, tanks and crates as boxes and barriers as
+  separate supports and crossbars. Furniture uses up to eight parts of its tactical map
+  model, rotated in quarter turns around the tile centre. Each light casts the union of
+  those parts once. A raised slab casts a translated polygon. Only the supports touch
+  the floor. Flat equipment and unsupported models retain the sprite approximation.
+- The nearest-filtered RGBA8 body target stores the frontmost silhouette ID and approximate
+  height, one pixel per viewport pixel on High and Ultra. This costs 4.92 MiB at 1344 × 960.
+  Receiver order follows draw depth, render order, screen bottom and entity ID. Alpha gaps
+  stay open. Overlapping eligible foreground props outside the atlas budget mask the body
+  underneath. Subpixel offsets follow the sprite grid without invalidating world projections.
+- Only geometry above the receiving surface casts onto it. For an upright character the
+  sampled height also accounts for the receiver's elevation. The emitting sprite and caster
+  cannot shade themselves. Contact darkening is restricted to the floor. The final pass
+  attenuates the visible object before adding lens glow, including on a grate above a gap.
+  This is a screen-space estimate. Tabletops have one height, while upright sprites rise
+  from the base to the top. Overlapping casts from distinct objects accumulate up to a cap.
+  The gameplay occlusion and light radius stay unchanged.
 - Moving the camera does not change a stationary object's projected shape. The renderer
   recomputes light selection and reach when the pose or occlusion geometry changes, or a
   light in range changes or trades indices. Source masks and FOV are applied on every frame.
@@ -111,6 +121,13 @@ cmu_cinematic_demo <player> materials
 cmu_cinematic_demo <player> water
 cmu_cinematic_demo <player> industrial-static
 ```
+
+With High selected, use `cmu_cinematic_debug heights` to check receiver alignment,
+`cmu_cinematic_debug received` to isolate only shadows on other sprites and
+`cmu_cinematic_debug contacts` for the combined shadow field. Return with
+`cmu_cinematic_debug all` before comparing `cmu_cinematic_debug disable received` and
+`cmu_cinematic_debug enable received`. That switch affects only the attenuation of
+foreground surfaces. Keep both camera and lamps stationary between captures.
 
 In the reference hall use `view 224.5 -138.5` to check a marine under street lights and
 `view 105.5 -105.5` for blue tubes. Move from `view 223.9 -145.5` to `view 224.5 -145.5`

@@ -39,6 +39,7 @@ internal sealed class CinematicViewportResources : IDisposable
     public IRenderTexture[] Pyramid = Array.Empty<IRenderTexture>();
     public IRenderTexture? Materials;
     public IRenderTexture? Silhouettes;
+    public IRenderTexture? Bodies;
     public IRenderTexture? Irradiance;
     public IRenderTexture? Reflections;
     public IRenderTexture? AtmosphereTarget;
@@ -47,7 +48,7 @@ internal sealed class CinematicViewportResources : IDisposable
     public bool ContactsOnly => Frame.Sources.Count == 0 && Frame.Controls.View == CinematicDebugView.Final;
     public long TargetBytes { get; private set; }
     public int TargetCount => Pyramid.Length + (Blockers == null ? 0 : 1) + (Emission == null ? 0 : 1)
-        + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 4);
+        + (OpticalSeeds == null ? 0 : 1) + (Irradiance == null ? 0 : 2) + (Materials == null ? 0 : 5);
 
     public CinematicViewportResources(IClyde clyde, IEntityManager entities, IPrototypeManager prototypes,
         IResourceCache textures, ITileDefinitionManager tiles, IConfigurationManager config,
@@ -111,6 +112,8 @@ internal sealed class CinematicViewportResources : IDisposable
         if (_quality.SurfaceEffects)
         {
             Silhouettes = Create(Contact!.AtlasSize, "silhouettes", RenderTargetColorFormat.Rgba8);
+            // R8 stores the frontmost owner. Interpolation would invent neighbouring IDs.
+            Bodies = Create(size, "bodies", RenderTargetColorFormat.Rgba8, filter: false);
             Materials = Create(reduced, "materials", RenderTargetColorFormat.Rgba8, filter: false);
             Reflections = Create(reduced, "reflections");
             AtmosphereTarget = Create(reduced, "atmosphere");
@@ -144,6 +147,8 @@ internal sealed class CinematicViewportResources : IDisposable
         OpticalSeeds = default!;
         Silhouettes?.Dispose();
         Silhouettes = null;
+        Bodies?.Dispose();
+        Bodies = null;
         Materials?.Dispose();
         Materials = null;
         Irradiance?.Dispose();

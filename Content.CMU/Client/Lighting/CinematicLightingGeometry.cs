@@ -321,6 +321,13 @@ public static class CinematicLightingGeometry
 
     // A finite lamp height gives short shadows underneath and a gradual
     // transition to a soft, limited reach without squashing the far silhouette.
+    internal static float SolidLength(float distance, float height)
+    {
+        // At low angles cap the tilt to keep distant lamps from casting across
+        // the whole room. A lamp directly overhead leaves only the footprint.
+        return 2.25f * height * distance / MathF.Sqrt(distance * distance + 9f);
+    }
+
     internal static float ShadowLength(float distance, float height, float groundReach)
     {
         var limit = groundReach > 0f ? groundReach : height * 1.8f;

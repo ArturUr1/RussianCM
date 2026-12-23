@@ -51,9 +51,21 @@ internal sealed partial class CinematicContactRenderer
             }
 
             var ray = away / distance;
-            var extent = CinematicLightingGeometry.ShadowLength(distance, pose.Height, pose.GroundReach);
-            var free = CinematicLightingGeometry.ShadowReach(source.Position, caster.Origin, pose.Foot, ray,
-                extent, pose.Size.X * 0.5f, CollectionsMarshal.AsSpan(mesh.Edges));
+            var extent = pose.Solid
+                ? CinematicLightingGeometry.SolidLength(distance, pose.PhysicalHeight)
+                : CinematicLightingGeometry.ShadowLength(distance, pose.PhysicalHeight, pose.GroundReach);
+            var reach = extent;
+            var halfWidth = pose.Size.X * 0.5f;
+            if (pose.Solid)
+            {
+                // Clip the far edge of the complete swept shape, not its top centre.
+                var half = pose.SolidBounds.Size * 0.5f;
+                var axis = Vector2.Abs(ray);
+                reach += Vector2.Dot(pose.SolidBounds.Center, ray) + Vector2.Dot(half, axis) + 0.2f;
+                halfWidth = Vector2.Dot(half, new Vector2(axis.Y, axis.X));
+            }
+            var free = CinematicLightingGeometry.ShadowReach(source.Position, caster.Origin,
+                pose.Solid ? caster.Origin : pose.Foot, ray, reach, halfWidth, CollectionsMarshal.AsSpan(mesh.Edges));
             if (free <= 0f)
                 continue;
 
@@ -78,7 +90,7 @@ internal sealed partial class CinematicContactRenderer
             for (var j = count - 1; j > index; j--)
                 _lights[j] = _lights[j - 1];
             var penumbra = CinematicLightingGeometry.ShadowPenumbra(ray, source.LuminousAxis,
-                source.LuminousSpan, source.Profile.EmissionSize, distance, pose.Flat ? free : extent);
+                source.LuminousSpan, source.Profile.EmissionSize, distance, pose.Flat && !pose.Solid ? free : extent);
             _lights[index] = new Projection(i, ray, extent, free, weight, penumbra);
         }
 

@@ -39,7 +39,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
         {
             string[] shaders = ["CMUCinematicEmission", "CMUCinematicDownsample", "CMUCinematicSpill",
                 "CMUCinematicAtmosphere", "CMUCinematicComposite", "CMUCinematicSurfaceComposite", "CMUCinematicLightComposite", "CMUCinematicLightCopy", "CMUCinematicWallReceiver", "CMUCinematicSilhouette", "CMUCinematicContact",
-                "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
+                "CMUCinematicBodyCover", "CMUCinematicBodyHeight", "CMUCinematicSolid", "CMUCinematicGround", "CMUCinematicContactComposite", "CMUCinematicWaterMaterial", "CMUCinematicWaterReflection", "RMCWaterSubmersion"];
             foreach (var id in shaders)
             {
                 using var shader = CProtoMan.Index<ShaderPrototype>(id).InstanceUnique();
@@ -108,7 +108,14 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             controls.Reflections = false;
             Assert.That(controls.Direct && controls.Glow && controls.Atmosphere, Is.True);
             controls.Reset();
-            Assert.That(controls.EnabledMask, Is.EqualTo(63));
+            var all = controls.EnabledMask;
+            controls.Received = false;
+            Assert.That(controls.Contacts, Is.True, "The floor must keep receiving shadows.");
+            Assert.That(controls.EnabledMask, Is.EqualTo(63), "Changing only sprite reception preserves the six existing switches.");
+            Assert.That(controls.EnabledMask, Is.Not.EqualTo(all), "A/B capture must detect a change to sprite reception.");
+            controls.Reset();
+            Assert.That(controls.Received, Is.True);
+            Assert.That(controls.EnabledMask, Is.EqualTo(all));
         });
     }
 
@@ -489,6 +496,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
     public Task OffsetTrafficLightCastsFromItsBaseUnderTwoLamps() =>
         CheckShadowGeometry("RMCTrafficLight", upright: true);
 
+    [TestCase("CMTable")]
+    [TestCase("CMChair")]
     [TestCase("RMCBarrelRed")]
     [TestCase("RMCTankReagentFuel")]
     [TestCase("RMCBarricadeHybrisaPlasticRoadBarrierBlue")]
@@ -555,6 +564,21 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 Assert.That(quads, Has.Count.EqualTo(3), "Contact plus two opposing projections.");
                 Assert.That(Vector2.Distance(quads[0].Center, coords.Position), Is.LessThan(0.001f),
                     "The off-centre 64px art must not move the pole base.");
+            }
+            else if (prototype is "CMTable" or "CMChair" or "RMCBarrelRed" or "RMCTankReagentFuel"
+                     or "RMCBarricadeHybrisaPlasticRoadBarrierBlue")
+            {
+                Assert.That(quads, Has.Count.EqualTo(3), "One contact and one union of parts per lamp.");
+                var root = quads[0].Center;
+                if (prototype == "RMCBarricadeHybrisaPlasticRoadBarrierBlue")
+                    Assert.That(Vector2.Distance(root, coords.Position), Is.EqualTo(0.375f).Within(0.01f));
+                else
+                    Assert.That(Math.Abs(root.X - coords.Position.X), Is.LessThan(0.05f));
+                Assert.That(quads[1].Width, Is.GreaterThan(quads[0].Width + 0.4f));
+                Assert.That(quads[2].Width, Is.GreaterThan(quads[0].Width + 0.4f));
+                Assert.That((quads[1].Center.X - root.X) * (quads[2].Center.X - root.X), Is.Negative);
+                foreach (var projected in quads.Skip(1))
+                    Assert.That(projected.Contains(root), Is.True, "The base must stay in the projected area.");
             }
             else
             {
@@ -664,6 +688,7 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.AtmosphereTarget, Is.Null);
             Assert.That(resources.Water, Is.Null);
             Assert.That(resources.Silhouettes, Is.Null);
+            Assert.That(resources.Bodies, Is.Null);
         });
     }
 
@@ -679,9 +704,14 @@ public sealed class CinematicLightingIntegrationTest : GameTest
                 It.IsAny<TextureSampleParameters?>(), It.IsAny<string>())).Returns(
                 (Vector2i size, RenderTargetFormatParameters format, TextureSampleParameters? sample, string name) =>
                 {
-                    if (name is not ("cmu-cinematic-blockers" or "cmu-cinematic-materials" or "cmu-cinematic-silhouettes"))
+                    if (name is not ("cmu-cinematic-blockers" or "cmu-cinematic-materials" or "cmu-cinematic-silhouettes" or "cmu-cinematic-bodies"))
                         Assert.That(format.ColorFormat, Is.EqualTo(RenderTargetColorFormat.R11FG11FB10F),
                             "Clyde Add uses DstAlpha: radiance must use HDR RGB so overlapping sources cannot amplify alpha.");
+                    if (name == "cmu-cinematic-bodies")
+                    {
+                        Assert.That(sample?.Filter, Is.False, "Blending adjacent IDs causes self-shadowing.");
+                        Assert.That(format.ColorFormat, Is.EqualTo(RenderTargetColorFormat.Rgba8));
+                    }
                     if (name == "cmu-cinematic-emission")
                         Assert.That(sample?.Filter, Is.False, "The reduced core retains the original RSI pixel edges.");
                     var real = clyde.CreateRenderTarget(size, format, sample, name);
@@ -704,7 +734,8 @@ public sealed class CinematicLightingIntegrationTest : GameTest
             Assert.That(resources.OpticalSeeds.Size, Is.EqualTo(new Vector2i(66, 17)),
                 "Odd viewport sizes must give both atlas fields exactly the same integer texel grid.");
             Assert.That(resources.Silhouettes!.Size, Is.EqualTo(resources.Contact!.AtlasSize));
-            Assert.That(resources.TargetCount, Is.EqualTo(13));
+            Assert.That(resources.Bodies!.Size, Is.EqualTo(resources.Blockers.Size));
+            Assert.That(resources.TargetCount, Is.EqualTo(14));
             var clears = new List<Color?>();
             var drawing = new Mock<DrawingHandleWorld>(MockBehavior.Loose, Texture.White);
             drawing.Setup(h => h.RenderInRenderTarget(It.IsAny<IRenderTarget>(), It.IsAny<Action>(), It.IsAny<Color?>()))

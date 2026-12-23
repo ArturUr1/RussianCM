@@ -196,6 +196,11 @@ internal sealed partial class CinematicContactRenderer
         }
         var scale = MathF.Min(EyeManager.PixelsPerMeter, (Cell - 8f) / Math.Max(0.1f, longest));
         var span = Math.Clamp(longest * 0.5f + 0.08f, 0.3f, hull ? 4f : 1.5f);
-        return new Pose(foot, pivot, axis, size, strength, height, scale, local, standing, groundReach, span);
+        return new Pose(foot, pivot, axis, size, strength, height, scale, local, standing, groundReach, span)
+        {
+            // The frame is about one tile high, while an upright marine is taller
+            // than a tabletop. Keep sprite coordinates independent of elevation.
+            PhysicalHeight = caster.Actor && groundReach == 0f ? 1.75f * height : height,
+        };
     }
 }

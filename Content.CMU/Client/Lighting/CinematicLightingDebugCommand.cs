@@ -7,7 +7,7 @@ namespace Content.Client.CMU14.Lighting;
 
 internal enum CinematicDebugView : byte
 {
-    Final, Native, Direct, Indirect, Emissive, Core, Inner, Outer, Reflections, Materials, Atmosphere, Occlusion, Bloom, Contacts,
+    Final, Native, Direct, Indirect, Emissive, Core, Inner, Outer, Reflections, Materials, Atmosphere, Occlusion, Bloom, Contacts, Heights, Received,
 }
 
 /// <summary>Client-local diagnostic switches. No readback, replication or gameplay light changes.</summary>
@@ -20,13 +20,14 @@ internal sealed class CinematicLightingControls
     public bool Glow = true;
     public bool Atmosphere = true;
     public bool Contacts = true;
+    public bool Received = true;
     public int EnabledMask => (Direct ? 1 : 0) | (Indirect ? 2 : 0) | (Reflections ? 4 : 0)
-        | (Glow ? 8 : 0) | (Atmosphere ? 16 : 0) | (Contacts ? 32 : 0);
+        | (Glow ? 8 : 0) | (Atmosphere ? 16 : 0) | (Contacts ? 32 : 0) | (Received ? 64 : 0);
 
     public void Reset()
     {
         View = CinematicDebugView.Final;
-        Direct = Indirect = Reflections = Glow = Atmosphere = Contacts = true;
+        Direct = Indirect = Reflections = Glow = Atmosphere = Contacts = Received = true;
     }
 }
 
@@ -85,6 +86,7 @@ public sealed partial class CinematicLightingDebugCommand : IConsoleCommand
                 case "glow": controls.Glow = enabled; return;
                 case "atmosphere": controls.Atmosphere = enabled; return;
                 case "contacts": controls.Contacts = enabled; return;
+                case "received": controls.Received = enabled; return;
             }
         }
         shell.WriteError(Help);

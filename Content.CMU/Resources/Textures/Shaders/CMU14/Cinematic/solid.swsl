@@ -1,0 +1,165 @@
+light_mode unshaded;
+blend_mode add;
+
+#include "/Textures/Shaders/CMU14/Cinematic/source.swsl"
+
+uniform sampler2D body_texture;
+uniform highp float owner_id;
+uniform highp float lamp_id;
+uniform highp vec2 contact_origin;
+uniform highp vec2 contact_center;
+uniform highp vec2 shadow_axis;
+uniform highp float shadow_slope;
+uniform highp float shadow_reach;
+uniform highp float shadow_penumbra;
+uniform highp float solid_height;
+uniform highp float contact_strength;
+uniform highp int part_count;
+uniform bool round_body;
+uniform highp vec3 part_min0;
+uniform highp vec3 part_max0;
+uniform highp vec3 part_min1;
+uniform highp vec3 part_max1;
+uniform highp vec3 part_min2;
+uniform highp vec3 part_max2;
+uniform highp vec3 part_min3;
+uniform highp vec3 part_max3;
+uniform highp vec3 part_min4;
+uniform highp vec3 part_max4;
+uniform highp vec3 part_min5;
+uniform highp vec3 part_max5;
+uniform highp vec3 part_min6;
+uniform highp vec3 part_max6;
+uniform highp vec3 part_min7;
+uniform highp vec3 part_max7;
+
+// Short contact occlusion belongs to the supports alone. A raised seat or
+// tabletop must leave the floor between its legs open.
+highp float supportShadow(highp float edge, highp float elevation)
+{
+    highp float contact = 1.0 - smoothstep(0.0, 0.10, elevation);
+    return contact * (1.0 - smoothstep(0.0, 0.075, edge));
+}
+
+// Receiver XY is relative to the model pivot, Z is the surface height, W is
+// half a screen pixel in world units. Only material above that surface casts.
+highp float boxShadow(highp vec4 receiver, highp vec3 lo, highp vec3 hi)
+{
+    highp float top = hi.z - receiver.z;
+    if (top <= 0.0)
+        return 0.0;
+    highp float base = max(lo.z - receiver.z, 0.0);
+    highp vec2 extent = (hi.xy - lo.xy) * 0.5;
+    highp vec2 p = receiver.xy - (lo.xy + hi.xy) * 0.5;
+    if (shadow_slope == 0.0)
+    {
+        if (base >= 0.10)
+            return 0.0;
+        highp vec2 outside = max(abs(p) - extent, vec2(0.0));
+        return supportShadow(length(outside), base);
+    }
+
+    highp float travel = (top - base) * 0.5 * shadow_slope;
+    p -= shadow_axis * ((base + top) * 0.5 * shadow_slope);
+
+    // A swept rectangle is the intersection of three strips. The last strip
+    // clips both diagonal corners, including when the ray parallels a box edge.
+    highp vec2 side = vec2(-shadow_axis.y, shadow_axis.x);
+    highp vec2 gap = abs(p) - extent - abs(shadow_axis) * travel;
+    highp float lateral = abs(dot(p, side)) - dot(extent, abs(side));
+    highp float edge = max(max(gap.x, gap.y), lateral);
+    highp float span = max(travel + dot(extent, abs(shadow_axis)), 0.0001);
+    highp float t = clamp(0.5 + 0.5 * dot(p, shadow_axis) / span, 0.0, 1.0);
+    highp float width = receiver.w + shadow_penumbra * mix(base, top, t) / max(solid_height, 0.001);
+    return 1.0 - smoothstep(-width, width, edge);
+}
+
+highp float cylinderShadow(highp vec4 receiver)
+{
+    highp float top = part_max0.z - receiver.z;
+    if (top <= 0.0)
+        return 0.0;
+    highp float base = max(part_min0.z - receiver.z, 0.0);
+    highp vec2 radius = max((part_max0.xy - part_min0.xy) * 0.5, vec2(0.001));
+    // Transform the ellipse to the unit circle. Its exact swept silhouette
+    // is a capsule. Recover distances in world units along its local normal.
+    highp vec2 p = receiver.xy - (part_min0.xy + part_max0.xy) * 0.5;
+    highp vec2 start = (p - shadow_axis * (base * shadow_slope)) / radius;
+    highp vec2 sweep = shadow_axis * ((top - base) * shadow_slope) / radius;
+    highp float t = clamp(dot(start, sweep) / max(dot(sweep, sweep), 0.000001), 0.0, 1.0);
+    highp vec2 d = start - sweep * t;
+    highp float dist = length(d);
+    highp float scale = dist > 0.0001 ? dist / max(length(d / radius), 0.0001) : min(radius.x, radius.y);
+    if (shadow_slope == 0.0)
+        return supportShadow((dist - 1.0) * scale, base);
+    highp float width = receiver.w + shadow_penumbra * mix(base, top, t) / max(solid_height, 0.001);
+    return 1.0 - smoothstep(-width, width, (dist - 1.0) * scale);
+}
+
+void fragment()
+{
+    highp vec2 uv = frameUv(FRAGCOORD.xy);
+    highp vec2 world = frameWorld(uv);
+    highp vec2 delta = world - contact_center;
+    highp float along = dot(delta, shadow_axis);
+    bool contact_only = shadow_slope == 0.0;
+    if (part_count < 1 || contact_strength <= 0.0)
+        discard;
+    if (!contact_only && (shadow_reach <= 0.0 || along >= shadow_reach))
+        discard;
+
+    // Nearest-filtered R8 owner keys. Zero denotes the floor, including
+    // when the lamp has no registered body. Half a code is the ID tolerance.
+    highp vec2 body = texture2D(body_texture, uv).rg;
+    highp float height = 0.0;
+    if (body.r > 0.5 / 255.0)
+    {
+        if (contact_only || abs(body.r - owner_id) < 0.5 / 255.0
+            || (lamp_id > 0.0 && abs(body.r - lamp_id) < 0.5 / 255.0))
+            discard;
+        // Bias by half a height code so quantization never puts a coplanar
+        // surface below the top of its neighbour.
+        height = body.g * 4.0 + 2.0 / 255.0;
+    }
+    if (!contact_only && height >= solid_height)
+        discard;
+
+    highp float pixel = max(length(world_x) / target_size.x, length(world_y) / target_size.y);
+    highp vec4 receiver = vec4(delta, height, max(0.5 * pixel, 0.0001));
+    highp float coverage;
+    if (round_body)
+        coverage = cylinderShadow(receiver);
+    else
+    {
+        // One union per lamp. Overlapping legs, seat and back never stack opacity.
+        coverage = boxShadow(receiver, part_min0, part_max0);
+        if (part_count > 1 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min1, part_max1));
+        if (part_count > 2 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min2, part_max2));
+        if (part_count > 3 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min3, part_max3));
+        if (part_count > 4 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min4, part_max4));
+        if (part_count > 5 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min5, part_max5));
+        if (part_count > 6 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min6, part_max6));
+        if (part_count > 7 && coverage < 1.0)
+            coverage = max(coverage, boxShadow(receiver, part_min7, part_max7));
+    }
+
+    if (coverage <= 0.0 || visibleAt(contact_origin) < 0.5 || visibleAt(world) < 0.5)
+        discard;
+    highp float shadow = coverage * contact_strength;
+    if (!contact_only)
+    {
+        if (visibleAt(source_position) < 0.5)
+            discard;
+        shadow *= sourceMask(contact_origin, 1.0);
+        shadow *= smoothstep(0.0, receiver.w * 2.0, shadow_reach - along);
+    }
+    if (shadow < 0.001)
+        discard;
+    COLOR = vec4(0.0, 0.0, shadow, 1.0);
+}

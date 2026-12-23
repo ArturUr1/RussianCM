@@ -4,6 +4,8 @@ blend_mode none;
 #include "/Textures/Shaders/CMU14/Cinematic/frame.swsl"
 
 uniform sampler2D scene_texture;
+uniform sampler2D body_texture;
+uniform bool shade_bodies;
 uniform sampler2D surface_texture;
 uniform sampler2D emission_texture;
 uniform sampler2D atmosphere_texture;
@@ -25,8 +27,8 @@ void fragment()
 {
     highp vec2 uv = frameUv(FRAGCOORD.xy);
     highp vec4 scene = texture2D(scene_texture, uv);
-    highp float visible = visibleAt(frameWorld(uv))
-        * texture2D(surface_texture, uv).a * step(0.001, scene.a);
+    highp float object_visible = visibleAt(frameWorld(uv)) * step(0.001, scene.a);
+    highp float visible = object_visible * texture2D(surface_texture, uv).a;
     highp vec3 core = texture2D(emission_texture, uv).rgb;
     highp vec3 compact = texture2D(bloom_compact, uv).rgb;
     highp vec3 medium = texture2D(bloom_medium, uv).rgb;
@@ -34,7 +36,17 @@ void fragment()
     highp vec3 atmosphere = vec3(0.0);
     if (atmospheric_effects)
         atmosphere = texture2D(atmosphere_texture, uv).rgb;
-    highp vec2 receiver = texture2D(blocker_texture, uv).rg;
+    highp vec3 receiver = texture2D(blocker_texture, uv).rgb;
+    highp vec2 body = texture2D(body_texture, uv).rg;
+    highp float received = 0.0;
+    // Shade only an opaque, visible foreground pixel. The geometric pass has
+    // already excluded the emitting sprite, the caster itself and higher tops.
+    if (body.r > 0.5 / 255.0 && receiver.r < 0.08 && object_visible > 0.0)
+    {
+        received = min(0.58, (1.65 * receiver.b) / (1.0 + 1.10 * receiver.b)) * object_visible;
+        if (shade_bodies)
+            scene.rgb *= 1.0 - received;
+    }
     highp float air = 1.0 - receiver.r * (1.0 - clamp(receiver.g, 0.0, 1.0));
     highp vec3 radiance = glow_enabled
         ? core * 0.8 + (compact * 0.95 + medium * 0.25 + wide * 0.75) * air : vec3(0.0);
@@ -58,13 +70,12 @@ void fragment()
         if (debug_view == 10) diagnostic = atmosphere;
         if (debug_view == 11) diagnostic = texture2D(blocker_texture, uv).rrr;
         if (debug_view == 12) diagnostic = core * 0.8 + compact * 0.95 + medium * 0.25 + wide * 0.75;
-        if (debug_view == 13)
-        {
-            // Raw contact diagnostic includes visible sprite decks over gaps.
-            // The grid-only stencil would hide their casters and their shadows.
-            visible = visibleAt(frameWorld(uv)) * step(0.001, scene.a);
-            diagnostic = texture2D(blocker_texture, uv).bbb;
-        }
+        // Bodies and grating can be visible above an opening in the grid.
+        if (debug_view >= 13)
+            visible = object_visible;
+        if (debug_view == 13) diagnostic = vec3(receiver.b);
+        if (debug_view == 14) diagnostic = body.r > 0.5 / 255.0 ? vec3(0.1 + body.g * 6.0) : vec3(0.0);
+        if (debug_view == 15) diagnostic = vec3(received * 2.5);
         highp float diagnostic_peak = max(max(diagnostic.r, diagnostic.g), diagnostic.b);
         COLOR = vec4(diagnostic / (1.0 + diagnostic_peak) * visible, scene.a);
     }

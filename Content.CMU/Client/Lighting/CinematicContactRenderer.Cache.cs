@@ -26,13 +26,15 @@ internal sealed partial class CinematicContactRenderer
     private readonly record struct MaskLayer(Texture Texture, Matrix3x2 Transform, Box2 Rect, Vector4 Corners);
     private readonly record struct LightState(CinematicLightSource Source, int? Depth);
     private readonly record struct LightArea(Vector2 Position, float RadiusSquared);
-    private readonly record struct ProjectionKey(Vector2 Origin, Vector2 Foot, float Width, float Height, float Reach, float Strength);
+    private readonly record struct ProjectionKey(Vector2 Origin, Vector2 Foot, float Width, float Height, float Reach, float Strength, Box2 SolidBounds);
 
     private sealed class AtlasCell(int lights)
     {
         public EntityUid Owner;
         public bool Claimed;
         public bool Dirty;
+        public readonly SolidPart[] Parts = new SolidPart[8];
+        public int PartCount;
         public readonly List<MaskLayer> Layers = new(4);
         public readonly Projection[] Light = new Projection[lights];
         public ProjectionKey Key;
@@ -168,7 +170,8 @@ internal sealed partial class CinematicContactRenderer
 
     private void Project(AtlasCell cell, in Caster caster, in Pose pose)
     {
-        var key = new ProjectionKey(caster.Origin, pose.Foot, pose.Size.X, pose.Height, pose.GroundReach, pose.Strength);
+        var key = new ProjectionKey(caster.Origin, pose.Foot, pose.Size.X, pose.PhysicalHeight, pose.GroundReach,
+            pose.Strength, pose.SolidBounds);
         if (cell.Count >= 0 && cell.Key == key && !LightingChanged(caster.Origin))
         {
             for (var i = 0; i < cell.Count; i++)

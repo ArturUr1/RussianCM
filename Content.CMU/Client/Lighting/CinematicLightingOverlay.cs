@@ -118,7 +118,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
             // Ambient contact survives the last lamp turning off. Do not copy the
             // screen or run radiance, bloom and reflection passes on a dark frame.
             resources.Material!.Render(resources.Materials!);
-            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
+            resources.Contact!.Render(resources.Blockers, resources.Silhouettes!, resources.Bodies!);
             resources.Occlusion.EndMeshes();
             resources.SurfacePrepared = true;
             _lightingCpu = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
@@ -166,7 +166,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
             return;
         var frame = resources.Frame;
         resources.Material!.Render(resources.Materials!);
-        resources.Contact!.Render(resources.Blockers, resources.Silhouettes!);
+        resources.Contact!.Render(resources.Blockers, resources.Silhouettes!, resources.Bodies!);
         resources.Spill!.RenderReflections(resources.Reflections!, resources.Materials!.Texture, resources.Emission.Texture);
         var shader = resources.SurfaceComposite!;
         frame.BindFrame(shader);
@@ -217,6 +217,7 @@ public sealed partial class CinematicLightingOverlay : Overlay
             resources.Frame.BindFrame(shader);
             shader.SetParameter("target_size", size);
             shader.SetParameter("material_texture", resources.Materials!.Texture);
+            shader.SetParameter("body_texture", BodyTexture(resources));
             shader.SetParameter("blocker_texture", resources.Blockers.Texture);
             handle.UseShader(shader);
         }
@@ -250,6 +251,11 @@ public sealed partial class CinematicLightingOverlay : Overlay
         return true;
     }
 
+    // Debug switches and the no-light path must never sample last frame's receivers.
+    private Texture BodyTexture(CinematicViewportResources resources) =>
+        _system.Controls.Contacts && _system.Controls.Direct && resources.Frame.Sources.Count > 0
+            ? resources.Bodies?.Texture ?? Texture.Black : Texture.Black;
+
     private float Exposure => Math.Clamp(_config.GetCVar(CCVars.CMUCinematicExposure), 0f, 3f);
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -273,6 +279,8 @@ public sealed partial class CinematicLightingOverlay : Overlay
         frame.BindFrame(composite);
         composite.SetParameter("target_size", (Vector2) args.Viewport.Size);
         composite.SetParameter("scene_texture", ScreenTexture);
+        composite.SetParameter("body_texture", BodyTexture(resources));
+        composite.SetParameter("shade_bodies", _system.Controls.Received);
         composite.SetParameter("surface_texture", _stencils.GetNonSpaceStencil(args).Texture);
         composite.SetParameter("emission_texture", resources.Emission.Texture);
         composite.SetParameter("atmosphere_texture", (resources.AtmosphereTarget ?? resources.Emission).Texture);
