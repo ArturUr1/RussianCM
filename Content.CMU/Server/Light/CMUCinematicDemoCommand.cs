@@ -14,6 +14,7 @@ using Content.Shared.Atmos;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.CMU14.Lighting;
+using Content.Shared.CMU14.PlanetSky;
 using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Light.Components;
@@ -283,6 +284,14 @@ public sealed partial class CMUCinematicDemoCommand : LocalizedEntityCommands
         }
         var mapId = loaded.Value.Comp.MapId;
         EntityManager.AddComponent<CMUCinematicReviewSceneComponent>(loaded.Value.Owner);
+        if (path == ReferenceHall && !EntityManager.HasComponent<CMUMapAmbienceComponent>(loaded.Value.Owner))
+        {
+            // Review copies bypass CMUPlanetSkySystem.UpdatePlanets. Supply the same
+            // colony identity so weatherset reaches the client's rain and wind model.
+            var climate = EntityManager.AddComponent<CMUMapAmbienceComponent>(loaded.Value.Owner);
+            climate.ColonyMapId = "StableGarrisonRedux";
+            EntityManager.Dirty(loaded.Value.Owner, climate);
+        }
         _map.SetPaused(mapId, false);
         // Keep the map's own ambient and all authored geometry/fixtures. The local review copy
         // has fixed power in both Off and Cinematic, rather than requiring a fully started round.
