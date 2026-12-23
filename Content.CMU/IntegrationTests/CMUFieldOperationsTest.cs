@@ -194,7 +194,10 @@ public sealed class CMUFieldOperationsTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var xeno = SSpawnAtPosition("CMXenoDrone", map.GridCoords);
-            const string message = "BRO, landing zone, LZ, sniper and marines";
+            // RuMC edit start: the message has no words from the xeno vocabulary
+            // const string message = "BRO, landing zone, LZ, sniper and marines";
+            const string message = "Wait here, then follow me";
+            // RuMC edit end
             Assert.That(Server.System<CMChatSystem>().SanitizeMessageReplaceWords(xeno, message), Is.EqualTo(message));
         });
     }
