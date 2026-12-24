@@ -76355,7 +76355,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 105.5,15.5
-- proto: RMCCanisterOrange
+- proto: CMUCanisterPhoron
   entities:
   - uid: 11135
     components:
@@ -93046,7 +93046,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 40.5,-149.5
-- proto: RMCPickaxe
+- proto: AU14ToolPickaxe
   entities:
   - uid: 24568
     components:

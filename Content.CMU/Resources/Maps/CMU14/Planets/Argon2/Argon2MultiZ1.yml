@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/24/2026 19:24:16
-  entityCount: 28895
+  entityCount: 28888
 maps:
 - 1
 grids:
@@ -16763,66 +16763,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 73.523964,92.66048
-- proto: AU14IDCardColonyCMBDeputy
-  entities:
-  - uid: 307
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-  - uid: 308
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-  - uid: 309
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-  - uid: 314
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-  - uid: 13025
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-- proto: AU14IDCardColonyCMBDetective
-  entities:
-  - uid: 306
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
-  - uid: 319
-    components:
-    - type: Transform
-      parent: 12917
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 12917
 - proto: AU14ItemLaptopCallsignGOVFOR
   entities:
   - uid: 62
@@ -38456,7 +38396,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 110.5,-106.5
-- proto: GasPort
+- proto: CMUGasPort
   entities:
   - uid: 26211
     components:
@@ -38470,7 +38410,7 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 104.5,79.5
-- proto: GasThermoMachineFreezer
+- proto: CMUGasThermoMachineFreezer
   entities:
   - uid: 28703
     components:
@@ -50638,14 +50578,7 @@ entities:
           - 12955
           - 12983
           - 12996
-          - 13025
           - 12936
-          - 319
-          - 306
-          - 307
-          - 308
-          - 309
-          - 314
           - 305
           - 320
           - 339

@@ -32395,7 +32395,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 10.817363,-69.51452
-- proto: GasValve
+- proto: CMUGasValve
   entities:
   - uid: 11822
     components:
