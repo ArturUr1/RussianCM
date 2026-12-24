@@ -22118,7 +22118,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 73.5,108.5
     - type: ARESExternalTerminal
-      aRESCore: invalid
   - uid: 4116
     components:
     - type: Transform
@@ -22132,7 +22131,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 145.5,-60.5
     - type: ARESExternalTerminal
-      aRESCore: invalid
 - proto: RMCAIConsoleInterface
   entities:
   - uid: 3159
@@ -25989,7 +25987,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 137.5,-63.5
     - type: TacticalMapComputer
-      map: invalid
 - proto: RMCPatchPeace
   entities:
   - uid: 4190
