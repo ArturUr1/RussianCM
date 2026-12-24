@@ -8,6 +8,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.CMU14.Round;
 using Content.Server.CMU14.Round.GunGame;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Presets;
 using Content.Server.Ghost;
 using Content.Server.NPC.HTN;
 using Content.Shared._RMC14.TacticalMap;
@@ -56,6 +57,12 @@ public sealed class CMUGunGameTestLateJoin : GameTest
         var look = new CMUGunGameLook { Hair = new(5, new CMUGunGameTint(80, 125, 200)) };
         await Server.WaitAssertion(() =>
         {
+            // RuMC edit start
+            // A random planet can be too large for a full state without PVS
+            var planets = SProtoMan.Index<GamePresetPrototype>("CMUGunGame").SupportedPlanets!;
+            planets.Clear();
+            planets.Add("CMUPlanetLV624");
+            // RuMC edit end
             ticker.SetGamePreset("CMUGunGame");
             ticker.StartRound(true);
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
