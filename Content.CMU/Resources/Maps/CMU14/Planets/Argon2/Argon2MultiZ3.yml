@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.3
   forkId: ""
   forkVersion: ""
-  time: 12/23/2026 14:44:23
-  entityCount: 23503
+  time: 12/24/2026 19:24:18
+  entityCount: 23401
 maps:
 - 1
 grids:
@@ -5454,6 +5454,372 @@ entities:
       areaEntities: {}
     - type: GravityShake
       shakeTimes: 10
+    - type: MapAtmosphere
+    - type: ZBuildableMap
+      stoneWater:
+        threshold: 0.72
+        seedOffset: 2
+        octaves: 2
+        frequency: 0.035
+      stoneOreVeins:
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallIron
+        chancePerChunk: 0.15
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCopper
+        chancePerChunk: 0.12
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: CMURockWallZinc
+        chancePerChunk: 0.12
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallAluminum
+        chancePerChunk: 0.1
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallLead
+        chancePerChunk: 0.08
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallSilver
+        chancePerChunk: 0.02
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallGold
+        chancePerChunk: 0.02
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallChrome
+        chancePerChunk: 0.05
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCobalt
+        chancePerChunk: 0.05
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallTungsten
+        chancePerChunk: 0.04
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCokeCoal
+        chancePerChunk: 0.1
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallPlatinum
+        chancePerChunk: 0.015
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallRawDiamond
+        chancePerChunk: 0.004
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallEmerald
+        chancePerChunk: 0.005
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallRuby
+        chancePerChunk: 0.005
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallAlexandrite
+        chancePerChunk: 0.004
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallQuartz
+        chancePerChunk: 0.05
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallSaltpeter
+        chancePerChunk: 0.04
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallCinnabar
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallAsbestos
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallFluorite
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallBeryllium
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallColtan
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallPhosphorus
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallTrimorid
+        chancePerChunk: 0.02
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallLaxanite
+        chancePerChunk: 0.02
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallLaytoite
+        chancePerChunk: 0.02
+      stoneFloorTiles:
+      - FloorBasalt
+      stoneDeposits:
+      - entity: RUMCOreDepositStone
+        chancePerChunk: 0.35
+      - entity: RUMCOilDeposit
+        chancePerChunk: 0.12
+      stoneCaves:
+        threshold: 0.47
+        seedOffset: 1
+        frequency: 0.05
+      stoneCaveDecor:
+      - entity: RMCRock07
+      - entity: RUMCOilDeposit
+        chance: 0.02
+      requiredDigTool:
+        tags:
+        - Pickaxe
+      depthBiomes:
+      - stoneRockEntity: RUMCClayWall
+        stoneFloorTiles:
+        - FloorPlanetDirt
+        requiredEntryTool:
+          components:
+          - Shovel
+          - RMCShovel
+        requiredDigTool:
+          components:
+          - Shovel
+          - RMCShovel
+        oreVeins:
+        - entity: RUMCClayWallCoal
+          chancePerChunk: 0.3
+        - entity: RUMCClayWallCokeCoal
+          chancePerChunk: 0.2
+        name: Clay Layer
+        dungeonConfigs: []
+        depthTo: -2
+        depthFrom: -1
+        deposits: []
+        caves:
+          threshold: 0.55
+          seedOffset: 1
+          frequency: 0.08
+        caveDecor:
+        - entity: RUMCOilDeposit
+          chance: 0.01
+      - waterEntity: RUMCCaveLava
+        water:
+          threshold: 0.68
+          seedOffset: 2
+          octaves: 2
+          frequency: 0.035
+        stoneRockEntity: RUMCBlackRockWall
+        stoneFloorTiles:
+        - RUMCFloorBlackBasalt
+        requiredEntryTool:
+          tags:
+          - Jackhammer
+        requiredDigTool:
+          tags:
+          - Jackhammer
+        oreVeins:
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallSilver
+          chancePerChunk: 0.12
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallGold
+          chancePerChunk: 0.1
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallTitanium
+          chancePerChunk: 0.12
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallPlatinum
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallUranium
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallIron
+          chancePerChunk: 0.1
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallCopper
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: CMUBlackRockWallZinc
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallAluminum
+          chancePerChunk: 0.07
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallLead
+          chancePerChunk: 0.05
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallChrome
+          chancePerChunk: 0.04
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallCobalt
+          chancePerChunk: 0.04
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallTungsten
+          chancePerChunk: 0.03
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallQuartz
+          chancePerChunk: 0.04
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallSaltpeter
+          chancePerChunk: 0.03
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallCinnabar
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallAsbestos
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallFluorite
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallBeryllium
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallColtan
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallPhosphorus
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallTrimorid
+          chancePerChunk: 0.015
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallLaxanite
+          chancePerChunk: 0.015
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallLaytoite
+          chancePerChunk: 0.015
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallRawDiamond
+          chancePerChunk: 0.15
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallEmerald
+          chancePerChunk: 0.2
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallRuby
+          chancePerChunk: 0.2
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallAlexandrite
+          chancePerChunk: 0.15
+        name: Black Stone Layer
+        dungeonConfigs: []
+        depthTo: -2147483648
+        depthFrom: -10
+        deposits:
+        - entity: RUMCOreDepositDarkStone
+          chancePerChunk: 0.35
+        - entity: RUMCOilDeposit
+          chancePerChunk: 0.15
+        caves:
+          threshold: 0.42
+          seedOffset: 1
+          frequency: 0.05
+        caveDecor:
+        - entity: RUMCOilDeposit
+          chance: 0.03
+      collapseResources:
+        RUMCClayWall: RUMCClayLump
+        RUMCBlackRockWall: RUMCBlackStoneItem
+      caverns: {}
 - proto: AirSensor
   entities:
   - uid: 4127
@@ -7145,6 +7511,14 @@ entities:
           box: null
           amount: 40
         choices: null
+- proto: AU14CorporateConsole
+  entities:
+  - uid: 19964
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: 137.5,-62.5
 - proto: AU14CrateMedicalVendor
   entities:
   - uid: 3610
@@ -7166,6 +7540,36 @@ entities:
     - type: Transform
       parent: 1
       pos: 143.5,-60.5
+  - uid: 19963
+    components:
+    - type: Transform
+      parent: 1
+      pos: 163.5,-92.5
+  - uid: 19965
+    components:
+    - type: Transform
+      parent: 1
+      pos: 149.5,-92.5
+  - uid: 19966
+    components:
+    - type: Transform
+      parent: 1
+      pos: 149.5,-98.5
+  - uid: 19967
+    components:
+    - type: Transform
+      parent: 1
+      pos: 163.5,-98.5
+  - uid: 19968
+    components:
+    - type: Transform
+      parent: 1
+      pos: 163.5,-104.5
+  - uid: 19969
+    components:
+    - type: Transform
+      parent: 1
+      pos: 149.5,-104.5
 - proto: AU14DrugDealerDrugBottle
   entities:
   - uid: 490
@@ -7494,64 +7898,6 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 5594
-- proto: AU14FatiguesBlackRMC
-  entities:
-  - uid: 7209
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7210
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7211
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7213
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7214
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7221
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7235
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
 - proto: AU14FlagCarriableUA
   entities:
   - uid: 3904
@@ -7639,72 +7985,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 52.72855,106.38731
-- proto: AU14GunCasePistolL45
-  entities:
-  - uid: 173
-    components:
-    - type: Transform
-      parent: 172
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 172
-  - uid: 174
-    components:
-    - type: Transform
-      parent: 172
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 172
-  - uid: 347
-    components:
-    - type: Transform
-      parent: 346
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 346
-  - uid: 349
-    components:
-    - type: Transform
-      parent: 346
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 346
-  - uid: 633
-    components:
-    - type: Transform
-      parent: 632
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 632
-  - uid: 637
-    components:
-    - type: Transform
-      parent: 632
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 632
-  - uid: 878
-    components:
-    - type: Transform
-      parent: 877
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 877
-  - uid: 879
-    components:
-    - type: Transform
-      parent: 877
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 877
 - proto: AU14HAZOPShecuPatch
   entities:
   - uid: 7312
@@ -7796,42 +8076,6 @@ entities:
       parent: 1
       pos: 52.6649,106.80901
     - type: CMULastHolder
-- proto: AU14JumpsuitIASFL90
-  entities:
-  - uid: 832
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-  - uid: 835
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-  - uid: 870
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-- proto: AU14JumpsuitIASFL90A2
-  entities:
-  - uid: 834
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
 - proto: AU14NSPAequipmentvendor
   entities:
   - uid: 8598
@@ -9513,96 +9757,6 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 7311
-- proto: AU14SmallBackpackRMC
-  entities:
-  - uid: 364
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 365
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 366
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 367
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 368
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 369
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 372
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 373
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 374
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 375
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
-  - uid: 376
-    components:
-    - type: Transform
-      parent: 363
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 363
 - proto: AU14SpawnPointCivilianColonySynthetic
   entities:
   - uid: 3573
@@ -10558,77 +10712,6 @@ entities:
       pos: 91.7062,121.49335
 - proto: CMClosetBase
   entities:
-  - uid: 363
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,107.5
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 364
-          - 365
-          - 366
-          - 367
-          - 368
-          - 369
-          - 372
-          - 373
-          - 374
-          - 375
-          - 376
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 377
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,108.5
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 378
-          - 379
-          - 380
-          - 381
-          - 382
-          - 383
-          - 385
-          - 386
-          - 387
-          - 388
-          - 389
-          - 391
-          - 392
-          - 394
-          - 397
-          - 567
-          - 574
-          - 576
-          - 588
-          - 593
-          - 595
-          - 596
-          - 597
-          - 598
-          - 599
-          - 600
-          - 601
-          - 602
-          - 604
-          - 605
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
   - uid: 3750
     components:
     - type: Transform
@@ -10866,45 +10949,6 @@ entities:
           - 7166
           - 7167
           - 7168
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 7207
-    components:
-    - type: Transform
-      parent: 1
-      pos: 86.5,107.5
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 7235
-          - 7234
-          - 7232
-          - 7231
-          - 7230
-          - 7229
-          - 7228
-          - 7227
-          - 7225
-          - 7224
-          - 7223
-          - 7222
-          - 7221
-          - 7220
-          - 7218
-          - 7217
-          - 7216
-          - 7215
-          - 7214
-          - 7213
-          - 7211
-          - 7210
-          - 7209
-          - 7208
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
@@ -11177,32 +11221,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 64.65694,111.03528
-- proto: CMGrenadeSmoke
-  entities:
-  - uid: 7057
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7058
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7059
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
 - proto: CMHandsBrown
   entities:
   - uid: 3751
@@ -11825,11 +11843,6 @@ entities:
       pos: 25.5,111.5
 - proto: CMRandomPosterUN
   entities:
-  - uid: 141
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,109.5
   - uid: 144
     components:
     - type: Transform
@@ -12498,24 +12511,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 52.20712,108.494965
-- proto: CMUBoxMagazinePistolL54
-  entities:
-  - uid: 360
-    components:
-    - type: Transform
-      parent: 359
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 359
-  - uid: 629
-    components:
-    - type: Transform
-      parent: 628
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 628
 - proto: CMUCashVendorCigsSPP
   entities:
   - uid: 889
@@ -13149,6 +13144,17 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 155.5,-88.5
+  - uid: 19972
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: 143.5,-62.5
+  - uid: 19974
+    components:
+    - type: Transform
+      parent: 1
+      pos: 147.5,-95.5
 - proto: CMUUniversalPaperTool
   entities:
   - uid: 5551
@@ -13189,34 +13195,17 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 19.682638,112.3879
-- proto: CMUWeaponLauncherM81
-  entities:
-  - uid: 7052
-    components:
-    - type: Transform
-      parent: 7047
     - type: ContainerContainer
       containers:
-        ballistic-ammo: !type:Container
-          ents: []
+        wheel-1: !type:ContainerSlot
+          ent: 5573
           showEnts: False
           occludes: True
-        rmc-aslot-rail: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: False
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7056
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
+    - type: HardpointIntegrity
+      nativeMaxIntegrity: 1000
+      maxIntegrity: 250
+      integrity: 250
+    - type: VehicleLock
 - proto: CMUWYCMDoubleDoorAlmayerGlass
   entities:
   - uid: 4730
@@ -19482,21 +19471,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 88.5,117.5
-  - uid: 3674
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,109.5
-  - uid: 3677
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,106.5
-  - uid: 3679
-    components:
-    - type: Transform
-      parent: 1
-      pos: 86.5,106.5
   - uid: 3681
     components:
     - type: Transform
@@ -19527,21 +19501,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 88.5,115.5
-  - uid: 3694
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,108.5
-  - uid: 3695
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,107.5
-  - uid: 3701
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,106.5
   - uid: 3706
     components:
     - type: Transform
@@ -19797,26 +19756,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 88.5,123.5
-  - uid: 7278
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,113.5
-  - uid: 7279
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,111.5
-  - uid: 7280
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,110.5
-  - uid: 7284
-    components:
-    - type: Transform
-      parent: 1
-      pos: 88.5,112.5
   - uid: 7285
     components:
     - type: Transform
@@ -19909,11 +19848,16 @@ entities:
       pos: 81.5,100.5
 - proto: CMWallSolarisReinforced
   entities:
-  - uid: 361
+  - uid: 172
     components:
     - type: Transform
       parent: 1
-      pos: 87.5,109.5
+      pos: 71.5,123.5
+  - uid: 178
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,114.5
   - uid: 362
     components:
     - type: Transform
@@ -20494,11 +20438,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 73.5,120.5
-  - uid: 7149
-    components:
-    - type: Transform
-      parent: 1
-      pos: 73.5,125.5
   - uid: 7154
     components:
     - type: Transform
@@ -20524,11 +20463,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 74.5,121.5
-  - uid: 7159
-    components:
-    - type: Transform
-      parent: 1
-      pos: 72.5,125.5
   - uid: 7173
     components:
     - type: Transform
@@ -22212,24 +22146,40 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 86.5,123.5
+    - type: AccessReader
+      accessListsOriginal: []
+      access:
+      - - AU14AccessAmbassadorTWE
   - uid: 168
     components:
     - type: Transform
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 81.5,124.5
+    - type: AccessReader
+      accessListsOriginal: []
+      access:
+      - - AU14AccessAmbassadorTWE
   - uid: 176
     components:
     - type: Transform
       parent: 1
       rot: 3.141592653589793 rad
       pos: 86.5,119.5
+    - type: AccessReader
+      accessListsOriginal: []
+      access:
+      - - AU14AccessAmbassadorTWE
   - uid: 180
     components:
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 84.5,118.5
+    - type: AccessReader
+      accessListsOriginal: []
+      access:
+      - - AU14AccessAmbassadorTWE
   - uid: 181
     components:
     - type: Transform
@@ -22313,102 +22263,6 @@ entities:
       accessListsOriginal: []
       access:
       - - CMAccessColonyCommand
-- proto: RMCArmorHelmetM10CMBVisorSWAT
-  entities:
-  - uid: 7142
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7143
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7144
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7146
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-- proto: RMCArmorM3Scout
-  entities:
-  - uid: 7145
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-- proto: RMCArmorRoyalLight
-  entities:
-  - uid: 355
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-  - uid: 357
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-- proto: RMCArmorVest
-  entities:
-  - uid: 7138
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7139
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7140
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
-  - uid: 7141
-    components:
-    - type: Transform
-      parent: 7137
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7137
 - proto: RMCArmorVestTSEPA
   entities:
   - uid: 3675
@@ -23304,72 +23158,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 59.391068,117.74828
-- proto: RMCBootsRoyalFilled
-  entities:
-  - uid: 388
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 389
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 391
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 392
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 394
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 397
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 567
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 574
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
 - proto: RMCBriefcaseStowAway
   entities:
   - uid: 534
@@ -23611,16 +23399,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,116.5
-- proto: RMCD18Case
-  entities:
-  - uid: 7152
-    components:
-    - type: Transform
-      parent: 7150
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7150
 - proto: RMCDirtBandageProp
   entities:
   - uid: 911
@@ -24398,82 +24176,6 @@ entities:
       pos: 59.5,118.5
     - type: Fixtures
       fixtures: {}
-- proto: RMCGunCasePistolHG45Aguila
-  entities:
-  - uid: 7151
-    components:
-    - type: Transform
-      parent: 7150
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7150
-- proto: RMCGunCasePistolM1984
-  entities:
-  - uid: 7124
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7125
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7126
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7127
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7128
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7129
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7130
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
-  - uid: 7131
-    components:
-    - type: Transform
-      parent: 7123
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7123
 - proto: RMCGunCaseRevolverRSh9
   entities:
   - uid: 19953
@@ -24582,72 +24284,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 139.47884,-95.50014
-- proto: RMCHandsVeteranRoyalMarine
-  entities:
-  - uid: 379
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 380
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 381
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 382
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 383
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 385
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 386
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 605
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
 - proto: RMCHazardVestBlack
   entities:
   - uid: 3688
@@ -24739,100 +24375,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 82.5949,107.132454
-- proto: RMCHeadRoyalBeanie
-  entities:
-  - uid: 387
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 588
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 593
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 595
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-- proto: RMCHeadRoyalBeret
-  entities:
-  - uid: 352
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-  - uid: 356
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-  - uid: 596
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 597
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 598
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-- proto: RMCHeadRoyalHelmet
-  entities:
-  - uid: 353
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-  - uid: 358
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
 - proto: RMCHeadRoyalTurban
   entities:
   - uid: 165
@@ -24996,148 +24538,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 61.695183,105.75648
-- proto: RMCJacketParaCombatJacket
-  entities:
-  - uid: 354
-    components:
-    - type: Transform
-      parent: 351
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 351
-- proto: RMCJumpsuitMarineParaL88
-  entities:
-  - uid: 576
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 831
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-  - uid: 833
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-  - uid: 872
-    components:
-    - type: Transform
-      parent: 830
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 830
-  - uid: 7208
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7215
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7216
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7217
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7218
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7220
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-- proto: RMCJumpsuitMarineRoyalPVE
-  entities:
-  - uid: 378
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 599
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 600
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 601
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 602
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
-  - uid: 604
-    components:
-    - type: Transform
-      parent: 377
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 377
 - proto: RMCJumpsuitTSEPA
   entities:
   - uid: 3676
@@ -25656,16 +25056,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 82.5,111.5
-  - uid: 19647
-    components:
-    - type: Transform
-      parent: 1
-      pos: 85.5,110.5
-  - uid: 19648
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,107.5
   - uid: 19649
     components:
     - type: Transform
@@ -25711,12 +25101,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 72.5,117.5
-  - uid: 19660
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: 73.5,123.5
   - uid: 19661
     components:
     - type: Transform
@@ -26006,303 +25390,6 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 65.5,-46.5
-- proto: RMCLockerGunRed
-  entities:
-  - uid: 172
-    components:
-    - type: Transform
-      parent: 1
-      pos: 85.5,113.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 174
-          - 173
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 346
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,113.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 347
-          - 349
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 351
-    components:
-    - type: Transform
-      parent: 1
-      pos: 85.5,110.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 357
-          - 356
-          - 355
-          - 354
-          - 353
-          - 352
-          - 358
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 359
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,111.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 360
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 628
-    components:
-    - type: Transform
-      parent: 1
-      pos: 85.5,111.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 629
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 632
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,112.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 633
-          - 637
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 830
-    components:
-    - type: Transform
-      parent: 1
-      pos: 87.5,110.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 831
-          - 832
-          - 833
-          - 834
-          - 835
-          - 870
-          - 872
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 877
-    components:
-    - type: Transform
-      parent: 1
-      pos: 85.5,112.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorTWE
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 879
-          - 878
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 7047
-    components:
-    - type: Transform
-      parent: 1
-      pos: 73.5,124.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorUA
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 7048
-          - 7049
-          - 7050
-          - 7051
-          - 7052
-          - 7053
-          - 7054
-          - 7055
-          - 7056
-          - 7057
-          - 7058
-          - 7059
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 7123
-    components:
-    - type: Transform
-      parent: 1
-      pos: 73.5,121.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorUA
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 7131
-          - 7130
-          - 7129
-          - 7128
-          - 7127
-          - 7126
-          - 7125
-          - 7124
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 7137
-    components:
-    - type: Transform
-      parent: 1
-      pos: 73.5,123.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorUA
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 7146
-          - 7145
-          - 7144
-          - 7143
-          - 7142
-          - 7141
-          - 7140
-          - 7139
-          - 7138
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
-  - uid: 7150
-    components:
-    - type: Transform
-      parent: 1
-      pos: 73.5,122.5
-    - type: AccessReader
-      accessListsOriginal:
-      - - CMAccessArmory
-      access:
-      - - AU14AccessAmbassadorUA
-    - type: ContainerContainer
-      containers:
-        entity_storage: !type:Container
-          ents:
-          - 7151
-          - 7152
-          showEnts: False
-          occludes: True
-        paper_label: !type:ContainerSlot
-          ent: null
-          showEnts: False
-          occludes: True
 - proto: RMCLockerSecureSafe
   entities:
   - uid: 188
@@ -26859,96 +25946,6 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 18995
-- proto: RMCOuterClothingExternalWebbingBlack
-  entities:
-  - uid: 7222
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7223
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7224
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7225
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7227
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7228
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7229
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7230
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7231
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7232
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
-  - uid: 7234
-    components:
-    - type: Transform
-      parent: 7207
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7207
 - proto: RMCOverwatchCameraTripod
   entities:
   - uid: 3689
@@ -26990,50 +25987,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: 137.5,-63.5
     - type: TacticalMapComputer
-- proto: RMCPacketGrenadeM74AGMSStarShellFilled
-  entities:
-  - uid: 7048
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7049
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7050
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7051
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-- proto: RMCPacketGrenadeSmokeFilled
-  entities:
-  - uid: 7053
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
 - proto: RMCPatchPeace
   entities:
   - uid: 4190
@@ -27326,20 +26279,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 143.5,-63.5
-- proto: RMCPodDoorAlmayer
-  entities:
-  - uid: 178
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: 86.5,114.5
-  - uid: 7148
-    components:
-    - type: Transform
-      parent: 1
-      rot: -1.5707963267948966 rad
-      pos: 71.5,123.5
 - proto: RMCPodDoorButtonBigRedResearch
   entities:
   - uid: 5550
@@ -28369,6 +27308,12 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 139.5,-58.5
+  - uid: 19962
+    components:
+    - type: Transform
+      parent: 1
+      rot: -1.5707963267948966 rad
+      pos: 137.5,-62.5
 - proto: RMCTablePrisonBeige
   entities:
   - uid: 10064
@@ -28596,8 +27541,10 @@ entities:
   - uid: 5573
     components:
     - type: Transform
-      parent: 1
-      pos: 22.115759,111.257835
+      parent: 4517
+    - type: Physics
+      canCollide: False
+    - type: CMULastHolder
 - proto: RMCVehicleKeyDuplicator
   entities:
   - uid: 19600
@@ -57341,6 +56288,11 @@ entities:
       pos: -13.5,5.5
 - proto: RMCWallKutjevoRockBorder
   entities:
+  - uid: 141
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,111.5
   - uid: 142
     components:
     - type: Transform
@@ -57441,6 +56393,16 @@ entities:
     - type: Transform
       parent: 1
       pos: 117.5,123.5
+  - uid: 173
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,108.5
+  - uid: 174
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,109.5
   - uid: 177
     components:
     - type: Transform
@@ -57826,6 +56788,181 @@ entities:
     - type: Transform
       parent: 1
       pos: 109.5,105.5
+  - uid: 346
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,112.5
+  - uid: 347
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,111.5
+  - uid: 349
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,112.5
+  - uid: 351
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,110.5
+  - uid: 352
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,113.5
+  - uid: 353
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,113.5
+  - uid: 354
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,112.5
+  - uid: 355
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,107.5
+  - uid: 356
+    components:
+    - type: Transform
+      parent: 1
+      pos: 86.5,106.5
+  - uid: 357
+    components:
+    - type: Transform
+      parent: 1
+      pos: 73.5,123.5
+  - uid: 358
+    components:
+    - type: Transform
+      parent: 1
+      pos: 73.5,121.5
+  - uid: 359
+    components:
+    - type: Transform
+      parent: 1
+      pos: 73.5,122.5
+  - uid: 360
+    components:
+    - type: Transform
+      parent: 1
+      pos: 73.5,124.5
+  - uid: 361
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,110.5
+  - uid: 363
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,109.5
+  - uid: 364
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,107.5
+  - uid: 365
+    components:
+    - type: Transform
+      parent: 1
+      pos: 85.5,113.5
+  - uid: 366
+    components:
+    - type: Transform
+      parent: 1
+      pos: 85.5,111.5
+  - uid: 367
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,111.5
+  - uid: 368
+    components:
+    - type: Transform
+      parent: 1
+      pos: 85.5,112.5
+  - uid: 369
+    components:
+    - type: Transform
+      parent: 1
+      pos: 85.5,110.5
+  - uid: 372
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,108.5
+  - uid: 373
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,107.5
+  - uid: 374
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,110.5
+  - uid: 375
+    components:
+    - type: Transform
+      parent: 1
+      pos: 72.5,121.5
+  - uid: 376
+    components:
+    - type: Transform
+      parent: 1
+      pos: 73.5,125.5
+  - uid: 377
+    components:
+    - type: Transform
+      parent: 1
+      pos: 72.5,122.5
+  - uid: 378
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,106.5
+  - uid: 379
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,113.5
+  - uid: 380
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,109.5
+  - uid: 381
+    components:
+    - type: Transform
+      parent: 1
+      pos: 72.5,125.5
+  - uid: 382
+    components:
+    - type: Transform
+      parent: 1
+      pos: 88.5,108.5
+  - uid: 383
+    components:
+    - type: Transform
+      parent: 1
+      pos: 72.5,123.5
+  - uid: 385
+    components:
+    - type: Transform
+      parent: 1
+      pos: 72.5,124.5
+  - uid: 386
+    components:
+    - type: Transform
+      parent: 1
+      pos: 87.5,106.5
   - uid: 404
     components:
     - type: Transform
@@ -129154,24 +128291,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 59.31162,-63.307182
-- proto: RMCWeaponLauncherM81
-  entities:
-  - uid: 7054
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
-  - uid: 7055
-    components:
-    - type: Transform
-      parent: 7047
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 7047
 - proto: RMCWeaponPistolM82FEmpty
   entities:
   - uid: 115
@@ -129741,6 +128860,22 @@ entities:
     - type: Transform
       parent: 1
       pos: 75.5,-30.5
+- proto: WarpPoint
+  entities:
+  - uid: 19971
+    components:
+    - type: MetaData
+      name: Офис связного Мы-Я
+    - type: Transform
+      parent: 1
+      pos: 139.5,-63.5
+  - uid: 19973
+    components:
+    - type: MetaData
+      name: Колониальная логистика
+    - type: Transform
+      parent: 1
+      pos: 19.5,114.5
 - proto: WoodenSupportBeam
   entities:
   - uid: 33

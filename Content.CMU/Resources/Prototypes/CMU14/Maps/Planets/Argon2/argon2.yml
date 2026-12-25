@@ -7,7 +7,7 @@
   - type: RMCPlanetMapPrototype
     votename: "Argon 2"
     mapId: RUMCArgon2
-    lorePrimer:
+    lorePrimer: 
     allegiance: UA
     camouflage: Jungle
     announcement: "Welcome Argon-2."
@@ -19,9 +19,6 @@
     - RMC
     - VAIPO
     - BEAR
-    - UPP
-    - HAZOPS
-    - ProdigySF
     platoonsOpfor:
     - HAZOPS
     - UPP
@@ -81,7 +78,7 @@
       AU14JobLEOBase: AU14JobCivilianCMBDeputy
     jobScalingFof: DefaultGovforOpforScale
     jobScalingIns: DefaultInsurgencyScale
-
+    
 - type: gameMap
   id: RUMCArgon2
   mapName: Argon 2
@@ -108,7 +105,7 @@
         - type: StationJobs
           availableJobs:
             AU14JobCivilianColonist: [-1, -1]
-            AU14JobCivilianJournalist: [1, 1]
+            AU14JobCivilianJournalist: [1, 2]
 
             # Colony Service
             AU14JobCivilianHeadOfService: [1, 1]
@@ -134,14 +131,19 @@
             # Corporate
             AU14JobCivilianCorporateLiaison: [1, 1]
             AU14JobCivilianCorporateAssistant: [1, 1]
-
-            AU14JobCivilianScientist: [8, 8]
+            
+            CMUJobCorporateLeadResearcher: [1, 1]
+            AU14JobCivilianScientist: [6, 6]
+            CMUJobWYSecuritySergeant: [1, 1]
             AU14JobWYGuard: [8, 8]
+            RuMCJobCorporateSynthetic: [1, 1]
 
             # Security/LEO
             AU14JobCivilianCMBMarshal: [1, 1]
-            AU14JobCivilianCMBDeputy: [5, 5]
+            AU14JobCivilianCMBDeputy: [4, 4]
             AU14JobCivilianCMBDetective: [1, 1]
+            CMUJobCMBWarden: [1, 1]
+            CMUJobCMBGuard: [1, 1]
 
             AU14JobCivilianCWPSMarshal: [1, 1]
             AU14JobCivilianCWPSRanger: [3, 3]
@@ -160,7 +162,7 @@
             AU14JobCivilianPhysician: [4, 4]
             AU14JobCivilianNurse: [3, 3]
             AU14JobCivilianEthicsAndWellnessAdvisor: [1, 1]
-            AU14JobCivilianEmergencyResponseOfficer: [1, 1]
+            AU14JobCivilianEmergencyResponseOfficer: [1, 2]
 
             # Orbital
             AU14JobCivilianOrbitalArbiter: [1, 1]
@@ -168,4 +170,5 @@
 
             # Other
             AU14JobMobBoss : [1, 1]
-            AU14JobMobGoon: [3, 5]
+            AU14JobMobGoon: [6, 6]
+
