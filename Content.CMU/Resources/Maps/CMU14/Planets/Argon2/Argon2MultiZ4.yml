@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.3
   forkId: ""
   forkVersion: ""
-  time: 12/23/2026 14:44:23
+  time: 12/24/2026 19:24:19
   entityCount: 22594
 maps:
 - 1
@@ -1194,6 +1194,372 @@ entities:
       areaEntities: {}
     - type: GravityShake
       shakeTimes: 10
+    - type: MapAtmosphere
+    - type: ZBuildableMap
+      stoneWater:
+        threshold: 0.72
+        seedOffset: 2
+        octaves: 2
+        frequency: 0.035
+      stoneOreVeins:
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallIron
+        chancePerChunk: 0.15
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCopper
+        chancePerChunk: 0.12
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: CMURockWallZinc
+        chancePerChunk: 0.12
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallAluminum
+        chancePerChunk: 0.1
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallLead
+        chancePerChunk: 0.08
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallSilver
+        chancePerChunk: 0.02
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallGold
+        chancePerChunk: 0.02
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallChrome
+        chancePerChunk: 0.05
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCobalt
+        chancePerChunk: 0.05
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallTungsten
+        chancePerChunk: 0.04
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallCokeCoal
+        chancePerChunk: 0.1
+      - radius: 3
+        minGroupSize: 4
+        maxGroupSize: 8
+        entity: RUMCRockWallPlatinum
+        chancePerChunk: 0.015
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallRawDiamond
+        chancePerChunk: 0.004
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallEmerald
+        chancePerChunk: 0.005
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallRuby
+        chancePerChunk: 0.005
+      - radius: 0
+        minGroupSize: 1
+        maxGroupSize: 1
+        entity: RUMCRockWallAlexandrite
+        chancePerChunk: 0.004
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallQuartz
+        chancePerChunk: 0.05
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallSaltpeter
+        chancePerChunk: 0.04
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallCinnabar
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallAsbestos
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallFluorite
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallBeryllium
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallColtan
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallPhosphorus
+        chancePerChunk: 0.03
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallTrimorid
+        chancePerChunk: 0.02
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallLaxanite
+        chancePerChunk: 0.02
+      - radius: 2
+        minGroupSize: 2
+        maxGroupSize: 4
+        entity: RUMCRockWallLaytoite
+        chancePerChunk: 0.02
+      stoneFloorTiles:
+      - FloorBasalt
+      stoneDeposits:
+      - entity: RUMCOreDepositStone
+        chancePerChunk: 0.35
+      - entity: RUMCOilDeposit
+        chancePerChunk: 0.12
+      stoneCaves:
+        threshold: 0.47
+        seedOffset: 1
+        frequency: 0.05
+      stoneCaveDecor:
+      - entity: RMCRock07
+      - entity: RUMCOilDeposit
+        chance: 0.02
+      requiredDigTool:
+        tags:
+        - Pickaxe
+      depthBiomes:
+      - stoneRockEntity: RUMCClayWall
+        stoneFloorTiles:
+        - FloorPlanetDirt
+        requiredEntryTool:
+          components:
+          - Shovel
+          - RMCShovel
+        requiredDigTool:
+          components:
+          - Shovel
+          - RMCShovel
+        oreVeins:
+        - entity: RUMCClayWallCoal
+          chancePerChunk: 0.3
+        - entity: RUMCClayWallCokeCoal
+          chancePerChunk: 0.2
+        name: Clay Layer
+        dungeonConfigs: []
+        depthTo: -2
+        depthFrom: -1
+        deposits: []
+        caves:
+          threshold: 0.55
+          seedOffset: 1
+          frequency: 0.08
+        caveDecor:
+        - entity: RUMCOilDeposit
+          chance: 0.01
+      - waterEntity: RUMCCaveLava
+        water:
+          threshold: 0.68
+          seedOffset: 2
+          octaves: 2
+          frequency: 0.035
+        stoneRockEntity: RUMCBlackRockWall
+        stoneFloorTiles:
+        - RUMCFloorBlackBasalt
+        requiredEntryTool:
+          tags:
+          - Jackhammer
+        requiredDigTool:
+          tags:
+          - Jackhammer
+        oreVeins:
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallSilver
+          chancePerChunk: 0.12
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallGold
+          chancePerChunk: 0.1
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallTitanium
+          chancePerChunk: 0.12
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallPlatinum
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallUranium
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallIron
+          chancePerChunk: 0.1
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallCopper
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: CMUBlackRockWallZinc
+          chancePerChunk: 0.08
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallAluminum
+          chancePerChunk: 0.07
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallLead
+          chancePerChunk: 0.05
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallChrome
+          chancePerChunk: 0.04
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallCobalt
+          chancePerChunk: 0.04
+        - radius: 3
+          minGroupSize: 4
+          maxGroupSize: 8
+          entity: RUMCBlackRockWallTungsten
+          chancePerChunk: 0.03
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallQuartz
+          chancePerChunk: 0.04
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallSaltpeter
+          chancePerChunk: 0.03
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallCinnabar
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallAsbestos
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallFluorite
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallBeryllium
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallColtan
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallPhosphorus
+          chancePerChunk: 0.02
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallTrimorid
+          chancePerChunk: 0.015
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallLaxanite
+          chancePerChunk: 0.015
+        - radius: 2
+          minGroupSize: 2
+          maxGroupSize: 4
+          entity: RUMCBlackRockWallLaytoite
+          chancePerChunk: 0.015
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallRawDiamond
+          chancePerChunk: 0.15
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallEmerald
+          chancePerChunk: 0.2
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallRuby
+          chancePerChunk: 0.2
+        - radius: 0
+          minGroupSize: 1
+          maxGroupSize: 1
+          entity: RUMCBlackRockWallAlexandrite
+          chancePerChunk: 0.15
+        name: Black Stone Layer
+        dungeonConfigs: []
+        depthTo: -2147483648
+        depthFrom: -10
+        deposits:
+        - entity: RUMCOreDepositDarkStone
+          chancePerChunk: 0.35
+        - entity: RUMCOilDeposit
+          chancePerChunk: 0.15
+        caves:
+          threshold: 0.42
+          seedOffset: 1
+          frequency: 0.05
+        caveDecor:
+        - entity: RUMCOilDeposit
+          chance: 0.03
+      collapseResources:
+        RUMCClayWall: RUMCClayLump
+        RUMCBlackRockWall: RUMCBlackStoneItem
+      caverns: {}
 - proto: AU14FlightStairs
   entities:
   - uid: 2
