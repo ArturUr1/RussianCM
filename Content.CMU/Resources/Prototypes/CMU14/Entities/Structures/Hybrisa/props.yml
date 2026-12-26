@@ -48,20 +48,17 @@
     channel: Equipment
     idleLoad: 50
     activeLoad: 50
-  - type: ActivatableUI
-    key: enum.CMUSlotMachineUiKey.Key
   - type: UserInterface
     interfaces:
       enum.CMUSlotMachineUiKey.Key:
         type: CMUSlotMachineBui
-  - type: ActivatableUIBlacklist
-    blacklist:
-      components:
-      - Xeno
   # CM13's reels (lemon, star, bomb, biohazard, apple, seven, dollar), with Balatro-style chip values. The bomb is a
   # HE grenade, the biohazard a gold ingot, and a diamond was added. The seven (index 5) is still the jackpot.
   # The owner can rename, re-value and reskin each symbol from symbolLibrary.
   - type: CMUSlotMachine
+    hackMatchChance: 0.003 # RuMC edit 0.3 -> 0.003
+    spinPrice: 10 # RuMC edit 5 -> 10
+    minSpinPrice: 10 # RuMC edit 1 -> 10
     symbolLibrary:
     - RUMCPlasteelIngot
     - IngotGold
@@ -134,7 +131,7 @@
     - name: cmu-slot-symbol-diamond
       sprite: { entity: RUMCGemDiamondItem }
       chips: 35
-      weight: 1
+      weight: 2 # RuMC edit 1 -> 2
       suit: white
   - type: Damageable
   - type: Injurable
@@ -151,8 +148,7 @@
         sound:
           collection: MetalBreak
 
-# Bought from the colony ASRS: not the colony's, it belongs to whoever claims it first. It arrives empty, and a
-# rigged one gives itself away a little more often.
+# A mob-built machine starts empty and can be claimed by a Colony or Neroid mob member.
 - type: entity
   parent: CMUHybrisaMachineryComputerHybrisaMiscSlotmachine
   id: CMUSlotMachinePrivate
@@ -169,10 +165,18 @@
   parent: BaseFlatpack
   id: CMUSlotMachinePrivateFlatpack
   name: slot machine flatpack
-  description: A flatpack for a slot machine. Unpack it with a multitool.
+  description: A slot machine flatpack. A mob member can assemble it with a multitool.
   components:
+  - type: Construction
+    graph: CMUSlotMachineFlatpack
+    node: flatpack
+  - type: WhitelistPickupBy
+    whitelist:
+      components: [ CMUMobMember, CMUInsurgentCasinoMember ]
   - type: Flatpack
     entity: CMUSlotMachinePrivate
+    unpackWhitelist:
+      components: [ CMUMobMember, CMUInsurgentCasinoMember ]
 
 - type: entity
   parent: CMUPropBase

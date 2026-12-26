@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using Content.Server._RMC14.Chat.Chat;
 using Content.Shared.CMU14.Yautja;
+using Content.Server.CMU14.Chat; // CMU14
 using Content.Shared._RMC14.Chat;
 using Content.Shared._RMC14.Xenonids;
 using Content.Shared.Chat;
@@ -73,10 +74,14 @@ public sealed partial class ChatSystem
         EntityUid source,
         ChatTransmitRange range,
         NetUserId? author = null,
-        string? speechStyleClass = null)
+        // CMU14: string? speechStyleClass = null)
+        string? speechStyleClass = null, List<string>? heard = null)
     {
         foreach (var (session, data) in GetRecipients(source, VoiceRange, channel == ChatChannel.Local ? ChatRecipientPurpose.Speech : ChatRecipientPurpose.NonSpeech))
         {
+            if (CMUMutedTv(source, session)) // CMU14
+                continue;
+
             if ((channel == ChatChannel.Local || channel == ChatChannel.Emotes) &&
                 !CanHearYautjaLocalSpeech(source, session, data))
             {
@@ -100,6 +105,10 @@ public sealed partial class ChatSystem
             else
                 RaiseLocalEvent(source, ref ev);
 
+            // CMU14: record recipients only after the final delivery decision.
+            if (!ev.EntHideChat && session.AttachedEntity != source)
+                heard?.Add(session.Name + (data.Observer ? " (observer)" : ""));
+
             _chatManager.ChatMessageToOne(
                 channel,
                 ev.Message,
@@ -120,7 +129,8 @@ public sealed partial class ChatSystem
                 null,
                 MessageRangeHideChatForReplay(range),
                 speechStyleClass: speechStyleClass ??
-                                  CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                                  // CMU14: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                                  EntityManager.GetSpeechBubbleStyle(source),
                 repeatCheckSender: !HasComp<ChatRepeatIgnoreSenderComponent>(source)));
     }
 

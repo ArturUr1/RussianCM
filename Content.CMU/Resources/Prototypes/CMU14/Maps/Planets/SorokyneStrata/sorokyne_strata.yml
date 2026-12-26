@@ -16,6 +16,7 @@
     - BEAR
     - LACN
     - CMBCIU
+    - ProdigySF
     platoonsOpfor:
     - USCM
     - WEYU
@@ -102,7 +103,7 @@
           availableJobs:
 
             AU14JobCivilianColonist: [-1, -1]
-            AU14JobCivilianJournalist: [1, 1]
+            AU14JobCivilianJournalist: [2, 2]
 
             # Colony Service
             AU14JobCivilianHeadOfService: [1, 1]

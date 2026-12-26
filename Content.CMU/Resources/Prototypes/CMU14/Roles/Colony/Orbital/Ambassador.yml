@@ -32,6 +32,8 @@
     - GOVFOR
   - type: Marine
     Faction: govfor
+  - type: CMURecoveryCaller
+    faction: CCA
   - type: Ambassador
 
   name: au14-job-name-civilianambassadorcca
@@ -78,6 +80,8 @@
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianAmbassadorCCA
+  - type: CMUSpawnPointExtraJobs # RuCM changes — CFB-10: staff share the embassy marker.
+    jobs: [RuCMJobEmbassyIntelligenceCCA] # RuCM changes — CFB-10
   - type: Sprite
     state: syn_spawn
 
@@ -91,13 +95,16 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 # ├──[ CLF ]─────────────────────────────────────────────────────────┤
 
@@ -135,6 +142,8 @@
     - GOVFOR
   - type: Marine
     Faction: govfor
+  - type: CMURecoveryCaller
+    faction: ICSC
   - type: Ambassador
 
   name: au14-job-name-civilianambassadoricsc
@@ -181,6 +190,8 @@
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianAmbassadorICSC
+  - type: CMUSpawnPointExtraJobs # RuCM changes — CFB-10: staff share the embassy marker.
+    jobs: [RuCMJobEmbassyIntelligenceICSC] # RuCM changes — CFB-10
   - type: Sprite
     state: syn_spawn
 
@@ -196,13 +207,16 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: job
   parent: CMJobBase
@@ -236,9 +250,11 @@
       state: twe_ambassador
   - type: NpcFactionMember
     factions:
-    - GOVFOR
+    - CMUTWE
   - type: Marine
-    Faction: govfor
+    Faction: ""
+  - type: CMURecoveryCaller
+    faction: TWE
   - type: Ambassador
 
   name: au14-job-name-civilianambassadortwe
@@ -285,6 +301,8 @@
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianAmbassadorTWE
+  - type: CMUSpawnPointExtraJobs # RuCM changes — CFB-10: staff share the embassy marker.
+    jobs: [RuCMJobEmbassyIntelligenceTWE] # RuCM changes — CFB-10
   - type: Sprite
     state: syn_spawn
 
@@ -298,13 +316,16 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: job
   parent: CMJobBase
@@ -342,6 +363,8 @@
   # - CMUVAI
   - type: Marine
   # Faction: ""
+  - type: CMURecoveryCaller
+    faction: UA
   - type: Ambassador
 
   name: au14-job-name-civilianambassadorua
@@ -388,6 +411,8 @@
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianAmbassadorUA
+  - type: CMUSpawnPointExtraJobs # RuCM changes — CFB-10: staff share the embassy marker.
+    jobs: [RuCMJobEmbassyIntelligenceUA] # RuCM changes — CFB-10
   - type: Sprite
     state: syn_spawn
 
@@ -401,13 +426,17 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
+  - RecruiterPatchesAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 - type: job
   parent: CMJobBase
@@ -441,9 +470,11 @@
       state: upp_ambassador
   - type: NpcFactionMember
     factions:
-    - GOVFOR
+    - AUUpp
   - type: Marine
-    Faction: govfor
+    Faction: ""
+  - type: CMURecoveryCaller
+    faction: UPP
   - type: Ambassador
 
   name: au14-job-name-civilianambassadorupp
@@ -490,6 +521,8 @@
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianAmbassadorUPP
+  - type: CMUSpawnPointExtraJobs # RuCM changes — CFB-10: staff share the embassy marker.
+    jobs: [RuCMJobEmbassyIntelligenceUPP] # RuCM changes — CFB-10
   - type: Sprite
     state: syn_spawn
 
@@ -503,10 +536,13 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14

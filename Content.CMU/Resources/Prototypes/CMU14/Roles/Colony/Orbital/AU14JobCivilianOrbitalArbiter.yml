@@ -69,7 +69,7 @@
 - type: entity
   parent: AU14IDCardBaseCivilianNoIFF
   id: AU14IDCardOrbitalArbiter
-  name: orbital arbiter ID card
+  name: ICC Arbiter ID card
   components:
   - type: PresetIdCard
     job: AU14JobCivilianOrbitalArbiter
@@ -82,6 +82,8 @@
     shoes: RMCShoesLaceup
     id: AU14IDCardOrbitalArbiter
     ears: AU14OrbitalHeadsetManagement
+    pocket1: CMUOrbitalRecordsTablet
+    pocket2: RMCSpaceCash50
     back: CMSatchel
   storage:
     back:
@@ -96,7 +98,7 @@
 - type: entity
   parent: CMSpawnPointJobBase
   id: AU14SpawnPointOrbitalArbiter
-  name: Spawn Point Orbital Arbiter
+  name: Spawn Point ICC Arbiter
   components:
   - type: SpawnPoint
     job_id: AU14JobCivilianOrbitalArbiter
@@ -109,12 +111,15 @@
   groups:
   - CivSatchelAU14
   - CMUCorporateSkirts
+  - CivFootwearAU14
+  - CivHatsAU14
+  - CivGlassesAU14
+  - CivJumpsuitAU14
+  - CivJacketAU14
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
   - SmokablesRMC
-  - EyewearRMC
   - MasksRMC
-  - HeadwearCLFAU14
 
 # ├──[ ORBITAL COUNSEL ]─────────────────────────────────────────────┤

@@ -1,7 +1,9 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforNeroidRegionMob
   ballotId: 10
+  ruMCBallot: false # RuMC edit
   definition:
+    casinoPrivileges: true
     metadata:
       title: cmu-insfor-faction-neroid-region-mob-title
       description: cmu-insfor-faction-neroid-region-mob-desc

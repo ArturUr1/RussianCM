@@ -15,13 +15,15 @@
         crate: CMUCrateHESCO
       - cost: 600
         crate: AU14CrateConcreteBags
+      - cost: 1200
+        crate: CMUCrateReinforcedConcreteBags
       - cost: 700
         crate: RMCCrateMetalSheets
       - cost: 800
         crate: RMCCratePlasteelSheets
       - cost: 650
         crate: RMCCrateGlassSheets
-      - cost: 350 # RuMC edit
+      - cost: 100
         crate: RMCCrateWoodenPlanks
     - name: Engineering
       entries:
@@ -220,6 +222,8 @@
         crate: RMCCrateMortarShellIncendiary
       - cost: 750
         crate: CMUCrateMortarShellWP
+      - cost: 550
+        crate: CMUCrateMortarShellFrag # 12 shells
       - cost: 800
         crate: AU14CrateMortarShellHEATMP
       - cost: 950
@@ -561,6 +565,8 @@
         crate: RMCCrateBoxShellsShotgunFlechette
       - cost: 300
         crate: RMCCrateBoxShellsShotgunBuckshot
+      - cost: 300
+        crate: CMUCrateBoxShellsShotgunBeanbag
       - cost: 1000
         crate: AU14CrateM7SLAWAPRocket
       - cost: 1250

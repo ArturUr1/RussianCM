@@ -41,7 +41,8 @@ public sealed partial class CMUXenoDirectSporeInfectSystem : EntitySystem
         if (target == null || TerminatingOrDeleted(target.Value))
             return;
 
-        if (!_xeno.CanAbilityAttackTarget(xeno, target.Value))
+        if (!_xeno.CanAbilityAttackTarget(xeno, target.Value) ||
+            _hive.IsAllyOfHive(target.Value, _hive.GetHive(xeno.Owner)))
         {
             _popup.PopupEntity(
                 Loc.GetString("cmu-xeno-direct-spore-infect-invalid"),
@@ -123,13 +124,14 @@ public sealed partial class CMUXenoDirectSporeInfectSystem : EntitySystem
         if (TerminatingOrDeleted(target))
             return;
 
-        if (!_xeno.CanAbilityAttackTarget(xeno, target))
+        if (!_xeno.CanAbilityAttackTarget(xeno, target) ||
+            _hive.IsAllyOfHive(target, _hive.GetHive(xeno.Owner)))
             return;
 
         if (_mobState.IsDead(target))
             return;
 
-        if (HasComp<VictimInfectedComponent>(target))
+        if (HasComp<VictimInfectedComponent>(target) || HasComp<CMUPathogenWalkerComponent>(target))
             return;
 
         if (!_xenoPlasma.TryRemovePlasmaPopup(xeno.Owner, xeno.Comp.PlasmaCost))

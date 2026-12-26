@@ -1,6 +1,7 @@
 - type: cmuInsurgencyFaction
   id: CMUInsforUPPCLF
   ballotId: 9
+  ruMCBallot: false # RuMC edit
   definition:
     metadata:
       title: cmu-insfor-faction-upp-clf-title
@@ -32,6 +33,10 @@
         sections:
         - name: Weapons
           entries:
+          - id: CMStunbaton
+            amount: 3
+            points: 1
+            max: 3
           - id: RMCWeaponSMGType64
             amount: 10
             points: 4
@@ -355,6 +360,10 @@
             amount: 20
             points: 2
             max: 20
+          - id: CM14IED155mm
+            amount: 2
+            points: 10
+            max: 2
           - id: AU14IEDLarge
             amount: 2
             points: 5
@@ -375,6 +384,10 @@
             amount: 4
             points: 5
             max: 4
+          - id: CMUExplosiveAntitankMineM19
+            amount: 2
+            points: 5
+            max: 1
           - id: RMCExplosivePlastic
             amount: 2
             points: 8

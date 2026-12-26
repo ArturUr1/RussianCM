@@ -4,6 +4,7 @@ using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Server.CMU14.Radio; // cmu edit
 using Content.Server.Power.Components;
+using Content.Shared.CMU14.Intel; // CMU14
 using Content.Shared.CMU14.Yautja;
 using Content.Server._RMC14.Language.Systems;
 using Content.Shared._RMC14.Chat;
@@ -36,6 +37,7 @@ namespace Content.Server.Radio.EntitySystems;
 /// <inheritdoc/>
 public sealed partial class RadioSystem : SharedRadioSystem
 {
+    [Dependency] private Content.Server.CMU14.Callsigns.AU14CallsignSystem _callsigns = default!; // CMU14
     [Dependency] private INetManager _netMan = default!;
     [Dependency] private IReplayRecordingManager _replay = default!;
     [Dependency] private IAdminLogManager _adminLogger = default!;
@@ -95,6 +97,8 @@ public sealed partial class RadioSystem : SharedRadioSystem
             actor.PlayerSession.Channel);
 
         _netMan.ServerSendMessage(msg, actor.PlayerSession.Channel);
+        EntityManager.System<Content.Server.Administration.Logs.CMUIncidentSceneSystem>().RecordHeard(ent.Owner, msg.Message); // CMU14
+        // CMU14
 
         // RuCM TTS relay
         var relay = new IntrinsicRadioReceiveRelayEvent(args);
@@ -355,9 +359,11 @@ public sealed partial class RadioSystem : SharedRadioSystem
         }
 
         if (name != Name(messageSource))
-            _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} as {name} on {channel.LocalizedName} in {currentLanguage}: {message}");
+            // CMU14 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} as {name} on {channel.LocalizedName} in {currentLanguage}: {message}");
+            _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} as {name} on {channel.LocalizedName} in {currentLanguage}: {new Content.Server.Administration.Logs.CMULogSpeech(message, message, Channel: channel.LocalizedName, Accent: channel.Color.ToHex()):spoken}");
         else
-            _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName} in {currentLanguage}: {message}");
+            // CMU14 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName} in {currentLanguage}: {message}");
+            _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName} in {currentLanguage}: {new Content.Server.Administration.Logs.CMULogSpeech(message, message, Channel: channel.LocalizedName, Accent: channel.Color.ToHex()):spoken}");
 
         var replayChat = new ChatMessage(
             ChatChannel.Radio,
@@ -412,7 +418,14 @@ public sealed partial class RadioSystem : SharedRadioSystem
 
     private string GetRadioSpeakerName(EntityUid messageSource, RadioChannelPrototype channel, string voiceName)
     {
+        // CMU14: a callsign replaces the entire label, including job and fireteam prefixes.
+        if (_callsigns.GetRadioCallsign(messageSource, channel) is { } callsign)
+            return FormattedMessage.EscapeText(callsign);
+
         var name = FormattedMessage.EscapeText(voiceName);
+        // CMU14: squad, job and fireteam prefixes would disclose the officer's cover.
+        if (EntityManager.IsUndercover(messageSource))
+            return name;
 
         if (TryComp(messageSource, out JobPrefixComponent? prefix))
         {

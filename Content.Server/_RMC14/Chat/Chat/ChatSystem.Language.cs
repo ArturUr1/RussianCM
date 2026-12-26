@@ -1,7 +1,9 @@
 using Content.Server.Chat.Managers;
+using Content.Server.Administration.Logs; // CMU14
 using Content.Server.Players;
 using Content.Server._RMC14.Chat.Chat;
 using Content.Shared.CMU14.Yautja;
+using Content.Server.CMU14.Chat; // CMU14
 using Content.Shared._RMC14.Chat;
 using Content.Shared._RMC14.IdentityManagement;
 using Content.Shared._RMC14.Language;
@@ -30,6 +32,8 @@ namespace Content.Server.Chat.Systems;
 
 public sealed partial class ChatSystem
 {
+    [Dependency] private Content.Server.CMU14.Language.MaskedVoiceSystem _maskedVoice = default!; // CMU14
+
     public ProtoId<LanguagePrototype> GetCurrentLanguageForSpeech(EntityUid source) // CMU14: share resolved speech language with recipient filtering
     {
         var currentLanguage = _language.GetCurrentLanguage(source);
@@ -97,7 +101,8 @@ public sealed partial class ChatSystem
         if (needsSpeech && !_actionBlocker.CanSpeak(source) && !ignoreActionBlocker)
             return;
 
-        var message = TransformSpeech(source, markedMessage);
+        // CMU14: vocal accents and stutters do not affect gestures.
+        var message = needsSpeech ? TransformSpeech(source, markedMessage) : markedMessage;
         if (message.Length == 0)
             return;
 
@@ -143,7 +148,10 @@ public sealed partial class ChatSystem
             ("fontSize", sizeToUse),
             ("message", "{0}"));
 
-        SendInVoiceRangeWithLanguage(
+        // CMU14: capture actual delivery after hearing, language and visibility checks.
+        var heard = new List<string>();
+        // SendInVoiceRangeWithLanguage(
+        SendInVoiceRangeWithLanguage(heard,
             ChatChannel.Local,
             speakerProcessedMessage,
             wrappedMessageTemplate,
@@ -165,7 +173,10 @@ public sealed partial class ChatSystem
             ? originalMessage
             : $"original: {originalMessage}, transformed: {speakerProcessedMessage}";
         var logName = name != Name(source) ? $" as {name}" : string.Empty;
-        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user}{logName} in {language}: {logMessage}.");
+        // CMU14: _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user}{logName} in {language}: {logMessage}.");
+        CMUCheckSpeech(source, originalMessage);
+        // CMU14: _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user}{logName} in {language}: {logMessage}. | Heard by: {string.Join(", ", heard):listeners}");
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Say from {ToPrettyString(source):user}{logName} in {language}: {new CMULogSpeech(logMessage, speakerProcessedMessage, EntityManager.GetSpeechBubbleStyle(source), languageIcon):spoken}. | Heard by: {string.Join(", ", heard):listeners}");
     }
 
     // CMU14 method: MobState cancels CanSpeak for crit, which would also kill whispering.
@@ -233,13 +244,17 @@ public sealed partial class ChatSystem
             && !CanWhisperInCrit(source)) // CMU14
             return;
 
-        var message = TransformSpeech(source, FormattedMessage.RemoveMarkupPermissive(markedMessage));
+        // CMU14: preserve whisper markup filtering for signed messages.
+        var message = FormattedMessage.RemoveMarkupPermissive(markedMessage);
+        if (needsSpeech)
+            message = TransformSpeech(source, message);
         if (message.Length == 0)
             return;
 
         var speakerMessage = _language.ObfuscateMessageForSpeaker(source, message, language);
 
-        var transformedIdentityName = nameOverride ?? Identity.Name(source, EntityManager).Name;
+        // CMU14: var transformedIdentityName = nameOverride ?? Identity.Name(source, EntityManager).Name;
+        var transformedIdentityName = nameOverride ?? _maskedVoice.GetMaskedName(source) ?? Identity.Name(source, EntityManager).Name;
         string name;
         if (nameOverride != null)
         {
@@ -259,6 +274,7 @@ public sealed partial class ChatSystem
         var languageIcon = hideLanguageName ? null : languagePrototype?.DisplayedLanguageIcon;
         var visibleLanguage = !(languagePrototype?.NeedsSpeech ?? true);
 
+        var heard = new List<string>(); // CMU14
         foreach (var (session, data) in GetRecipients(
                      source,
                      WhisperMuffledRange,
@@ -282,6 +298,13 @@ public sealed partial class ChatSystem
             var listenerIdentityName = FormattedMessage.EscapeText(GetSpeakerNameForListener(source, listener, transformedIdentityName));
 
             string actualWrappedMessage;
+
+            // CMU14: collect only actual recipients, including partially audible speech.
+            if (CMUMutedTv(source, session))
+                continue;
+            if (listener != source)
+                heard.Add(session.Name + (data.Observer ? " (observer)" : "") +
+                    (data.Range > WhisperClearRange ? " (muffled)" : listenerMessage != speakerMessage ? " (altered)" : ""));
 
             if (data.Range <= WhisperClearRange)
             {
@@ -368,7 +391,8 @@ public sealed partial class ChatSystem
                 GetNetEntity(source),
                 null,
                 MessageRangeHideChatForReplay(range),
-                speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                // CMU14: speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                speechStyleClass: EntityManager.GetSpeechBubbleStyle(source),
                 repeatCheckSender: !HasComp<ChatRepeatIgnoreSenderComponent>(source),
                 languageIcon: languageIcon));
 
@@ -383,7 +407,10 @@ public sealed partial class ChatSystem
             ? originalMessage
             : $"original: {originalMessage}, transformed: {speakerMessage}";
         var logName = name != Name(source) ? $" as {name}" : string.Empty;
-        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Whisper from {ToPrettyString(source):user}{logName} in {language}: {logMessage}.");
+        // CMU14: _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Whisper from {ToPrettyString(source):user}{logName} in {language}: {logMessage}.");
+        CMUCheckSpeech(source, originalMessage);
+        // CMU14: _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Whisper from {ToPrettyString(source):user}{logName} in {language}: {logMessage}. | Heard by: {string.Join(", ", heard):listeners}");
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Whisper from {ToPrettyString(source):user}{logName} in {language}: {new CMULogSpeech(logMessage, speakerMessage, EntityManager.GetSpeechBubbleStyle(source), languageIcon):spoken}. | Heard by: {string.Join(", ", heard):listeners}");
     }
 
     public void SendRadioSpeakerWhisperWithLanguage(
@@ -514,7 +541,8 @@ public sealed partial class ChatSystem
                 GetNetEntity(source),
                 null,
                 MessageRangeHideChatForReplay(ChatTransmitRange.GhostRangeLimit),
-                speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                // CMU14: speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                speechStyleClass: EntityManager.GetSpeechBubbleStyle(source),
                 repeatCheckSender: !HasComp<ChatRepeatIgnoreSenderComponent>(source),
                 languageIcon: languageIcon));
 
@@ -536,6 +564,7 @@ public sealed partial class ChatSystem
     }
 
     private void SendInVoiceRangeWithLanguage(
+        List<string> heard, // CMU14
         ChatChannel channel,
         string speakerMessage,
         string wrappedMessageTemplate,
@@ -551,6 +580,9 @@ public sealed partial class ChatSystem
     {
         foreach (var (session, data) in GetRecipients(source, VoiceRange, ChatRecipientPurpose.Speech))
         {
+            if (CMUMutedTv(source, session)) // CMU14
+                continue;
+
             if ((channel == ChatChannel.Local || channel == ChatChannel.Emotes) &&
                 !CanHearYautjaLocalSpeech(source, session, data))
             {
@@ -575,8 +607,8 @@ public sealed partial class ChatSystem
                 ? speakerMessage
                 // CMU14: : _language.ObfuscateMessageForListener(listener, speakerMessage, language, source);
                 : _language.ObfuscateMessageForListener(YautjaSpeechListener(source, listener), speakerMessage, language, source);
-            // cmu edit start: hard of hearing
-            if (listener != source)
+            // CMU14: hearing loss only affects audible languages.
+            if (!visibleLanguage && listener != source)
                 listenerMessage = CMUApplyHearingLoss(listener, data.Range, listenerMessage);
             // cmu edit end
             var useEmoteSpeechBubble = visibleLanguage && !canUnderstand;
@@ -609,6 +641,11 @@ public sealed partial class ChatSystem
             else
                 RaiseLocalEvent(source, ref ev);
 
+            // CMU14: exclude remote observer-only bubble suppression and identify altered speech.
+            if (!ev.EntHideChat && listener != source)
+                heard.Add(session.Name + (data.Observer ? " (observer)" : "") +
+                    (!canUnderstand ? " (untranslated)" : ev.Message != speakerMessage ? " (altered)" : ""));
+
             _chatManager.ChatMessageToOne(
                 channel,
                 ev.Message,
@@ -634,7 +671,8 @@ public sealed partial class ChatSystem
                 GetNetEntity(source),
                 null,
                 MessageRangeHideChatForReplay(range),
-                speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                // CMU14: speechStyleClass: CompOrNull<RMCSpeechBubbleSpecificStyleComponent>(source)?.SpeechStyleClass,
+                speechStyleClass: EntityManager.GetSpeechBubbleStyle(source),
                 repeatCheckSender: !HasComp<ChatRepeatIgnoreSenderComponent>(source),
                 languageIcon: languageIcon));
     }
