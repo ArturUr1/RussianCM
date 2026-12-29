@@ -124,7 +124,7 @@ public sealed class GOVFORGuidebookTests : GameTest
             }
             // CMU14: mode rules use the same document parser as the training handbook.
             var rulesDocument = new Document();
-            Assert.That(parser.TryAddMarkup(rulesDocument, new ProtoId<GuideEntryPrototype>("AU14GamemodeRulesInsurgency")), Is.True);
+            Assert.That(parser.TryAddMarkup(rulesDocument, new ProtoId<GuideEntryPrototype>("RuMCRule101")), Is.True);
             Assert.That(Descendants(rulesDocument).OfType<GuidebookError>(), Is.Empty);
             Assert.That(string.Join(" ", Descendants(rulesDocument).OfType<RichTextLabel>().Select(l => l.GetMessage().ToString())),
                 Does.Contain("использование рекрутов вне базы"));

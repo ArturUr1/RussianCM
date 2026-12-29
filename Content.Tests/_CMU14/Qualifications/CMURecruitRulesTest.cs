@@ -8,7 +8,7 @@ namespace Content.Tests.CMU14.Qualifications;
 [TestFixture]
 public sealed class CMURecruitRulesTest
 {
-    [TestCase("Content.CMU/Resources/ServerInfo/Guidebook/CMU14/Rules/Gamemodes/AU14GamemodeRulesInsurgency.xml")]
+    [TestCase("Content.CMU/Resources/ServerInfo/Guidebook/CMU14/Rules/Numbered/RuMCRule101.xml")] // CMU14: Insurgency
     [TestCase("Resources/ServerInfo/Guidebook/_RuCM/GOVFOR/TrainingQualifications.xml")]
     [TestCase("Resources/ServerInfo/Guidebook/_RuCM/GOVFOR/RecruitCourse/Introduction.xml")]
     [TestCase("Resources/ServerInfo/Guidebook/_RuCM/GOVFOR/InstructorHandbook/Work.xml")]
