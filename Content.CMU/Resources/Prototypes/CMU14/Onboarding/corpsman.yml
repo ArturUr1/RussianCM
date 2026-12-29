@@ -58,7 +58,7 @@
     sections:
     - name: Equipment
       entries:
-      - id: MedicalSatchelAU14
+      - id: CMSatchelMedical
         amount: 1
       - id: CMBackpackMarineMedic
         amount: 1

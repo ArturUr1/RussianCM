@@ -11,6 +11,7 @@ using Content.Server.GameTicking;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Fireman;
 using Content.Shared._RMC14.Onboarding;
+using Content.Shared._RMC14.Vendors;
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
 using Content.Shared.GameTicking;
@@ -93,6 +94,19 @@ public sealed partial class AresOnboardingTest : GameTest
         {
             var missing = ids.Where(id => !SProtoMan.HasIndex<EntityPrototype>(id)).ToArray();
             Assert.That(missing, Is.Empty, string.Join(", ", missing));
+
+            // A rack may exist while an unvisited section references a loadout instead of a vendable item.
+            foreach (var id in ids)
+            {
+                var proto = SProtoMan.Index<EntityPrototype>(id);
+                if (!proto.TryComp(out CMAutomatedVendorComponent? vendor, SEntMan.ComponentFactory))
+                    continue;
+
+                var entries = vendor.Sections.SelectMany(section => section.Entries).ToArray();
+                Assert.That(entries, Is.Not.Empty, id);
+                foreach (var entry in entries)
+                    Assert.That(SProtoMan.HasIndex(entry.Id), Is.True, $"{id} cannot vend {entry.Id}");
+            }
         });
     }
 

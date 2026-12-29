@@ -32,6 +32,12 @@ public sealed partial class AresOnboardingTest
         await Click(ready);
         await AdvanceTime(2.5);
         await CheckStep("ward-prep", 1, 4);
+        var satchel = await Vend("CMUOnboardingMedicalGear", "CMSatchelMedical");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Inventory.TryGetSlotEntity(Student, "back", out var bag), Is.True);
+            Assert.That(bag, Is.EqualTo(satchel));
+        });
         var injector = await Vend("CMUOnboardingMedicalStock", drug);
         var held = false;
         await Server.WaitPost(() => held = Hands.IsHolding(Student, injector));
