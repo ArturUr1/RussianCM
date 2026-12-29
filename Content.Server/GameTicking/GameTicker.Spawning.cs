@@ -1002,6 +1002,10 @@ namespace Content.Server.GameTicking
         /// <param name="silent" >Whether the player should be greeted upon joining</param>
         public void MakeJoinGame(ICommonSession player, EntityUid station, string? jobId = null, bool silent = false)
         {
+            // CMU14: exit the private A.R.E.S. room before taking a job or observing.
+            if (InTraining(player))
+                return;
+
             if (!_playerGameStatuses.ContainsKey(player.UserId))
                 return;
 
@@ -1016,6 +1020,10 @@ namespace Content.Server.GameTicking
         /// </summary>
         public void JoinAsObserver(ICommonSession player)
         {
+            // CMU14: exit the private A.R.E.S. room before taking a job or observing.
+            if (InTraining(player))
+                return;
+
             // Can't spawn players with a dummy ticker!
             if (DummyTicker)
                 return;

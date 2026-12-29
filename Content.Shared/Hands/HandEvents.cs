@@ -8,6 +8,12 @@ using Robust.Shared.Serialization;
 namespace Content.Shared.Hands
 {
     /// <summary>
+    /// CMU14: raised on the actor after its active hand actually changes.
+    /// </summary>
+    [ByRefEvent]
+    public readonly record struct ActiveHandChangedEvent(string? PreviousHand, string? ActiveHand);
+
+    /// <summary>
     /// Raised directed on an entity when attempting to drop its hand items.
     /// </summary>
     public sealed class DropAttemptEvent : CancellableEntityEventArgs

@@ -454,6 +454,10 @@ public sealed partial class IngestionSystem : EntitySystem
             return;
         }
 
+        // CMU14: IngestedEvent runs before the transaction can fail and return the dose.
+        var swallowed = new CMUFoodSwallowedEvent(args.User, entity);
+        RaiseLocalEvent(food, ref swallowed);
+
         // CMU14: alert only after the food or pill has actually transferred.
         if (cmuSensitive != null)
             _adminLogger.Add(LogType.Ingestion, LogImpact.Extreme,

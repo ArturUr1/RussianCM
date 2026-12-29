@@ -1,0 +1,35 @@
+// CMU14: RuCM A.R.E.S. training.
+using System.Numerics;
+using Robust.Client.Graphics;
+using Robust.Shared.Enums;
+
+namespace Content.Client._RMC14.Onboarding;
+
+/// <summary>Shown only to the trainee, only while the current target is in their PVS.</summary>
+public sealed class RMCOnboardingOverlay(IEntityManager entities) : Overlay
+{
+    public NetEntity Target;
+    public override OverlaySpace Space => OverlaySpace.WorldSpace;
+
+    protected override void Draw(in OverlayDrawArgs args)
+    {
+        if (!entities.TryGetEntity(Target, out var uid)
+            || !entities.TryGetComponent<TransformComponent>(uid, out var transform)
+            || transform.MapID != args.MapId)
+            return;
+
+        var position = entities.System<SharedTransformSystem>().GetWorldPosition(transform);
+        var handle = args.WorldHandle;
+        var amber = new Color(1f, 0.79f, 0.23f);
+        handle.DrawCircle(position, 0.68f, Color.Black.WithAlpha(0.65f), false);
+        handle.DrawCircle(position, 0.65f, amber, false);
+        handle.DrawCircle(position, 0.62f, amber.WithAlpha(0.6f), false);
+        var tip = position + new Vector2(0, 0.79f);
+        for (var i = 0; i < 4; i++)
+        {
+            var line = tip + new Vector2(0, i * 0.035f);
+            handle.DrawLine(line, line + new Vector2(-0.2f, 0.2f), amber);
+            handle.DrawLine(line, line + new Vector2(0.2f, 0.2f), amber);
+        }
+    }
+}

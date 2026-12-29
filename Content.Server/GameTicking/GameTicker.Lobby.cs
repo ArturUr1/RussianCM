@@ -345,11 +345,18 @@ namespace Content.Server.GameTicking
             UpdateInfoText();
         }
 
+        // CMU14: A.R.E.S. uses a temporary mind while the real player is still in the lobby.
+        private bool InTraining(ICommonSession player) =>
+            HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(player.AttachedEntity);
+
         public void ToggleReadyAll(bool ready)
         {
             var status = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
             foreach (var playerUserId in _playerGameStatuses.Keys)
             {
+                // CMU14: keep students out of a forced ready-up as well.
+                if (ready && _playerManager.TryGetSessionById(playerUserId, out var student) && InTraining(student))
+                    continue;
                 _playerGameStatuses[playerUserId] = status;
                 if (!_playerManager.TryGetSessionById(playerUserId, out var playerSession))
                     continue;
@@ -360,6 +367,10 @@ namespace Content.Server.GameTicking
 
         public void ToggleReady(ICommonSession player, bool ready)
         {
+            // CMU14: a delayed lobby command must not enter the round during A.R.E.S.
+            if (ready && InTraining(player))
+                return;
+
             if (!_playerGameStatuses.ContainsKey(player.UserId))
                 return;
 

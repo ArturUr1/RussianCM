@@ -457,6 +457,11 @@ namespace Content.Server.Ghost
 
         private void WarpTo(EntityUid uid, EntityUid target)
         {
+            // CMU14: private A.R.E.S. decks cannot be reached with a stale warp destination.
+            if (!TryComp(target, out TransformComponent? destination) ||
+                HasComp<Content.Server._RMC14.Onboarding.RMCTrainingRoomComponent>(destination.MapUid))
+                return;
+
             if (uid == target) // CMU14: ghostnado can pick the requesting ghost itself, warping to self throws
                 return;
 
@@ -511,6 +516,9 @@ namespace Content.Server.Ghost
                     continue;
 
                 if (attached == except) continue;
+                // CMU14: keep A.R.E.S. students out of random warps, the player list and its live previews.
+                if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(attached))
+                    continue;
 
                 if (!_mobState.IsAlive(attached) && !_mobState.IsCritical(attached))
                     continue;

@@ -117,6 +117,9 @@ namespace Content.Client.Lobby
             Lobby.CharacterPreview.IgnoreAllegianceToggle.Pressed = false;
             SetIgnoreAllegiance(false);
             Lobby.ReadyButton.OnPressed += OnReadyPressed;
+            // CMU14: A.R.E.S. is opt-in in both lobby layouts.
+            Lobby.OnboardingButton.OnPressed += OnOnboardingPressed;
+            _cfg.OnValueChanged(Content.Shared._RMC14.CCVar.RMCCVars.RMCOnboardingEnabled, OnTrainingEnabled, true);
             Lobby.ReadyButton.OnToggled += OnReadyToggled;
             // CMU14 start: hunt ready toggle sits right under Ready
             _huntLobby = _entityManager.System<YautjaHuntLobbySystem>();
@@ -178,6 +181,9 @@ namespace Content.Client.Lobby
             Lobby.CharacterPreview.NextCharacterButton.OnPressed -= OnNextCharPressed;
             Lobby.CharacterPreview.IgnoreAllegianceToggle.OnToggled -= OnIgnoreAllegianceToggled;
             Lobby!.ReadyButton.OnPressed -= OnReadyPressed;
+            // CMU14: release the training shortcut before changing screens.
+            Lobby.OnboardingButton.OnPressed -= OnOnboardingPressed;
+            _cfg.UnsubValueChanged(Content.Shared._RMC14.CCVar.RMCCVars.RMCOnboardingEnabled, OnTrainingEnabled);
             Lobby!.ReadyButton.OnToggled -= OnReadyToggled;
             // CMU14 start
             _huntLobby.Updated -= UpdateLobbyUi;
@@ -221,6 +227,18 @@ namespace Content.Client.Lobby
         private void OnPatronPerksPressed(BaseButton.ButtonEventArgs obj)
         {
             _userInterfaceManager.GetUIController<LinkAccountUIController>().TogglePatronPerksWindow();
+        }
+
+        // CMU14: update the shortcut when the server toggles training.
+        private void OnTrainingEnabled(bool enabled)
+        {
+            if (Lobby != null)
+                Lobby.OnboardingButton.Visible = enabled;
+        }
+
+        private void OnOnboardingPressed(BaseButton.ButtonEventArgs args)
+        {
+            _entityManager.System<Content.Client._RMC14.Onboarding.RMCOnboardingSystem>().RequestMenu();
         }
 
         private void OnReadyPressed(BaseButton.ButtonEventArgs args)

@@ -42,6 +42,14 @@ public sealed partial class TTSSystem
         SubscribeLocalEvent<RMCAnnouncementMadeEvent>(OnAnnouncementTTS);
     }
 
+    // CMU14: A.R.E.S. uses the normal TTS configuration, sanitization and bounded speech queue.
+    internal Task<byte[]?> SynthesizeInstructor(string text)
+    {
+        return TryResolveSpeaker("GLADOS", out var speaker)
+            ? GenerateSpeech(speaker, text)
+            : Task.FromResult<byte[]?>(null);
+    }
+
     private Task<byte[]?> GenerateSpeech(string speaker, string text)
     {
         text = Sanitize(text);

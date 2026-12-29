@@ -290,6 +290,14 @@ public sealed partial class ChatSystem
         if (HasComp<RMCUnconsciousComponent>(source))
             return;
 
+        // CMU14: successful A.R.E.S. exercises are echoed only to the trainee.
+        if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source))
+        {
+            if (player.AttachedEntity == source && !string.IsNullOrWhiteSpace(message))
+                SendTrainingChat(source, player, message, true);
+            return;
+        }
+
         var wrappedMessage = Loc.GetString("chat-manager-entity-looc-wrap-message",
             ("entityName", name),
             ("message", FormattedMessage.EscapeText(message)));
@@ -297,6 +305,23 @@ public sealed partial class ChatSystem
         SendInVoiceRange(ChatChannel.LOOC, message, wrappedMessage, source, hideChat ? ChatTransmitRange.HideChat : ChatTransmitRange.Normal, player.UserId);
         CMUCheckSpeech(source, message); // CMU14
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"LOOC from {player:Player}: {message}");
+    }
+
+    // CMU14: the skip button is available only if a real LOOC exercise is unavailable.
+    internal bool CanUseTrainingLooc(ICommonSession player) =>
+        (_adminManager.IsAdmin(player) ? _adminLoocEnabled : _loocEnabled) &&
+        !_rmcChatBans.IsChatBanned(player.UserId, ChatType.Looc);
+
+    private void SendTrainingChat(EntityUid source, ICommonSession player, string message, bool looc)
+    {
+        var channel = looc ? ChatChannel.LOOC : ChatChannel.Local;
+        var wrapped = Loc.GetString(looc ? "rmc-onboarding-chat-looc" : "rmc-onboarding-chat-local",
+            ("message", FormattedMessage.EscapeText(message)));
+        _chatManager.ChatMessageToOne(channel, message, wrapped, source, false, player.Channel);
+        CMUCheckSpeech(source, message);
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"A.R.E.S. {channel} from {player:Player}: {message}");
+        var spoke = new Content.Server._RMC14.Onboarding.RMCTrainingSpokeEvent(looc);
+        RaiseLocalEvent(source, ref spoke);
     }
 
     private void SendDeadChat(EntityUid source, ICommonSession player, string message, bool hideChat)

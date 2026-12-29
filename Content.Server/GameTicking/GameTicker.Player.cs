@@ -330,13 +330,20 @@ namespace Content.Server.GameTicking
 
             _playerGameStatuses[session.UserId] = LobbyEnabled ? PlayerGameStatus.NotReadyToPlay : PlayerGameStatus.ReadyToPlay;
 
+            // CMU14: also used when returning from A.R.E.S. without registering a second round join.
+            ReturnPlayerToLobby(session);
+            _db.AddRoundPlayers(RoundId, session.UserId);
+        }
+
+        // CMU14: the temporary mind has already been detached, and the player never joined a job.
+        internal void ReturnPlayerToLobby(ICommonSession session)
+        {
             var client = session.Channel;
             RaiseNetworkEvent(new TickerJoinLobbyEvent(), client);
             RaiseNetworkEvent(GetStatusMsg(session), client);
             RaiseNetworkEvent(GetInfoMsg(), client);
             RaiseNetworkEvent(GetRoundStatusMsg(), client);
             RaiseLocalEvent(new PlayerJoinedLobbyEvent(session));
-            _db.AddRoundPlayers(RoundId, session.UserId);
         }
 
         private void ReqWindowAttentionAll()

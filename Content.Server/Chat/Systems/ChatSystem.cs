@@ -275,6 +275,16 @@ public sealed partial class ChatSystem : SharedChatSystem
             shouldCapitalizeTheWordI,
             skipEmoteShorthands: isRadioMessage);
 
+        // CMU14: training speech is private. Respect the ordinary rate and moderation
+        // checks above, but never transmit these exercises over radio, ghosts or PVS.
+        if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source))
+        {
+            if (player?.AttachedEntity == source && desiredType == InGameICChatType.Speak &&
+                !isRadioMessage && !string.IsNullOrWhiteSpace(message) && _actionBlocker.CanSpeak(source))
+                SendTrainingChat(source, player, message, false);
+            return;
+        }
+
         if (player != null && emoteStr != message && emoteStr != null)
             SendEntityEmote(source, emoteStr, range, nameOverride, ignoreActionBlocker: ignoreActionBlocker);
 

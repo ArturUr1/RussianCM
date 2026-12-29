@@ -94,6 +94,12 @@ public sealed partial class CPRSystem : EntitySystem
             args.Target is not { } target ||
             !CanCPRPopup(performer, target, false, out var damage))
         {
+            // CMU14: an interrupted attempt breaks the trainee's streak.
+            if (args.Cancelled && args.Target is { } dummyTarget && HasComp<CPRDummyComponent>(dummyTarget))
+            {
+                var failed = new CPRDummyAttemptFinishedEvent(performer, false);
+                RaiseLocalEvent(dummyTarget, ref failed);
+            }
             return;
         }
 
@@ -300,6 +306,10 @@ public sealed partial class CPRSystem : EntitySystem
 
         if (_net.IsClient)
             return;
+
+        // CMU14: report the actual dummy result, after applying its cooldown.
+        var finished = new CPRDummyAttemptFinishedEvent(performer, !tooSoon);
+        RaiseLocalEvent(dummy.Owner, ref finished);
 
         if (tooSoon)
         {

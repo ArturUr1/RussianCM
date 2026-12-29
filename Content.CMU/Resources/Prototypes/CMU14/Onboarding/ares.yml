@@ -1,0 +1,188 @@
+# CMU14: isolated training rooms. The console is not a station AI or an observer warp point.
+- type: entity
+  id: CMUOnboardingInstructor
+  name: A.R.E.S. instructor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InteractionOutline
+  - type: Clickable
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/AIStuff/aicore.rsi
+    state: hydra
+
+# Same BUI, items and equip logic as the ordinary vendors, with a finite stock per trainee.
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingFood
+  name: training food dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/food.rsi
+  - type: CMAutomatedVendor
+    sections:
+    - name: Prepared Meals
+      entries:
+      - id: CMMarinePreparedMealCornbread
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingUniform
+  name: training uniform dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: CMU14/Structures/Vendors/uscmgearrack.rsi
+  - type: CMAutomatedVendor
+    sections:
+    - name: Fatigues
+      entries:
+      - id: AU14CamoUSCMFatigues
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingGear
+  name: training equipment dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: CMU14/Structures/Vendors/assortedequipment.rsi
+  - type: CMAutomatedVendor
+    sections:
+    - name: Equipment
+      entries:
+      - id: AU14PouchIFAKFill
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingArmor
+  name: training armor dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: CMU14/Structures/Vendors/uscmgearrack.rsi
+  - type: CMAutomatedVendor
+    sections:
+    - name: Armor
+      entries:
+      - id: AU14CamoM10Helmet
+        amount: 1
+      - id: AU14CamoArmorM3Smooth
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingWeapons
+  name: training weapons dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/guns.rsi
+  - type: CMUVendGunsOnSafety
+  - type: CMAutomatedVendor
+    sections:
+    - name: Weapons
+      entries:
+      - id: RMCWeaponRifleM54CMK1Unloaded
+        amount: 1
+      - id: CMMagazineRifleM54CMK1
+        amount: 4
+      - id: AU14AttachmentTwoPointSling
+        amount: 1
+
+# The ordinary fuse, handling and throw with a small blast confined to the target area.
+- type: entity
+  parent: AU14GrenadeHighExplosiveRMC
+  id: CMUOnboardingGrenade
+  name: training grenade
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Explosive
+    maxIntensity: 2
+    intensitySlope: 3
+    totalIntensity: 14
+    canCreateVacuum: false
+
+# Mapping only. The training system reads these markers on the loaded grid, never globally.
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointEntry
+  name: A.R.E.S. student and evacuation point
+  components:
+  - type: Sprite
+    state: green
+  - type: RMCTrainingPoint
+    kind: Entry
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointDispenser
+  name: A.R.E.S. main dispenser
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Dispenser
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointGear
+  name: A.R.E.S. equipment dispenser
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Gear
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointWeapons
+  name: A.R.E.S. weapon rack
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Weapons
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointTarget
+  name: A.R.E.S. main target
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: Target
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointLeftTarget
+  name: A.R.E.S. left target
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: LeftTarget
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointRightTarget
+  name: A.R.E.S. right target
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: RightTarget
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointPatient
+  name: A.R.E.S. casualty
+  components:
+  - type: Sprite
+    state: pink
+  - type: RMCTrainingPoint
+    kind: Patient
