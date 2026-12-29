@@ -64,9 +64,14 @@ public sealed partial class ServerApi
     internal List<PortalEntry> NexusProjectIndex()
     {
         var entries = new List<PortalEntry>();
-        foreach (var (section, folder) in new[] { ("rules", "Rules"), ("guide", "GOVFOR") })
+        // CMU14: keep article IDs relative to the numbered rules directory.
+        foreach (var (section, folder) in new[]
+                 {
+                     ("rules", "/ServerInfo/Guidebook/CMU14/Rules/Numbered"),
+                     ("guide", "/ServerInfo/Guidebook/_RuCM/GOVFOR"),
+                 })
         {
-            var root = new ResPath("/ServerInfo/Guidebook/_RuCM/" + folder);
+            var root = new ResPath(folder);
             foreach (var path in _portalResources.ContentFindFiles(root).OrderBy(p => p.ToString(), StringComparer.Ordinal))
             {
                 var file = path.ToString();
