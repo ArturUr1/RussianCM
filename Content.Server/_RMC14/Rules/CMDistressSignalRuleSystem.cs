@@ -952,6 +952,9 @@ public sealed partial class CMDistressSignalRuleSystem : GameRuleSystem<CMDistre
                 if (_mobState.IsDead(xeno))
                     continue;
 
+                if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingRoomComponent>(transformComp.MapUid)) // CMU14: A.R.E.S. occupants do not reduce hijack reinforcements
+                    continue;
+
                 if (HasComp<CMUWendigoLabMadeComponent>(xeno)) // CMU14: lab-made Wendigos are not hive xenos
                     continue;
 

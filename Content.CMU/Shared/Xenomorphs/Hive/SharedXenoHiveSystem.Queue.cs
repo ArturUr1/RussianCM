@@ -1,3 +1,4 @@
+using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Xenonids;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Player;
@@ -29,6 +30,9 @@ public abstract partial class SharedXenoHiveSystem
     /// </summary>
     public bool CMUIsHiveActive(Entity<HiveComponent> hive)
     {
+        if (HasComp<CMUTrainingHiveComponent>(hive.Owner))
+            return false;
+
         if (CMUHasQueueSpawn(hive))
             return true;
 

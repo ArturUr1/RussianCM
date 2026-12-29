@@ -1,0 +1,141 @@
+# The catalogue and search use the regular prototypes. The student only receives inert parcels.
+- type: entity
+  parent: BaseItem
+  id: CMUOnboardingParcel
+  name: training parcel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Storage/boxes.rsi
+    state: box
+  - type: Item
+    size: Normal
+  - type: CMUTrainingParcel
+
+- type: entity
+  id: CMUOnboardingCounter
+  name: requisitions operator spot
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: RMCRequisitionsChair
+    offsetItem: 0,1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingReqAttachments
+  name: requisitions attachments training rack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/requisitions_wall/attachments.rsi
+  - type: RMCRequisitionsVendor
+  - type: CMUTrainingVendor
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Attachments
+      entries:
+      - id: RMCAttachmentExtendedBarrel
+      - id: RMCM5Bayonet
+      - id: RMCAttachmentMagneticHarness
+      - id: RMCAttachmentS5RedDotSight
+      - id: RMCAttachmentS6ReflexSight
+      - id: RMCAttachmentS84xTelescopicScope
+      - id: RMCAttachmentAngledGrip
+      - id: RMCAttachmentGyroscopicStabilizer
+      - id: RMCAttachmentLaserSight
+      - id: RMCAttachmentU7UnderbarrelShotgun
+      - id: RMCAttachmentVerticalGrip
+      - id: RMCAttachmentM54CStockSolid
+      - id: RMCAttachmentM42A2CollapsibleStock
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingReqGear
+  name: requisitions gear training rack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/requisitions_wall/guns.rsi
+  - type: RMCRequisitionsVendor
+  - type: CMUTrainingVendor
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Equipment
+      entries:
+      - id: WeaponShotgunM42A2
+      - id: WeaponSMGM63
+      - id: WeaponRifleM4SPR
+      - id: RMCWeaponRifleM54C
+      - id: RMCGunCasePistolMK80
+      - id: RMCGunCasePistolSmart
+      - id: RMCMOU53Case
+      - id: RMCCaseXM88
+      - id: RMCGunCaseRifleM54CE2
+      - id: RMCM54CMK1Case
+      - id: RMCML66DCase
+      - id: RMCM2CCase
+      - id: RMCCaseFlamer
+      - id: RMCM85A1Case
+      - id: CMWebbingBlack
+      - id: CMWebbingBrown
+      - id: CMWebbing
+      - id: RMCWebbingBlackSmall
+      - id: RMCWebbingDropPouch
+      - id: RMCWebbingDropPouchBlack
+      - id: RMCOuterClothingExternalWebbing
+      - id: RMCBackpackFlamer
+      - id: RMCBackpackAmmo
+      - id: RMCParachute
+      - id: RMCBeltUtilityGeneral
+      - id: RMCPouchAutoinjector
+      - id: RMCPouchToolsFill
+      - id: RMCPouchDocumentSmall
+      - id: RMCPouchMacheteFilled
+      - id: RMCPouchMagazinePistolLarge
+      - id: RMCPouchFuelTank
+      - id: RMCPouchGeneralLarge
+      - id: RMCPouchMagazineLarge
+      - id: RMCPouchShotgunLarge
+      - id: RMCPackFlareCAS
+      - id: RMCMotionDetector
+      - id: RMCBinoculars
+      - id: RMCRangefinder
+      - id: RMCLaserDesignator
+      - id: RMCFulton20
+      - id: CMPamphletJTAC
+      - id: CMGrenadeFragOld
+      - id: RMCExplosiveClaymoreMine
+      - id: CMGrenadeHighExplosive
+      - id: RMCGrenadeIncendiary
+      - id: RMCPacketGrenadeWhitePhosphorusCompoundFilled
+      - id: RMCGrenadeFlashBang
+      - id: RMCExplosivePlastic
+      - id: RMCExplosiveBreachingCharge
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingReqAmmo
+  name: requisitions ammo training rack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/requisitions_wall/ammo.rsi
+  - type: RMCRequisitionsVendor
+  - type: CMUTrainingVendor
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Ammunition
+      entries:
+      - id: CMMagazineRifleM4SPRAP
+      - id: CMMagazineSMGM63AP
+      - id: CMMagazineRifleM54CAP
+      - id: CMMagazineSMGM63Ext
+      - id: CMMagazineRifleM54CExt
+      - id: RMCMagazineSmartGun
+      - id: CMMagazineRifleM54CE2
+      - id: RMCRocketM5510Brute

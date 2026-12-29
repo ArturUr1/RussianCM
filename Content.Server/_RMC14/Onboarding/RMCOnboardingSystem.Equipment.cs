@@ -161,7 +161,9 @@ public sealed partial class RMCOnboardingSystem
         var gear = lesson.Gear;
         var id = MetaData(args.Item).EntityPrototype?.ID;
         Mark(lesson, args.Item);
-        if (vendor.Owner == gear.FoodVendor && id == "CMMarineProteinBar")
+        if (TryComp(args.Item, out CMUTrainingParcelComponent? parcel))
+            RecordParcel(lesson, args.Item, parcel.Product);
+        else if (vendor.Owner == gear.FoodVendor && id == "CMMarineProteinBar")
             gear.Food = args.Item;
         else if (vendor.Owner == gear.GearVendor && id != null)
             gear.Issued[id] = args.Item;
@@ -201,7 +203,11 @@ public sealed partial class RMCOnboardingSystem
 
         // A premature punch or the bayonet in the boots must not make a lesson impossible.
         if (target.Owner == lesson.Gear.Target && !IsRifleShot(lesson, args.Origin, args.Source) ||
-            target.Owner == lesson.Basics.Dummy && lesson.Stage != Stage.Punch)
+            target.Owner == lesson.Basics.Dummy && lesson.Stage != Stage.Punch ||
+            target.Owner == lesson.Xeno.Hunter || target.Owner == lesson.Xeno.Wall ||
+            lesson.Track == Content.Shared._RMC14.Onboarding.RMCOnboardingTrack.Requisitions ||
+            target.Owner == lesson.Triage.Chief || target.Owner == lesson.Triage.Gate ||
+            target.Owner == lesson.Xeno.Human && lesson.Stage is not (Stage.DroneKill or Stage.Smash or Stage.Frenzy or Stage.FrenzyArea))
             args.Cancelled = true;
     }
 

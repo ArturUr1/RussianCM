@@ -116,6 +116,10 @@ public sealed partial class AresOnboardingTest
     [TestCase(RMCOnboardingTrack.FullNewbie, "welcome")]
     [TestCase(RMCOnboardingTrack.MilitaryEquipment, "military-cryo")]
     [TestCase(RMCOnboardingTrack.Medical, "medical-welcome")]
+    [TestCase(RMCOnboardingTrack.Drone, "drone-welcome")]
+    [TestCase(RMCOnboardingTrack.Predalien, "pred-welcome")]
+    [TestCase(RMCOnboardingTrack.Requisitions, "req-desk")]
+    [TestCase(RMCOnboardingTrack.Corpsman, "ward-prep")]
     public async Task PrivateNarrationRepeatAndMute(RMCOnboardingTrack track, string first)
     {
         await UseOfflineSpeech();

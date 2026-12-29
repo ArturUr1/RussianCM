@@ -65,7 +65,7 @@ public sealed partial class RMCOnboardingSystem
                 break;
             case Stage.Help:
                 basics.Dummy = Place(lesson, "CMMobHuman", RMCTrainingPoint.Practice);
-                _meta.SetEntityName(basics.Dummy, Loc.GetString("rmc-onboarding-dummy"));
+                PrepareDummy(basics.Dummy, "rmc-onboarding-dummy");
                 break;
             case Stage.Grab:
                 RaiseLocalEvent(basics.Dummy, new RejuvenateEvent());
@@ -114,10 +114,13 @@ public sealed partial class RMCOnboardingSystem
 
     private void OnShove(Entity<RMCTrainingAssetComponent> target, ref CMDisarmEvent args)
     {
-        if (_sessions.TryGetValue(target.Comp.User, out var lesson) && lesson.Stage == Stage.Shove &&
-            args.User == lesson.Mob && target.Owner == lesson.Basics.Dummy &&
-            HasComp<KnockedDownComponent>(target.Owner))
+        if (!_sessions.TryGetValue(target.Comp.User, out var lesson) || args.User != lesson.Mob ||
+            !HasComp<KnockedDownComponent>(target.Owner))
+            return;
+        if (lesson.Stage == Stage.Shove && target.Owner == lesson.Basics.Dummy)
             lesson.Basics.Shoved = true;
+        if (lesson.Stage == Stage.Tackle && target.Owner == lesson.Xeno.Human && args.Handled)
+            lesson.Xeno.Used = true;
     }
 
     private void OnGrab(Entity<RMCTrainingActorComponent> trainee, ref CMUAggressiveGrabbedEvent args)

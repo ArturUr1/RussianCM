@@ -1,0 +1,122 @@
+# Fixed, local buckle point. It has no operational dropship beacon or remote transport.
+- type: entity
+  id: CMUOnboardingStretcher
+  name: training evacuation stretcher
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Sprite
+    sprite: _RMC14/Structures/Furniture/rollerbeds.rsi
+    drawdepth: OverMobs
+    noRot: true
+    layers:
+    - state: stretcher_down
+    - state: stretcher_box
+      map: [ "patientLayer" ]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.StrapVisuals.State:
+        patientLayer:
+          True: { visible: true }
+          False: { visible: false }
+      enum.MedevacStretcherVisuals.MedevacingState:
+        patientLayer:
+          True: { state: winched_stretcher }
+          False: { state: stretcher_box }
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Strap
+    position: Down
+    rotation: -90
+    buckleOffset: 0,0.15
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingMedicalRack
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/marine_medical.rsi
+    layers:
+    - state: "off"
+      map: [ "enum.VendingMachineVisualLayers.Base" ]
+    - state: "normal"
+      map: [ "enum.VendingMachineVisualLayers.BaseUnshaded" ]
+
+- type: entity
+  parent: CMUOnboardingMedicalRack
+  id: CMUOnboardingMedicalGear
+  name: corpsman equipment
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Equipment
+      entries:
+      - id: MedicalSatchelAU14
+        amount: 1
+      - id: CMBackpackMarineMedic
+        amount: 1
+      - id: AU14BeltMedicalFilled
+        amount: 1
+      - id: RMCPouchFirstAidInjectors
+        amount: 2
+      - id: RMCPouchFirstAidSplintsGauzeOintment
+        amount: 2
+      - id: RMCGlassesMedicalHUDGlasses
+        amount: 1
+      - id: CMHealthAnalyzer
+        amount: 2
+      - id: CMDefibrillator
+        amount: 1
+      - id: CMFirstAidKitSurgeryFilled
+        amount: 1
+      - id: CMAdvFirstAidKitFilled
+        amount: 3
+
+- type: entity
+  parent: CMUOnboardingMedicalRack
+  id: CMUOnboardingMedicalStock
+  name: corpsman supplies
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Medical
+      entries:
+      - id: CMTraumaKit10
+        amount: 10
+      - id: CMBurnKit10
+        amount: 10
+      - id: AU14HemostaticGauze
+        amount: 8
+      - id: CMUSplintItem
+        amount: 6
+      - id: CMUCastItem
+        amount: 4
+      - id: CMBloodPackFull
+        amount: 6
+      - id: CMPillCanisterBicaridine
+        amount: 4
+      - id: CMPillCanisterKelotane
+        amount: 4
+      - id: CMPillCanisterDylovene
+        amount: 4
+      - id: AU14PillCanisterTramadol
+        amount: 3
+      - id: CMInaprovalineAutoInjector
+        amount: 10
+      - id: RMCDyloveneAutoInjector
+        amount: 6
+      - id: CMDexalinPlusAutoInjector
+        amount: 6
+      - id: CMUOnboardingBicaridine
+        amount: 10
+      - id: CMUOnboardingKelotane
+        amount: 10

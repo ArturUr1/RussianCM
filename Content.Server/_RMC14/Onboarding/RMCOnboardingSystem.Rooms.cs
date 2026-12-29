@@ -48,12 +48,16 @@ public sealed partial class RMCOnboardingSystem
         CollectPoints(lesson);
         var coords = Transform(lesson.Points[RMCTrainingPoint.Entry]).Coordinates;
         var profile = _gameTicker.GetPlayerProfile(lesson.Player);
-        var mob = lesson.Mob = _stationSpawning.SpawnPlayerMob(coords, null, profile, null);
+        var mob = lesson.Mob = lesson.Track is RMCOnboardingTrack.Drone or RMCOnboardingTrack.Predalien
+            ? SpawnTrainingXeno(lesson, coords)
+            : _stationSpawning.SpawnPlayerMob(coords, null, profile, null);
         EnsureComp<RMCTrainingActorComponent>(mob).User = lesson.Player.UserId;
         if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment)
             ApplyRiflemanSkills(mob);
         else if (lesson.Track == RMCOnboardingTrack.Medical)
             PrepareMedicine(lesson);
+        else if (lesson.Track == RMCOnboardingTrack.Requisitions)
+            _transform.SetCoordinates(mob, Deck(lesson, -3, 0));
 
         RemoveRadio(mob);
         lesson.Mind = _mind.CreateMind(lesson.Player.UserId, profile.Name);
@@ -92,7 +96,7 @@ public sealed partial class RMCOnboardingSystem
                 RMCOnboardingTrack.FullNewbie => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice,
                 RMCOnboardingTrack.MilitaryEquipment => point is not (RMCTrainingPoint.Supplies or RMCTrainingPoint.Practice),
                 RMCOnboardingTrack.Medical => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Supplies,
-                _ => false,
+                _ => point == RMCTrainingPoint.Entry,
             };
             if (needed && !lesson.Points.ContainsKey(point))
                 throw new InvalidOperationException($"Missing A.R.E.S. marker: {point}.");

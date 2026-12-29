@@ -170,9 +170,9 @@ public sealed partial class RMCOnboardingSystem
             Stage.MedicalWelcome or Stage.Overdose => new(Focus: Focus.Objective),
             Stage.Brute or Stage.Burn or Stage.Pain => new(Focus: Focus.Health),
             Stage.Examine => new(lesson.Mob, Focus: Focus.ActiveHand),
-            Stage.Bleed => new(Focus: Focus.Chest),
+            Stage.Bleed => new(Focus: Focus.BodyZone, Zone: TargetBodyZone.Chest),
             Stage.Gauze when _hands.GetActiveItem(lesson.Mob) == medical.Item
-                => new(lesson.Mob, "rmc-onboarding-treat-chest", Focus.Chest),
+                => new(lesson.Mob, "rmc-onboarding-treat-chest", Focus.BodyZone, Zone: TargetBodyZone.Chest),
             Stage.Shrapnel when !_hands.IsHolding(lesson.Mob, medical.Item)
                 => new(medical.Item, Focus: Focus.Shrapnel),
             Stage.Bicaridine or Stage.Kelotane or Stage.Tramadol or Stage.Gauze or Stage.Shrapnel

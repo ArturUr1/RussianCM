@@ -85,7 +85,7 @@ public sealed partial class AresOnboardingTest
     private async Task CheckStep(string key, int index, int total, bool timed = false)
     {
         // Timed transitions use game time, including the bounded wait for a missing audio ACK.
-        for (var i = 0; i < 60 && Probe.Current is { } current && current.Step < index; i++)
+        for (var i = 0; i < 96 && Probe.Current is { } current && current.Step < index; i++)
             await AdvanceTime(0.25);
         await Client.WaitAssertion(() =>
         {
@@ -152,16 +152,16 @@ public sealed partial class AresOnboardingTest
         return item;
     }
 
-    private async Task CheckComplete(RMCOnboardingTrack track, MapId room)
+    private async Task CheckComplete(RMCOnboardingTrack track, MapId room, int version = 2)
     {
-        for (var i = 0; i < 60 && Probe.Current != null; i++)
+        for (var i = 0; i < 80 && Probe.Current != null; i++)
             await AdvanceTime(0.25);
         await Pair.RunTicksSync(22);
         await Server.WaitAssertion(() =>
         {
             Assert.That(ServerSession!.AttachedEntity, Is.Null, "Student still attached");
             var user = ServerSession.UserId.UserId;
-            var mark = new Robust.Shared.Utility.ResPath($"/ares/{user:N}/{track.Key()}-v2");
+            var mark = new Robust.Shared.Utility.ResPath($"/ares/{user:N}/{track.Key()}-v{version}");
             var data = Server.ResolveDependency<Robust.Shared.ContentPack.IResourceManager>().UserData;
             Assert.That(data.Exists(mark), Is.True, "Completion must survive the session cache");
             Assert.That(Server.System<SharedMapSystem>().MapExists(room), Is.False, "Training map leaked");
@@ -181,7 +181,7 @@ public sealed partial class AresOnboardingTest
         });
     }
 
-    private async Task<EntityUid> Vend(string dispenser, string item, EntityUid? previous = null)
+    private async Task ClickVend(string dispenser, string item, bool expectClosed = false)
     {
         await Server.WaitAssertion(() =>
         {
@@ -213,12 +213,17 @@ public sealed partial class AresOnboardingTest
         await Click(button!);
         await Client.WaitAssertion(() =>
         {
-            if (Probe.Current?.Key is "finish-food" or "military-flare" or "military-magazine")
+            if (expectClosed || Probe.Current?.Key is "finish-food" or "military-flare" or "military-magazine")
                 Assert.That(window.IsOpen, Is.False, "A completed order should close its rack.");
-            else
+            else if (window.IsOpen)
                 window.Close();
         });
         await Pair.RunTicksSync(16);
+    }
+
+    private async Task<EntityUid> Vend(string dispenser, string item, EntityUid? previous = null)
+    {
+        await ClickVend(dispenser, item);
         EntityUid issued = default;
         await Server.WaitAssertion(() => issued = FindItem(item, exclude: previous));
         return issued;

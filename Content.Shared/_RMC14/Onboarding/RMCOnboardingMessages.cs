@@ -1,4 +1,5 @@
 // CMU14: RuCM A.R.E.S. training.
+using Content.Shared.CMU14.Medical.Anatomy.BodyParts;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._RMC14.Onboarding;
@@ -9,6 +10,10 @@ public enum RMCOnboardingTrack : byte
     FullNewbie,
     MilitaryEquipment,
     Medical = 4,
+    Requisitions,
+    Corpsman,
+    Drone,
+    Predalien,
 }
 
 public static class RMCOnboardingTracks
@@ -18,6 +23,10 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.FullNewbie,
         RMCOnboardingTrack.MilitaryEquipment,
         RMCOnboardingTrack.Medical,
+        RMCOnboardingTrack.Requisitions,
+        RMCOnboardingTrack.Corpsman,
+        RMCOnboardingTrack.Drone,
+        RMCOnboardingTrack.Predalien,
     ];
 
     public static string Key(this RMCOnboardingTrack track) => track switch
@@ -25,6 +34,10 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.FullNewbie => "full-newbie",
         RMCOnboardingTrack.MilitaryEquipment => "military-equipment",
         RMCOnboardingTrack.Medical => "medical",
+        RMCOnboardingTrack.Requisitions => "requisitions",
+        RMCOnboardingTrack.Corpsman => "corpsman",
+        RMCOnboardingTrack.Drone => "drone",
+        RMCOnboardingTrack.Predalien => "predalien",
         _ => throw new ArgumentOutOfRangeException(nameof(track)),
     };
 
@@ -32,7 +45,7 @@ public static class RMCOnboardingTracks
 }
 
 [Serializable, NetSerializable]
-public readonly record struct RMCOnboardingTrackStatus(RMCOnboardingTrack Track, bool Completed);
+public readonly record struct RMCOnboardingTrackStatus(RMCOnboardingTrack Track, bool Completed, int StepCount);
 
 [Serializable, NetSerializable]
 public sealed class RMCOnboardingOfferEvent(RMCOnboardingTrackStatus[] tracks, bool ready) : EntityEventArgs
@@ -58,6 +71,7 @@ public enum RMCOnboardingAction : byte
     Restart,
     Repeat,
     ToggleVoice = 4,
+    Ready,
 }
 
 [Serializable, NetSerializable]
@@ -80,17 +94,22 @@ public enum RMCOnboardingFocus : byte
     Chat,
     Combat,
     Vendor,
-    Chest,
+    BodyZone,
     Health,
     Pull,
     Shrapnel,
+    Action,
+    Alert,
+    Ready,
 }
 
 /// <summary>One private instruction. The token invalidates controls from an old step or room.</summary>
 [Serializable, NetSerializable]
 public sealed class RMCOnboardingTaskEvent(
     uint token, string key, int step, int stepCount, bool voice, NetEntity? target,
-    RMCOnboardingFocus focus, string? element, string? detail, bool timed) : EntityEventArgs
+    RMCOnboardingFocus focus, string? element, string? detail, bool timed,
+    string? status = null, bool practice = false, bool ready = false,
+    TargetBodyZone? zone = null) : EntityEventArgs
 {
     public uint Token { get; } = token;
     public string Key { get; } = key;
@@ -102,6 +121,10 @@ public sealed class RMCOnboardingTaskEvent(
     public string? Element { get; } = element;
     public bool Timed { get; } = timed;
     public string? Detail { get; } = detail;
+    public string? Status { get; } = status;
+    public bool Practice { get; } = practice;
+    public bool Ready { get; } = ready;
+    public TargetBodyZone? Zone { get; } = zone;
 }
 
 [Serializable, NetSerializable]

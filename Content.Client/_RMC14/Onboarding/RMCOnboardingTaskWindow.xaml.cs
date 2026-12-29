@@ -16,6 +16,7 @@ public sealed partial class RMCOnboardingTaskWindow : FancyWindow
     [Dependency] private IInputManager _input = default!;
     private uint _token;
     internal RichTextLabel Objective => DescriptionLabel;
+    internal Button ReadyControl => ReadyButton;
 
     public event Action<RMCOnboardingAction>? Requested;
 
@@ -23,6 +24,7 @@ public sealed partial class RMCOnboardingTaskWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         RobustXamlLoader.Load(this);
+        ReadyButton.OnPressed += _ => Requested?.Invoke(RMCOnboardingAction.Ready);
         ExitButton.OnPressed += _ => Requested?.Invoke(RMCOnboardingAction.Exit);
         VoiceButton.OnPressed += _ => Requested?.Invoke(RMCOnboardingAction.ToggleVoice);
         RepeatButton.OnPressed += _ => Requested?.Invoke(RMCOnboardingAction.Repeat);
@@ -39,7 +41,13 @@ public sealed partial class RMCOnboardingTaskWindow : FancyWindow
         }
 
         var prefix = $"rmc-onboarding-step-{task.Key}";
-        ProgressLabel.Text = Loc.GetString("rmc-onboarding-task-progress", ("step", task.Step), ("count", task.StepCount));
+        ProgressLabel.Text = task.Practice
+            ? Loc.GetString("rmc-onboarding-practice")
+            : Loc.GetString("rmc-onboarding-task-progress", ("step", task.Step), ("count", task.StepCount));
+        Progress.Visible = !task.Practice;
+        ReadyButton.Visible = task.Ready;
+        StatusLabel.Visible = task.Status != null;
+        StatusLabel.Text = task.Status;
         Progress.MaxValue = task.StepCount;
         Progress.Value = task.Step;
         TitleLabel.Text = Loc.GetString($"{prefix}-title");
@@ -64,8 +72,9 @@ public sealed partial class RMCOnboardingTaskWindow : FancyWindow
         if (task.Detail != null)
             DetailLabel.SetMessage(Loc.GetString(task.Detail));
 
-        RestartButton.Visible = task.Step != task.StepCount;
-        ExitButton.Text = Loc.GetString(task.Step == task.StepCount ? "rmc-onboarding-finish" : "rmc-onboarding-task-exit");
+        var finished = !task.Practice && task.Step == task.StepCount;
+        RestartButton.Visible = !finished;
+        ExitButton.Text = Loc.GetString(finished ? "rmc-onboarding-finish" : "rmc-onboarding-task-exit");
         TimedLabel.Visible = task.Timed;
         VoiceButton.Text = Loc.GetString(task.Voice ? "rmc-onboarding-voice-on" : "rmc-onboarding-voice-off");
     }

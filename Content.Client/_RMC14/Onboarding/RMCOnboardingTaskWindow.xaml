@@ -12,13 +12,15 @@
         <Label Name="TitleLabel" StyleClasses="LabelHeading"/>
         <ScrollContainer Name="Instructions" HScrollEnabled="False" VerticalExpand="True">
             <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="8">
+                <RichTextLabel Name="StatusLabel" Visible="False"/>
                 <RichTextLabel Name="DescriptionLabel"/>
+                <RichTextLabel Name="DetailLabel"/>
                 <PanelContainer StyleClasses="CrtPanel" HorizontalExpand="True">
                     <RichTextLabel Name="HintLabel" Margin="8"/>
                 </PanelContainer>
-                <RichTextLabel Name="DetailLabel"/>
             </BoxContainer>
         </ScrollContainer>
+        <Button Name="ReadyButton" Text="{Loc 'rmc-onboarding-ward-ready'}" Visible="False"/>
         <BoxContainer Orientation="Horizontal" SeparationOverride="5">
             <Button Name="RepeatButton" Text="{Loc 'rmc-onboarding-repeat'}" HorizontalExpand="True"/>
             <Button Name="VoiceButton" HorizontalExpand="True"/>

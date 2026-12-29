@@ -80,6 +80,12 @@ public sealed partial class AresOnboardingTest : GameTest
             "AU14SkillPresetPlatoonRifleman", "RMCPouchFlareFilled", "CMFlare", "CMMagazineRifleM54C",
             "RMCWeaponRifleM54C", "CMUOnboardingBicaridine", "CMUOnboardingKelotane", "CMUOnboardingTramadol",
             "AU14HemostaticGauze", "RMCM5Bayonet", "CMTable",
+            "CMUOnboardingHive", "CMUOnboardingPlayerDrone", "CMUOnboardingPredalien",
+            "CMUOnboardingMorpher", "CMUOnboardingParasite", "CMUOnboardingCounter",
+            "CMUOnboardingReqAttachments", "CMUOnboardingReqGear", "CMUOnboardingReqAmmo",
+            "CMUOnboardingMedicalGear", "CMUOnboardingMedicalStock", "CMUOnboardingStretcher",
+            "CMUOnboardingParcel", "AU14SkillPresetPlatoonHospitalCorpsman", "CMUYautjaBracer",
+            "CMUMobYautja", "WallXenoResin", "XenoHiveWeedsSource", "RMCSurgicalTray",
             "RMCLightFixtureDoubleAlwaysPoweredOffset", "RMCWallSPPGreyHull",
             "RMCLightFixtureSmallRedAlwaysPoweredOffset", "RMCWindowReinforcedAIHullBlack",
         ];
@@ -424,6 +430,10 @@ public sealed partial class AresOnboardingTest : GameTest
     [TestCase(RMCOnboardingTrack.FullNewbie, false)]
     [TestCase(RMCOnboardingTrack.MilitaryEquipment, false)]
     [TestCase(RMCOnboardingTrack.Medical, false)]
+    [TestCase(RMCOnboardingTrack.Requisitions, false)]
+    [TestCase(RMCOnboardingTrack.Corpsman, false)]
+    [TestCase(RMCOnboardingTrack.Drone, false)]
+    [TestCase(RMCOnboardingTrack.Predalien, false)]
     [TestCase(RMCOnboardingTrack.FullNewbie, true)]
     public async Task MenuCourseAndExit(RMCOnboardingTrack track, bool terminal)
     {
@@ -449,7 +459,7 @@ public sealed partial class AresOnboardingTest : GameTest
         var buttons = menu.FindControl<BoxContainer>("TrackList").Children
             .Select(c => c.Children.OfType<Button>().Single()).ToArray();
         Assert.That(buttons.Length, Is.EqualTo(RMCOnboardingTracks.Default.Length));
-        Assert.That(buttons.Count(x => !x.Disabled), Is.EqualTo(3));
+        Assert.That(buttons.All(x => !x.Disabled), Is.True);
         await Click(buttons[Array.IndexOf(RMCOnboardingTracks.Default, track)]);
         await Pair.RunTicksSync(16);
         MapId map = MapId.Nullspace;

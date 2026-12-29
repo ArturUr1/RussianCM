@@ -1,0 +1,66 @@
+# Individual exercise deck. No queue, larva bank, faction alliances or hijack bonus.
+- type: entity
+  id: CMUOnboardingHive
+  name: training hive
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: CMUTrainingHive
+  - type: Hive
+    burrowedLarvaEnabled: false
+    hijackSurged: true
+
+# The instructor gives abilities when the student reaches them.
+- type: entity
+  parent: CMXenoDrone
+  id: CMUOnboardingPlayerDrone
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+  - type: XenoPlasma
+    plasma: 0
+    plasmaRegenOffWeeds: 0
+
+- type: entity
+  parent: CMUXenoAbomination
+  id: CMUOnboardingPredalien
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+# One parasite in hand, without a ghost spawn, a proximity trap or a global spawner listing.
+- type: entity
+  id: CMUOnboardingMorpher
+  name: training egg morpher
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: InteractionOutline
+  - type: Clickable
+  - type: Sprite
+    sprite: _RMC14/Structures/Xenos/hive_structures.rsi
+    layers:
+    - state: eggmorph
+    - state: eggmorph_1
+
+- type: entity
+  parent: CMXenoParasiteBase
+  id: CMUOnboardingParasite
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+  - type: XenoParasite
+    cmuMinHugTime: 4
+    cmuMaxHugTime: 5

@@ -180,13 +180,23 @@ public sealed partial class RMCOnboardingSystem
                 return chat.SelectedChannel == ChatSelectChannel.Local
                     ? chat.ChatInput.Input
                     : chat.ChatInput.ChannelSelector;
+            case Focus.Ready:
+                return _task.ReadyControl;
+            case Focus.Alert:
+                return cue.Element == null ? null : Alert(cue.Element);
+            case Focus.Action:
+                if (cue.Element == "ActionXenoPheromones" &&
+                    Find<RadialMenuButton>(_ui.RootControl, button => button.ToolTip == "recovery") is { } recovery)
+                    return recovery;
+                return Find<ActionButton>(hud, button => button.Action is { } action &&
+                    MetaData(action.Owner).EntityPrototype?.ID == cue.Element);
             case Focus.Combat:
                 if (TryComp(user, out CombatModeComponent? combat) && combat.CombatToggleActionEntity is { } toggle)
                     return Find<ActionButton>(hud, button => button.Action?.Owner == toggle);
                 return null;
             case Focus.Vendor:
                 return FindProduct(cue.Element) ?? (cue.Element == "CMMarineProteinBar" ? Alert("Peckish") : null);
-            case Focus.Chest:
+            case Focus.BodyZone:
                 return Find<BodyZoneTargetWidget>(hud);
             case Focus.Health:
                 return Alert("HumanHealth");
@@ -277,11 +287,12 @@ public sealed partial class RMCOnboardingSystem
             target.PixelWidth <= 0 || target.PixelHeight <= 0)
             return;
 
-        if (_task is { } task && target != task.Objective && task.GlobalPixelRect.Intersects(target.GlobalPixelRect))
+        if (_task is { } task && target != task.Objective && target != task.ReadyControl &&
+            task.GlobalPixelRect.Intersects(target.GlobalPixelRect))
             return;
 
         var rect = target is BodyZoneTargetWidget doll
-            ? doll.ZonePixelBounds(TargetBodyZone.Chest).Translated(target.GlobalPixelPosition)
+            ? doll.ZonePixelBounds(_cue?.Zone ?? TargetBodyZone.Chest).Translated(target.GlobalPixelPosition)
             : UIBox2.FromDimensions(target.GlobalPixelPosition, target.PixelSize);
         for (var parent = target.Parent; parent != null; parent = parent.Parent)
         {

@@ -4,6 +4,7 @@ using Content.Server.GameTicking;
 using Content.Server.Mind;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Onboarding;
+using Content.Shared.CMU14.Medical.Anatomy.BodyParts;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost.Systems;
 using Content.Shared.Mobs.Systems;
@@ -55,7 +56,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         EntityUid? Target = null,
         string? Detail = null,
         RMCOnboardingFocus Focus = default,
-        string? Element = null);
+        string? Element = null,
+        string? Status = null,
+        TargetBodyZone? Zone = null);
 
     private sealed class Lesson(ICommonSession player, RMCOnboardingTrack track, bool voice, TimeSpan start)
     {
@@ -71,7 +74,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public Guidance Guidance;
         public TimeSpan NextRepeat;
         public TimeSpan StepStarted;
-        public bool Finished => Index + 1 == Course.Steps.Length;
+        public bool Practice => Track == RMCOnboardingTrack.Corpsman || Stage == Stage.SupplyPractice;
+        public bool CanReady => Stage is Stage.WardPrep or Stage.WardRestock;
+        public bool Finished => !Practice && Index + 1 == Course.StepCount;
         public MapId Map = MapId.Nullspace;
         public EntityUid Grid;
         public readonly Dictionary<RMCTrainingPoint, EntityUid> Points = new();
@@ -81,6 +86,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public readonly Basics Basics = new();
         public readonly Equipment Gear = new();
         public readonly Medicine Medical = new();
+        public readonly Xenobiology Xeno = new();
+        public readonly SupplyLine Supply = new();
+        public readonly Ward Triage = new();
     }
 
     public override void Initialize()
@@ -96,6 +104,8 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         InitializeBasics();
         InitializeEquipment();
         InitializeMedicine();
+        InitializeXenoTraining();
+        InitializeSupply();
     }
 
     public override void Shutdown()
@@ -122,7 +132,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
         var completed = GetProgress(player.UserId);
         var tracks = Array.ConvertAll(RMCOnboardingTracks.Default,
-            track => new RMCOnboardingTrackStatus(track, completed.Contains(track)));
+            track => new RMCOnboardingTrackStatus(track, completed.Contains(track), Courses[track].StepCount));
         var ready = _gameTicker.PlayerGameStatuses[player.UserId] == PlayerGameStatus.ReadyToPlay;
         RaiseNetworkEvent(new RMCOnboardingOfferEvent(tracks, ready), player.Channel);
     }
@@ -205,6 +215,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 End(lesson, "restart", returnToLobby: false);
                 StartLesson(player, lesson.Track, lesson.Speech.Enabled, restarting: true);
                 break;
+            case RMCOnboardingAction.Ready when lesson.CanReady:
+                ReadyWard(lesson);
+                break;
             case RMCOnboardingAction.ToggleVoice:
                 lesson.Speech.Enabled = !lesson.Speech.Enabled;
                 SendTask(lesson);
@@ -262,6 +275,14 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             UpdateDeck(lesson);
         if (lesson.Track == RMCOnboardingTrack.Medical)
             UpdateMedicine(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Drone)
+            UpdateDrone(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Predalien)
+            UpdateHunt(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Requisitions)
+            UpdateSupply(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Corpsman)
+            UpdateWard(lesson);
 
         if (Satisfied(lesson))
             Advance(lesson);
@@ -269,22 +290,27 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             SendTask(lesson);
     }
 
+    private bool ExplanationElapsed(Lesson lesson, float seconds)
+    {
+        var elapsed = (_timing.CurTime - lesson.StepStarted).TotalSeconds;
+        // Allow a short spoken explanation to finish, even if the playback ACK never arrives.
+        return elapsed >= seconds &&
+               ((!lesson.Speech.Generating && lesson.Speech.Playback == 0) || elapsed >= seconds + 6);
+    }
+
     private bool Satisfied(Lesson lesson)
     {
         if (lesson.Current.DisplaySeconds > 0)
-        {
-            var elapsed = (_timing.CurTime - lesson.StepStarted).TotalSeconds;
-            // Allow a short spoken explanation to finish, even if the playback ACK never arrives.
-            return elapsed >= lesson.Current.DisplaySeconds &&
-                   ((!lesson.Speech.Generating && lesson.Speech.Playback == 0) ||
-                    elapsed >= lesson.Current.DisplaySeconds + 6);
-        }
+            return ExplanationElapsed(lesson, lesson.Current.DisplaySeconds);
 
         return lesson.Track switch
         {
             RMCOnboardingTrack.FullNewbie => CheckBasics(lesson),
             RMCOnboardingTrack.MilitaryEquipment => CheckEquipment(lesson),
             RMCOnboardingTrack.Medical => CheckMedicine(lesson),
+            RMCOnboardingTrack.Drone => CheckDrone(lesson),
+            RMCOnboardingTrack.Predalien => CheckHunt(lesson),
+            RMCOnboardingTrack.Requisitions => CheckSupply(lesson),
             _ => false,
         };
     }
@@ -294,6 +320,10 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         RMCOnboardingTrack.FullNewbie => BasicsGuidance(lesson),
         RMCOnboardingTrack.MilitaryEquipment => EquipmentGuidance(lesson),
         RMCOnboardingTrack.Medical => MedicalGuidance(lesson),
+        RMCOnboardingTrack.Drone => DroneGuidance(lesson),
+        RMCOnboardingTrack.Predalien => HuntGuidance(lesson),
+        RMCOnboardingTrack.Requisitions => SupplyGuidance(lesson),
+        RMCOnboardingTrack.Corpsman => WardGuidance(lesson),
         _ => default,
     };
 
@@ -314,6 +344,18 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             case RMCOnboardingTrack.Medical:
                 EnterMedicalStep(lesson);
                 break;
+            case RMCOnboardingTrack.Drone:
+                EnterDroneStep(lesson);
+                break;
+            case RMCOnboardingTrack.Predalien:
+                EnterHuntStep(lesson);
+                break;
+            case RMCOnboardingTrack.Requisitions:
+                EnterSupplyStep(lesson);
+                break;
+            case RMCOnboardingTrack.Corpsman:
+                EnterWardStep(lesson);
+                break;
         }
         // Leaving during the closing message must not discard an already earned mark.
         if (lesson.Finished)
@@ -332,8 +374,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             ? GetNetEntity(uid)
             : null;
         RaiseNetworkEvent(new RMCOnboardingTaskEvent(lesson.Token, lesson.Current.Key,
-            lesson.Index + 1, lesson.Course.Steps.Length, lesson.Speech.Enabled, target,
-            guidance.Focus, guidance.Element, guidance.Detail, lesson.Current.DisplaySeconds > 0), lesson.Player.Channel);
+            Math.Min(lesson.Index + 1, lesson.Course.StepCount), lesson.Course.StepCount, lesson.Speech.Enabled, target,
+            guidance.Focus, guidance.Element, guidance.Detail, lesson.Current.DisplaySeconds > 0,
+            guidance.Status, lesson.Practice, lesson.CanReady, guidance.Zone), lesson.Player.Channel);
     }
 
     private void Advance(Lesson lesson)

@@ -106,9 +106,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _menu = new RMCOnboardingWindow(ev, _cfg.GetCVar(RMCCVars.RMCOnboardingVoice));
         _menu.TrackSelected += OnTrackSelected;
         _menu.OnClose += OnMenuClosed;
-        var height = _ui.WindowRoot.Height;
-        if (height > 0)
-            _menu.SetHeight = Math.Clamp(height - 16, 320, _menu.SetHeight);
+        var area = _ui.WindowRoot.Size;
+        if (area.X > 0 && area.Y > 0)
+        {
+            _menu.SetWidth = Math.Clamp(area.X - 16, 400, _menu.SetWidth);
+            _menu.SetHeight = Math.Clamp(area.Y - 16, 320, _menu.SetHeight);
+        }
         _menu.OpenCentered();
     }
 
@@ -151,6 +154,10 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _task.SetTask(ev);
         if (!_task.IsOpen)
         {
+            // The two shifts display a live order or a patient assessment alongside the usual hints.
+            if (ev.Practice || ev.Key == "req-desk")
+                _task.SetHeight = 580;
+
             // Leave room for the chat input and inventory even with a large UI scale.
             var area = _ui.WindowRoot.Size;
             if (area.X > 0 && area.Y > 0)

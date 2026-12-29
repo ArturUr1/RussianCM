@@ -1,6 +1,7 @@
 using Content.Server.CMU14.Round;
 using Content.Server.GameTicking;
 using Content.Server.CMU14.Threats;
+using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Xenonids.Hive;
 
 namespace Content.Server.CMU14.Xenonids.Hive;
@@ -31,6 +32,9 @@ public sealed partial class CMUBurrowedLarvaSystem : EntitySystem
 
     private void RefreshBurrowedLarva(Entity<HiveComponent> hive)
     {
+        if (HasComp<CMUTrainingHiveComponent>(hive))
+            return;
+
         var preset = _gameTicker.CurrentPreset ?? _gameTicker.Preset;
         var threat = _auRound.SelectedThreat;
         _hive.SetBurrowedLarvaEnabled(hive, (preset?.BurrowedLarvaEnabled ?? true)
