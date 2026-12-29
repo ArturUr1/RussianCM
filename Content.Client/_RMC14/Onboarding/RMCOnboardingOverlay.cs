@@ -1,6 +1,7 @@
 // CMU14: RuCM A.R.E.S. training.
 using System.Numerics;
 using Robust.Client.Graphics;
+using Robust.Shared.Containers;
 using Robust.Shared.Enums;
 
 namespace Content.Client._RMC14.Onboarding;
@@ -9,18 +10,20 @@ namespace Content.Client._RMC14.Onboarding;
 public sealed class RMCOnboardingOverlay(IEntityManager entities) : Overlay
 {
     public NetEntity Target;
+    public bool Hostile;
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 
     protected override void Draw(in OverlayDrawArgs args)
     {
         if (!entities.TryGetEntity(Target, out var uid)
             || !entities.TryGetComponent<TransformComponent>(uid, out var transform)
-            || transform.MapID != args.MapId)
+            || transform.MapID != args.MapId
+            || entities.System<SharedContainerSystem>().IsEntityInContainer(uid.Value))
             return;
 
         var position = entities.System<SharedTransformSystem>().GetWorldPosition(transform);
         var handle = args.WorldHandle;
-        var amber = new Color(1f, 0.79f, 0.23f);
+        var amber = Hostile ? new Color(1f, 0.27f, 0.22f) : new Color(1f, 0.79f, 0.23f);
         handle.DrawCircle(position, 0.68f, Color.Black.WithAlpha(0.65f), false);
         handle.DrawCircle(position, 0.65f, amber, false);
         handle.DrawCircle(position, 0.62f, amber.WithAlpha(0.6f), false);

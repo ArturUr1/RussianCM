@@ -27,10 +27,6 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server.CMU14.Medical.Injuries.Wounds;
 
-/// <summary>Raised on the medic after a wound or bleeding site was actually treated.</summary>
-[ByRefEvent]
-public readonly record struct CMUFieldTreatmentEvent(EntityUid Patient, EntityUid Part, EntityUid Treater);
-
 public sealed partial class CMUBandageInterceptionSystem : EntitySystem
 {
     private const int CorpsmanMedicalSkillLevel = 2;
@@ -776,13 +772,12 @@ public sealed partial class CMUBandageInterceptionSystem : EntitySystem
                 : TryTreatOneWoundWithTreater(part, treater, out _);
         }
 
-        var treatedWound = changed;
         // Wound notifications may detach/delete the site, remove skills, cancel this
         // operation, or move/delete the tool. Never continue healing a stale patient.
         if (CanCommitTreatment(medic, patient, part, treaterUid, treater, operation, wasHeld))
         {
             if (!changed)
-                treatedWound = changed = TryStopBleedingWithTreater(patient, part, treater);
+                changed = TryStopBleedingWithTreater(patient, part, treater);
 
             if (CanCommitTreatment(medic, patient, part, treaterUid, treater, operation, wasHeld) &&
                 (changed || HasTreatableDamage(medic, patient, treater) &&
@@ -796,12 +791,6 @@ public sealed partial class CMUBandageInterceptionSystem : EntitySystem
 
         if (!changed)
             return false;
-
-        if (treatedWound && IsAvailable(medic) && IsAvailable(treaterUid))
-        {
-            var treated = new CMUFieldTreatmentEvent(patient, part, treaterUid);
-            RaiseLocalEvent(medic, ref treated);
-        }
 
         // The first committed effect incurs one use even if a callback invalidates
         // later effects. Consume the exact original tool; never charge another session.

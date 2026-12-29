@@ -50,19 +50,10 @@ public sealed partial class RMCOnboardingSystem
         var profile = _gameTicker.GetPlayerProfile(lesson.Player);
         var mob = lesson.Mob = _stationSpawning.SpawnPlayerMob(coords, null, profile, null);
         EnsureComp<RMCTrainingActorComponent>(mob).User = lesson.Player.UserId;
-        switch (lesson.Track)
-        {
-            case RMCOnboardingTrack.FullNewbie:
-                lesson.Basics.Vendor = Place(lesson, "CMUOnboardingFood", RMCTrainingPoint.Dispenser);
-                break;
-            case RMCOnboardingTrack.MilitaryEquipment:
-                ApplyRiflemanSkills(mob);
-                lesson.Gear.UniformVendor = Place(lesson, "CMUOnboardingUniform", RMCTrainingPoint.Dispenser);
-                break;
-            case RMCOnboardingTrack.Medical:
-                PreparePatient(lesson);
-                break;
-        }
+        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment)
+            ApplyRiflemanSkills(mob);
+        else if (lesson.Track == RMCOnboardingTrack.Medical)
+            PrepareMedicine(lesson);
 
         RemoveRadio(mob);
         lesson.Mind = _mind.CreateMind(lesson.Player.UserId, profile.Name);
@@ -83,18 +74,24 @@ public sealed partial class RMCOnboardingSystem
         var children = Transform(lesson.Grid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
+            if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment && _lights.TryGetLight(child, out var light) && light.Enabled)
+                lesson.Gear.Lights.Add(child);
+
             if (TryComp(child, out RMCTrainingPointComponent? point) && !lesson.Points.TryAdd(point.Kind, child))
                 throw new InvalidOperationException($"Duplicate A.R.E.S. marker: {point.Kind}.");
         }
+
+        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment && lesson.Gear.Lights.Count == 0)
+            throw new InvalidOperationException("The marine deck needs working light fixtures.");
 
         // Reject an incomplete deck before taking control of the player's mind.
         foreach (var point in Enum.GetValues<RMCTrainingPoint>())
         {
             var needed = lesson.Track switch
             {
-                RMCOnboardingTrack.FullNewbie => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Dispenser,
-                RMCOnboardingTrack.MilitaryEquipment => point != RMCTrainingPoint.Patient,
-                RMCOnboardingTrack.Medical => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Patient,
+                RMCOnboardingTrack.FullNewbie => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice,
+                RMCOnboardingTrack.MilitaryEquipment => point is not (RMCTrainingPoint.Supplies or RMCTrainingPoint.Practice),
+                RMCOnboardingTrack.Medical => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Supplies,
                 _ => false,
             };
             if (needed && !lesson.Points.ContainsKey(point))
@@ -114,11 +111,8 @@ public sealed partial class RMCOnboardingSystem
         EnsureComp<RMCTrainingAssetComponent>(item).User = lesson.Player.UserId;
     }
 
-    private bool Near(Lesson lesson, EntityUid target, float range)
-    {
-        return !TerminatingOrDeleted(target) &&
-               _transform.InRange(lesson.Mob, target, range);
-    }
+    private bool Wearing(Lesson lesson, EntityUid item, string slot) =>
+        item.Valid && _inventory.TryGetSlotEntity(lesson.Mob, slot, out var worn) && item == worn;
 
     private void ApplyRiflemanSkills(EntityUid mob)
     {

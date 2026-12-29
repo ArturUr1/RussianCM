@@ -1,23 +1,17 @@
 // CMU14: RuCM A.R.E.S. training.
 using System.Linq;
-using Content.Server.CMU14.Medical.Anatomy.BodyParts;
-using Content.Server.CMU14.Medical.Anatomy.Bones;
-using Content.Server.CMU14.Medical.Injuries.Wounds;
-using Content.Shared._RMC14.Marines;
-using Content.Shared._RMC14.Marines.Skills;
-using Content.Shared._RMC14.Medical.CPR;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
-using Content.Shared.CMU14.Medical.Anatomy.Bones;
+using Content.Shared.CMU14.Chemistry;
+using Content.Shared.CMU14.Medical.Anatomy.BodyParts;
+using Content.Shared.CMU14.Medical.Injuries.Pain;
+using Content.Shared.CMU14.Medical.Injuries.Shrapnel;
 using Content.Shared.CMU14.Medical.Injuries.Trauma;
+using Content.Shared.CMU14.Medical.Injuries.Wounds;
 using Content.Shared.Damage;
-using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
-using Content.Shared.Standing;
-using Content.Shared.Movement.Pulling.Systems;
-using Robust.Shared.Map;
-using Robust.Shared.Prototypes;
+using Focus = Content.Shared._RMC14.Onboarding.RMCOnboardingFocus;
 
 namespace Content.Server._RMC14.Onboarding;
 
@@ -25,185 +19,142 @@ public sealed partial class RMCOnboardingSystem
 {
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private BloodstreamSystem _blood = default!;
-    [Dependency] private BodyPartHealthSystem _bodyPartHealth = default!;
-    [Dependency] private FractureSystem _fracture = default!;
-    [Dependency] private StandingStateSystem _standing = default!;
-    [Dependency] private SharedAppearanceSystem _appearance = default!;
-
-    [Dependency] private PullingSystem _pulling = default!;
+    [Dependency] private SharedBodyPartHealthSystem _partHealth = default!;
+    [Dependency] private SharedCMUWoundsSystem _wounds = default!;
+    [Dependency] private SharedCMUShrapnelSystem _shrapnel = default!;
+    [Dependency] private SharedPainShockSystem _pain = default!;
+    [Dependency] private ExamineSystemShared _examine = default!;
 
     private sealed class Medicine
     {
-        public EntityUid Patient;
-        public EntityUid Arm;
-        public EntityUid Dummy;
+        public EntityUid Chest;
+        public EntityUid Item;
         public bool Examined;
-        public bool Rechecked;
-        public readonly HashSet<EntityUid> Injuries = new();
-        public readonly HashSet<EntityUid> Treated = new();
-        public bool Tramadol;
-        public bool Tricordrazine;
-        public int Compressions;
-        public bool Retry;
+        public bool Injected;
+        public bool Bleeding;
+        public bool Extracted;
         public TimeSpan NextBloodUpdate;
     }
 
     private void InitializeMedicine()
     {
-        SubscribeLocalEvent<RMCTrainingAssetComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<RMCTrainingActorComponent, CMUFieldTreatmentEvent>(OnTreatment);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, CPRDummyAttemptFinishedEvent>(OnCpr);
+        SubscribeLocalEvent<RMCTrainingActorComponent, CMUHyposprayInjectedEvent>(OnInjected);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, CMUShrapnelChangedEvent>(OnShrapnel);
     }
 
-    private void EquipMedicalItem(EntityUid mob, string prototype, string slot)
+    private void PrepareMedicine(Lesson lesson)
     {
-        if (_inventory.TryGetSlotEntity(mob, slot, out var occupied))
-            Del(occupied.Value);
+        var chest = _body.GetBodyChildren(lesson.Mob).FirstOrDefault(p => p.Component.PartType == BodyPartType.Torso);
+        if (!chest.Id.Valid || !_shrapnel.IsLayerEnabled())
+            throw new InvalidOperationException("Self-treatment requires a human torso and CMU wound simulation.");
 
-        var item = SpawnAtPosition(prototype, Transform(mob).Coordinates);
-        if (!_inventory.TryEquip(mob, item, slot, silent: true, force: true))
-            throw new InvalidOperationException($"Could not equip {prototype} in {slot}.");
+        lesson.Medical.Chest = chest.Id;
+        Mark(lesson, chest.Id);
+        Place(lesson, "CMTable", RMCTrainingPoint.Supplies);
     }
 
-    private void PreparePatient(Lesson lesson)
+    private void ExamineSelf(Lesson lesson)
     {
-        // Use ordinary human bodies without the old mercenary ghost roles, random
-        // weapons or faction assignments. Only the trainee needs the marine CPR action.
-        EnsureComp<MarineComponent>(lesson.Mob);
-        _skills.SetSkills(lesson.Mob, new Dictionary<EntProtoId<SkillDefinitionComponent>, int>
-        {
-            ["RMCSkillMedical"] = 1,
-        });
-        EquipMedicalItem(lesson.Mob, "AU14CamoUSCMFatigues", "jumpsuit");
-        EquipMedicalItem(lesson.Mob, "AU14PouchIFAKFill", "pocket1");
+        var text = _examine.GetExamineText(lesson.Mob, lesson.Mob);
+        _examine.SendExamineTooltip(lesson.Mob, lesson.Mob, text, getVerbs: false, centerAtCursor: false);
+        lesson.Medical.Examined = true;
+    }
 
-        var patient = lesson.Medical.Patient = Place(lesson, "CMMobHuman", RMCTrainingPoint.Patient);
-        _meta.SetEntityName(patient, Loc.GetString("rmc-onboarding-patient"));
-        EquipMedicalItem(patient, "AU14CamoUSCMFatigues", "jumpsuit");
-        var parts = _body.GetBodyChildren(patient).ToArray();
-        var arm = parts.FirstOrDefault(part => part.Component.PartType == BodyPartType.Arm &&
-                                               part.Component.Symmetry == BodyPartSymmetry.Left);
-        var leg = parts.FirstOrDefault(part => part.Component.PartType == BodyPartType.Leg &&
-                                               part.Component.Symmetry == BodyPartSymmetry.Right);
-        if (!arm.Id.Valid || !leg.Id.Valid)
-            throw new InvalidOperationException("Training patient is missing an arm or leg body part.");
+    private void Injury(Lesson lesson, string type, int amount, DamageImpact impact)
+    {
+        var damage = new DamageSpecifier();
+        damage.DamageDict[type] = FixedPoint2.New(amount);
+        var chest = lesson.Medical.Chest;
+        if (!_partHealth.TryApplyPartDamage(lesson.Mob, chest, damage,
+                mechanism: CMUTraumaMechanism.Generic, impact: impact, ignoreResistance: true))
+            throw new InvalidOperationException($"Could not apply training injury: {type}.");
 
-        var bulletDamage = new DamageSpecifier();
-        bulletDamage.DamageDict["Piercing"] = FixedPoint2.New(12);
-        var bulletImpact = new DamageImpact(
-            DamageImpactDelivery.Projectile,
-            DamageImpactContact.Stab,
-            DamageImpactPenetration.Low,
-            DamageImpactEnergy.Low);
-        if (!_bodyPartHealth.TryApplyPartDamage(
-                patient,
-                arm.Id,
-                bulletDamage,
-                mechanism: CMUTraumaMechanism.Generic,
-                impact: bulletImpact) ||
-            !_bodyPartHealth.TryApplyPartDamage(
-                patient,
-                leg.Id,
-                bulletDamage,
-                mechanism: CMUTraumaMechanism.Generic,
-                impact: bulletImpact))
-        {
-            throw new InvalidOperationException("Could not apply the two onboarding bullet wounds.");
-        }
-
-        var fracture = EnsureComp<FractureComponent>(leg.Id);
-        _fracture.SetSeverity((leg.Id, fracture), FractureSeverity.Simple);
-        lesson.Medical.Arm = arm.Id;
-        lesson.Medical.Injuries.Add(arm.Id);
-        lesson.Medical.Injuries.Add(leg.Id);
-        _standing.Down(patient, playSound: false, dropHeldItems: false, force: true);
+        // The earlier demonstrations should not start the haemorrhage exercise.
+        if (lesson.Stage != Stage.Bleed)
+            _wounds.StopSurfaceBleedingOnPart(chest);
     }
 
     private void EnterMedicalStep(Lesson lesson)
     {
         var medical = lesson.Medical;
+        if (medical.Item.Valid && !TerminatingOrDeleted(medical.Item))
+            QueueDel(medical.Item);
+        medical.Item = default;
+        medical.Injected = false;
+
         switch (lesson.Stage)
         {
-            case Stage.Recovery:
-                _standing.Stand(medical.Patient, force: true);
+            case Stage.Brute:
+                Injury(lesson, "Blunt", 10, new DamageImpact(DamageImpactDelivery.Contact,
+                    DamageImpactContact.Crush, DamageImpactPenetration.None, DamageImpactEnergy.Low));
                 break;
-            case Stage.Cpr:
-                QueueDel(medical.Patient);
-                medical.Dummy = Place(lesson, "RMCCPRDummy", RMCTrainingPoint.Entry);
-                _transform.AnchorEntity(medical.Dummy);
-                _appearance.SetData(medical.Dummy, CPRDummyVisuals.Deployed, true);
+            case Stage.Bicaridine:
+                medical.Item = Place(lesson, "CMUOnboardingBicaridine", RMCTrainingPoint.Supplies);
+                break;
+            case Stage.Burn:
+                Injury(lesson, "Heat", 10, new DamageImpact(DamageImpactDelivery.Contact,
+                    DamageImpactContact.Burn, DamageImpactPenetration.None, DamageImpactEnergy.Low));
+                break;
+            case Stage.Kelotane:
+                medical.Item = Place(lesson, "CMUOnboardingKelotane", RMCTrainingPoint.Supplies);
+                break;
+            case Stage.Pain:
+                _pain.AddPainPulse(lesson.Mob, FixedPoint2.New(30));
+                break;
+            case Stage.Tramadol:
+                medical.Item = Place(lesson, "CMUOnboardingTramadol", RMCTrainingPoint.Supplies);
+                break;
+            case Stage.Bleed:
+                // Isolate the cut so automatic and targeted gauze both address the same site.
+                _wounds.ClearAllWounds(medical.Chest);
+                Injury(lesson, "Slash", 15, DamageImpact.MeleeSlash);
+                medical.Bleeding = _wounds.HasActiveSurfaceBleeding(medical.Chest);
+                break;
+            case Stage.Gauze:
+                medical.Item = Place(lesson, "AU14HemostaticGauze", RMCTrainingPoint.Supplies);
+                break;
+            case Stage.Shrapnel:
+                _shrapnel.AddShrapnel(medical.Chest, 1, 10);
+                medical.Item = Place(lesson, "RMCM5Bayonet", RMCTrainingPoint.Supplies);
                 break;
         }
     }
 
-    private void OnExamined(Entity<RMCTrainingAssetComponent> target, ref ExaminedEvent args)
+    private void OnInjected(Entity<RMCTrainingActorComponent> trainee, ref CMUHyposprayInjectedEvent args)
     {
-        if (!_sessions.TryGetValue(target.Comp.User, out var lesson) || args.Examiner != lesson.Mob ||
-            target.Owner != lesson.Medical.Patient)
-            return;
-
-        if (lesson.Stage == Stage.ExaminePatient)
-            lesson.Medical.Examined = true;
-        // A single uninterrupted gauze application can treat both sites automatically.
-        if (lesson.Stage == Stage.SecondBleed && lesson.Medical.Treated.Count == 2)
-            lesson.Medical.Rechecked = true;
+        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) &&
+            lesson.Stage is Stage.Bicaridine or Stage.Kelotane or Stage.Tramadol &&
+            trainee.Owner == lesson.Mob && args.User == lesson.Mob && args.Hypospray == lesson.Medical.Item)
+            lesson.Medical.Injected = true;
     }
 
-    private void OnTreatment(Entity<RMCTrainingActorComponent> trainee, ref CMUFieldTreatmentEvent args)
+    private void OnShrapnel(Entity<RMCTrainingAssetComponent> part, ref CMUShrapnelChangedEvent args)
     {
-        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) && trainee.Owner == lesson.Mob &&
-            lesson.Medical.Patient == args.Patient && lesson.Medical.Injuries.Contains(args.Part) &&
-            MetaData(args.Treater).EntityPrototype?.ID == "AU14HemostaticGauze")
-            lesson.Medical.Treated.Add(args.Part);
+        if (args.Removed && _sessions.TryGetValue(part.Comp.User, out var lesson) &&
+            lesson.Stage == Stage.Shrapnel && args.Body == lesson.Mob && part.Owner == lesson.Medical.Chest &&
+            _hands.IsHolding(lesson.Mob, lesson.Medical.Item))
+            lesson.Medical.Extracted = true;
     }
 
-    private void RegisterMedicine(Lesson lesson, EntityUid item)
+    private void UpdateMedicine(Lesson lesson)
     {
-        switch (MetaData(item).EntityPrototype?.ID)
+        // Allow time to read. Preserve the wound itself and its normal clotting rules.
+        if (lesson.Stage is Stage.Bleed or Stage.Gauze && _timing.CurTime >= lesson.Medical.NextBloodUpdate)
         {
-            case "AU14PillCMUTramadol":
-                lesson.Medical.Tramadol = true;
-                break;
-            case "CMPillTricordrazine":
-                lesson.Medical.Tricordrazine = true;
-                break;
+            _blood.TryRegulateBloodLevel(lesson.Mob, FixedPoint2.New(20));
+            lesson.Medical.NextBloodUpdate = _timing.CurTime + TimeSpan.FromSeconds(1);
         }
-    }
-
-    private void OnCpr(Entity<RMCTrainingAssetComponent> dummy, ref CPRDummyAttemptFinishedEvent args)
-    {
-        if (!_sessions.TryGetValue(dummy.Comp.User, out var lesson) || lesson.Stage != Stage.Cpr ||
-            dummy.Owner != lesson.Medical.Dummy || args.Performer != lesson.Mob)
-            return;
-
-        var medical = lesson.Medical;
-        medical.Compressions = args.Success ? medical.Compressions + 1 : 0;
-        medical.Retry = !args.Success;
     }
 
     private bool CheckMedicine(Lesson lesson)
     {
         var medical = lesson.Medical;
-        if (lesson.Stage == Stage.Cpr)
-            return medical.Compressions >= 3;
-        if (TerminatingOrDeleted(medical.Patient))
-            return false;
-
-        // Leave the wounds themselves intact while beginners read and navigate the UI.
-        if (medical.Treated.Count < 2 && _timing.CurTime >= medical.NextBloodUpdate)
-        {
-            _blood.TryRegulateBloodLevel(medical.Patient, FixedPoint2.New(20));
-            medical.NextBloodUpdate = _timing.CurTime + TimeSpan.FromSeconds(1);
-        }
-
         return lesson.Stage switch
         {
-            Stage.MovePatient => _transform.InRange(medical.Patient, lesson.Points[RMCTrainingPoint.Entry], 1.2f),
-            Stage.ExaminePatient => medical.Examined,
-            Stage.FirstBleed => medical.Treated.Count >= 1,
-            Stage.SecondBleed => medical.Rechecked,
-            Stage.Tramadol => medical.Tramadol,
-            Stage.Tricordrazine => medical.Tricordrazine,
+            Stage.Examine => medical.Examined,
+            Stage.Bicaridine or Stage.Kelotane or Stage.Tramadol => medical.Injected,
+            Stage.Gauze => medical.Bleeding && !_wounds.HasActiveSurfaceBleeding(medical.Chest),
+            Stage.Shrapnel => medical.Extracted && _shrapnel.GetTotalShrapnel(lesson.Mob).Fragments == 0,
             _ => false,
         };
     }
@@ -211,20 +162,22 @@ public sealed partial class RMCOnboardingSystem
     private Guidance MedicalGuidance(Lesson lesson)
     {
         var medical = lesson.Medical;
+        if (_combat.IsInCombatMode(lesson.Mob) && !lesson.Finished)
+            return new(Detail: "rmc-onboarding-disable-combat", Focus: Focus.Combat);
+
         return lesson.Stage switch
         {
-            Stage.MovePatient when _pulling.GetPulling(lesson.Mob) == medical.Patient
-                => new(lesson.Points[RMCTrainingPoint.Entry], "rmc-onboarding-bring-back"),
-            Stage.Cpr => new(medical.Dummy, medical.Retry
-                ? "rmc-onboarding-cpr-retry"
-                : $"rmc-onboarding-cpr-{medical.Compressions}"),
-            Stage.SecondBleed when medical.Treated.Count == 2 => new(medical.Patient, "rmc-onboarding-recheck"),
-            Stage.FirstBleed => new(medical.Patient, "rmc-onboarding-injured-limbs"),
-            Stage.SecondBleed => new(medical.Patient, medical.Treated.Contains(medical.Arm)
-                ? "rmc-onboarding-treat-leg"
-                : "rmc-onboarding-treat-arm"),
-            Stage.MedicalFinish => default,
-            _ => new(medical.Patient),
+            Stage.MedicalWelcome or Stage.Overdose => new(Focus: Focus.Objective),
+            Stage.Brute or Stage.Burn or Stage.Pain => new(Focus: Focus.Health),
+            Stage.Examine => new(lesson.Mob, Focus: Focus.ActiveHand),
+            Stage.Bleed => new(Focus: Focus.Chest),
+            Stage.Gauze when _hands.GetActiveItem(lesson.Mob) == medical.Item
+                => new(lesson.Mob, "rmc-onboarding-treat-chest", Focus.Chest),
+            Stage.Shrapnel when !_hands.IsHolding(lesson.Mob, medical.Item)
+                => new(medical.Item, Focus: Focus.Shrapnel),
+            Stage.Bicaridine or Stage.Kelotane or Stage.Tramadol or Stage.Gauze or Stage.Shrapnel
+                => new(medical.Item, Focus: Focus.Item),
+            _ => default,
         };
     }
 }

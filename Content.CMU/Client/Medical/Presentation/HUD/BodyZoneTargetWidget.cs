@@ -149,6 +149,17 @@ public sealed class BodyZoneTargetWidget : Control
         handle.DrawTextureRect(texture, ScaleRect(new UIBox2(0, 0, LayoutWidth, LayoutHeight)));
     }
 
+    internal UIBox2 ZonePixelBounds(TargetBodyZone zone)
+    {
+        foreach (var button in ZoneButtons)
+        {
+            if (button.Zone == zone)
+                return ScaleRect(button.Rect);
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(zone));
+    }
+
     private UIBox2 ScaleRect(UIBox2 rect)
     {
         var scaleX = PixelSize.X / LayoutWidth;

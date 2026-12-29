@@ -290,7 +290,7 @@ public sealed partial class ChatSystem
         if (HasComp<RMCUnconsciousComponent>(source))
             return;
 
-        // CMU14: successful A.R.E.S. exercises are echoed only to the trainee.
+        // CMU14: keep LOOC private on training decks.
         if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source))
         {
             if (player.AttachedEntity == source && !string.IsNullOrWhiteSpace(message))
@@ -307,11 +307,7 @@ public sealed partial class ChatSystem
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"LOOC from {player:Player}: {message}");
     }
 
-    // CMU14: the skip button is available only if a real LOOC exercise is unavailable.
-    internal bool CanUseTrainingLooc(ICommonSession player) =>
-        (_adminManager.IsAdmin(player) ? _adminLoocEnabled : _loocEnabled) &&
-        !_rmcChatBans.IsChatBanned(player.UserId, ChatType.Looc);
-
+    // CMU14: both local channels stay private, only in-character speech advances the lesson.
     private void SendTrainingChat(EntityUid source, ICommonSession player, string message, bool looc)
     {
         var channel = looc ? ChatChannel.LOOC : ChatChannel.Local;
@@ -320,7 +316,10 @@ public sealed partial class ChatSystem
         _chatManager.ChatMessageToOne(channel, message, wrapped, source, false, player.Channel);
         CMUCheckSpeech(source, message);
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"A.R.E.S. {channel} from {player:Player}: {message}");
-        var spoke = new Content.Server._RMC14.Onboarding.RMCTrainingSpokeEvent(looc);
+        if (looc)
+            return;
+
+        var spoke = new Content.Server._RMC14.Onboarding.RMCTrainingSpokeEvent();
         RaiseLocalEvent(source, ref spoke);
     }
 

@@ -51,7 +51,11 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     private uint _token;
     private TimeSpan _nextUpdate;
 
-    private readonly record struct Guidance(EntityUid? Target = null, string? Detail = null, bool CanSkip = false);
+    private readonly record struct Guidance(
+        EntityUid? Target = null,
+        string? Detail = null,
+        RMCOnboardingFocus Focus = default,
+        string? Element = null);
 
     private sealed class Lesson(ICommonSession player, RMCOnboardingTrack track, bool voice, TimeSpan start)
     {
@@ -66,6 +70,8 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public uint Token;
         public Guidance Guidance;
         public TimeSpan NextRepeat;
+        public TimeSpan StepStarted;
+        public bool Finished => Index + 1 == Course.Steps.Length;
         public MapId Map = MapId.Nullspace;
         public EntityUid Grid;
         public readonly Dictionary<RMCTrainingPoint, EntityUid> Points = new();
@@ -182,7 +188,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         switch (ev.Action)
         {
             case RMCOnboardingAction.Exit:
-                End(lesson, "exit");
+                End(lesson, lesson.Finished ? "complete" : "exit");
                 break;
             case RMCOnboardingAction.Restart:
                 if (!_config.GetCVar(RMCCVars.RMCOnboardingEnabled) ||
@@ -198,12 +204,6 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 }
                 End(lesson, "restart", returnToLobby: false);
                 StartLesson(player, lesson.Track, lesson.Speech.Enabled, restarting: true);
-                break;
-            case RMCOnboardingAction.Continue when lesson.Current.Briefing:
-                Advance(lesson);
-                break;
-            case RMCOnboardingAction.SkipUnavailableChat when CanSkipChat(lesson):
-                Advance(lesson);
                 break;
             case RMCOnboardingAction.ToggleVoice:
                 lesson.Speech.Enabled = !lesson.Speech.Enabled;
@@ -235,27 +235,59 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 continue;
             }
 
-            UpdateSpeech(lesson);
-            if (_mobState.IsDead(lesson.Mob) && !IsGrenadeTrial(lesson))
+            try
             {
-                End(lesson, "death");
-                continue;
+                UpdateLesson(lesson);
             }
-
-            if (Satisfied(lesson))
-                Advance(lesson);
-            else if (GetGuidance(lesson) != lesson.Guidance)
-                SendTask(lesson);
+            catch (Exception e)
+            {
+                // A malformed encounter must not retry its failed step or stall other students.
+                Log.Error($"A.R.E.S. failed at {lesson.Track}/{lesson.Current.Key}: {e}");
+                End(lesson, "step_failed");
+                _chat.DispatchServerMessage(lesson.Player, Loc.GetString("rmc-onboarding-spawn-failed"));
+            }
         }
     }
 
-    private bool Satisfied(Lesson lesson) => !lesson.Current.Briefing && lesson.Track switch
+    private void UpdateLesson(Lesson lesson)
     {
-        RMCOnboardingTrack.FullNewbie => CheckBasics(lesson),
-        RMCOnboardingTrack.MilitaryEquipment => CheckEquipment(lesson),
-        RMCOnboardingTrack.Medical => CheckMedicine(lesson),
-        _ => false,
-    };
+        UpdateSpeech(lesson);
+        if (_mobState.IsDead(lesson.Mob))
+        {
+            End(lesson, "death");
+            return;
+        }
+
+        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment)
+            UpdateDeck(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Medical)
+            UpdateMedicine(lesson);
+
+        if (Satisfied(lesson))
+            Advance(lesson);
+        else if (GetGuidance(lesson) != lesson.Guidance)
+            SendTask(lesson);
+    }
+
+    private bool Satisfied(Lesson lesson)
+    {
+        if (lesson.Current.DisplaySeconds > 0)
+        {
+            var elapsed = (_timing.CurTime - lesson.StepStarted).TotalSeconds;
+            // Allow a short spoken explanation to finish, even if the playback ACK never arrives.
+            return elapsed >= lesson.Current.DisplaySeconds &&
+                   ((!lesson.Speech.Generating && lesson.Speech.Playback == 0) ||
+                    elapsed >= lesson.Current.DisplaySeconds + 6);
+        }
+
+        return lesson.Track switch
+        {
+            RMCOnboardingTrack.FullNewbie => CheckBasics(lesson),
+            RMCOnboardingTrack.MilitaryEquipment => CheckEquipment(lesson),
+            RMCOnboardingTrack.Medical => CheckMedicine(lesson),
+            _ => false,
+        };
+    }
 
     private Guidance GetGuidance(Lesson lesson) => lesson.Track switch
     {
@@ -270,8 +302,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         if (++_token == 0)
             _token++;
         lesson.Token = _token;
+        lesson.StepStarted = _timing.CurTime;
         switch (lesson.Track)
         {
+            case RMCOnboardingTrack.FullNewbie:
+                EnterBasicsStep(lesson);
+                break;
             case RMCOnboardingTrack.MilitaryEquipment:
                 EnterEquipmentStep(lesson);
                 break;
@@ -279,7 +315,13 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 EnterMedicalStep(lesson);
                 break;
         }
+        // Leaving during the closing message must not discard an already earned mark.
+        if (lesson.Finished)
+            MarkCompleted(lesson);
+
         SendTask(lesson);
+        _chat.DispatchServerMessage(lesson.Player, Loc.GetString("rmc-onboarding-instructor-line",
+            ("line", Loc.GetString($"rmc-onboarding-step-{lesson.Current.Key}-text"))));
         Narrate(lesson);
     }
 
@@ -291,7 +333,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             : null;
         RaiseNetworkEvent(new RMCOnboardingTaskEvent(lesson.Token, lesson.Current.Key,
             lesson.Index + 1, lesson.Course.Steps.Length, lesson.Speech.Enabled, target,
-            lesson.Current.Briefing, guidance.CanSkip, guidance.Detail), lesson.Player.Channel);
+            guidance.Focus, guidance.Element, guidance.Detail, lesson.Current.DisplaySeconds > 0), lesson.Player.Channel);
     }
 
     private void Advance(Lesson lesson)
@@ -303,7 +345,6 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             return;
         }
 
-        MarkCompleted(lesson);
         End(lesson, "complete");
         _chat.DispatchServerMessage(lesson.Player, Loc.GetString("rmc-onboarding-congratulations",
             ("track", Loc.GetString(lesson.Track.LocName()))));

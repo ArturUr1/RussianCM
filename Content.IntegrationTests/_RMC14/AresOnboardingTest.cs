@@ -1,15 +1,23 @@
 // CMU14: RuCM A.R.E.S. training.
 using Content.Client._RMC14.Onboarding;
 using Content.Client.Chat.Managers;
+using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Actions.Controls;
+using Content.Client.UserInterface.Systems.Hands.Controls;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.Lobby.UI;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.GameTicking;
 using Content.Shared._RMC14.CCVar;
+using Content.Shared._RMC14.Fireman;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
 using Content.Shared.GameTicking;
+using Content.Shared.Input;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Movement.Systems;
+using Content.Shared.Weapons.Melee;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
@@ -67,10 +75,11 @@ public sealed partial class AresOnboardingTest : GameTest
     {
         string[] ids =
         [
-            "CMUOnboardingInstructor", "CMUOnboardingFood", "CMUOnboardingUniform", "CMUOnboardingGear",
-            "CMUOnboardingArmor", "CMUOnboardingWeapons", "CMUOnboardingGrenade", "CMMobHuman",
-            "AU14SkillPresetPlatoonRifleman", "RMCTargetXeno", "RMCTargetHuman", "RMCCPRDummy",
-            "AU14PouchIFAKFill", "AU14HemostaticGauze", "AU14PillCMUTramadol", "CMPillTricordrazine",
+            "CMUOnboardingInstructor", "CMUOnboardingFood", "CMUOnboardingGear", "CMUOnboardingWeapons",
+            "CMUOnboardingPod", "CMUOnboardingDrone", "CMMarineProteinBar", "CMMobHuman", "CMSatchelMarine",
+            "AU14SkillPresetPlatoonRifleman", "RMCPouchFlareFilled", "CMFlare", "CMMagazineRifleM54C",
+            "RMCWeaponRifleM54C", "CMUOnboardingBicaridine", "CMUOnboardingKelotane", "CMUOnboardingTramadol",
+            "AU14HemostaticGauze", "RMCM5Bayonet", "CMTable",
             "RMCLightFixtureDoubleAlwaysPoweredOffset", "RMCWallSPPGreyHull",
             "RMCLightFixtureSmallRedAlwaysPoweredOffset", "RMCWindowReinforcedAIHullBlack",
         ];
@@ -81,73 +90,80 @@ public sealed partial class AresOnboardingTest : GameTest
         });
     }
 
-    [TestCase(true, false)]
-    [TestCase(false, false)]
-    [TestCase(true, true)]
-    public async Task BasicCourseFromLobbyToCompletion(bool automaticEating, bool mutedLooc)
+    [Test]
+    public async Task BasicCourseFromLobbyToCompletion()
     {
-        await Client.WaitPost(() => Client.CfgMan.SetCVar(CCVars.CMUAutoIngestEnabled, automaticEating));
-        var room = await StartAssessedCourse(RMCOnboardingTrack.FullNewbie, automaticEating && !mutedLooc);
-        await CheckStep("approach-food", 1, 7);
-        await Walk(Content.Shared.Movement.Systems.MoveButtons.Down, -1.35f);
-        await CheckStep("take-food", 2, 7);
-        var food = await Vend("CMUOnboardingFood", "CMMarinePreparedMealCornbread");
-        await CheckStep("switch-hands", 3, 7);
-        await Server.WaitPost(() => Hands.SwapHands(Student, true));
-        await Pair.RunTicksSync(10);
-        await CheckStep("switch-hands", 3, 7);
-        await Server.WaitPost(() => Hands.SwapHands(Student, true));
-        await AdvanceTime(0.5);
-        await CheckStep("first-bite", 4, 7);
-
-        await Server.WaitAssertion(() => UseItem(food));
-        for (var i = 0; i < 80 && TaskWindow.FindControl<ProgressBar>("Progress").Value == 4; i++)
-            await Pair.RunTicksSync(3);
-        await CheckStep("finish-food", 5, 7);
-
-        for (var bite = 0; bite < 4; bite++)
+        var room = await StartAssessedCourse(RMCOnboardingTrack.FullNewbie, true);
+        await CheckStep("welcome", 1, 12, true);
+        await CheckCue<RichTextLabel>();
+        await CheckStep("move", 2, 12);
+        await Walk(MoveButtons.Up, 0.88f);
+        await CheckStep("switch-hands", 3, 12);
+        await CheckCue<HandButton>();
+        await Press(ContentKeyFunctions.SwapHands);
+        await CheckStep("satchel", 4, 12);
+        var satchel = await PickUp("CMSatchelMarine");
+        await CheckStep("satchel", 4, 12);
+        await CheckCue<SlotButton>();
+        await Press(ContentKeyFunctions.SmartEquipBackpack);
+        await CheckStep("say-nearby", 5, 12);
+        await Server.WaitAssertion(() =>
         {
-            var exists = false;
-            await Server.WaitPost(() => exists = SEntMan.EntityExists(food));
-            if (!exists)
-                break;
-            if (!automaticEating)
-                await Server.WaitAssertion(() => UseItem(food));
-            await AdvanceTime(4);
-        }
-        await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(food), Is.False, "food still present"));
-        await CheckStep("say-nearby", 6, 7);
-        var chat = Client.ResolveDependency<IChatManager>();
-        Dictionary<Robust.Shared.Network.NetUserId, TimeSpan>? expiry = null;
-        await Server.WaitPost(() =>
-        {
-            if (mutedLooc)
-            {
-                var mutes = Server.System<Content.Server.CMU14.Administration.CMULocalLoocMuteSystem>();
-                expiry = (Dictionary<Robust.Shared.Network.NetUserId, TimeSpan>) mutes.GetType()
-                    .GetField("_localLoocMuteExpiry", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                    .GetValue(mutes)!;
-                expiry[ServerSession!.UserId] = SGameTiming.RealTime + TimeSpan.FromMinutes(5);
-            }
+            Assert.That(Inventory.TryGetSlotEntity(Student, "back", out var worn), Is.True);
+            Assert.That(worn, Is.EqualTo(satchel));
         });
-        await Client.WaitPost(() => chat.SendMessage("Training", ChatSelectChannel.Local));
+        await CheckCue<Control>();
+        var chat = Client.ResolveDependency<IChatManager>();
+        await Client.WaitPost(() => chat.SendMessage("Training.", ChatSelectChannel.Local));
+        await CheckStep("intents", 6, 12, true);
+        await CheckStep("help-mode", 7, 12);
+        await CheckCue<ActionButton>();
+        await ToggleCombat(false);
+        await CheckStep("help", 8, 12);
+
+        EntityUid dummy = default;
+        await Server.WaitAssertion(() =>
+        {
+            dummy = FindItem("CMMobHuman");
+            Interact.UserInteraction(Student, Xform(Student).Coordinates, Student);
+        });
         await AdvanceTime(0.5);
-        await CheckStep("say-looc", 7, 7, mutedLooc);
-        if (mutedLooc)
+        await CheckStep("help", 8, 12);
+        await Press(EngineKeyFunctions.Use, dummy);
+        await CheckStep("shove", 9, 12);
+        await CheckCue<ActionButton>();
+        await ToggleCombat(true);
+        var melee = Server.System<SharedMeleeWeaponSystem>();
+        // The normal RuCM disarm rolls for a knockdown. A failed shove must not pass.
+        for (var retry = 0; retry < 64 && Probe.Current?.Key == "shove"; retry++)
         {
-            Assert.That(Probe.Current!.CanSkipChat, Is.True);
-            Assert.That(Probe.Current.CanContinue, Is.False);
-            await ConfirmBriefing();
-            await Server.WaitPost(() => expiry!.Remove(ServerSession!.UserId));
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(melee.TryGetWeapon(Student, out var weapon, out var component), Is.True);
+                Assert.That(melee.AttemptDisarmAttack(Student, weapon, component!, dummy), Is.True);
+            });
+            await AdvanceTime(1.25);
         }
-        else
+        await CheckStep("grab", 10, 12);
+        var pulling = Server.System<PullingSystem>();
+        await Server.WaitAssertion(() => Assert.That(pulling.TogglePull((dummy, null), Student), Is.True));
+        await AdvanceTime(3);
+        await CheckStep("grab", 10, 12);
+        await Server.WaitAssertion(() =>
         {
-            await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
-                new RMCOnboardingActionEvent(Probe.Current!.Token, RMCOnboardingAction.SkipUnavailableChat)));
-            await Pair.RunTicksSync(16);
-            await CheckStep("say-looc", 7, 7);
-            await Client.WaitPost(() => chat.SendMessage("Training", ChatSelectChannel.LOOC));
-        }
+            Assert.That(pulling.GetPulling(Student), Is.EqualTo(dummy));
+            Assert.That(pulling.TogglePull((dummy, null), Student), Is.True);
+            Assert.That(SEntMan.GetComponent<CanFiremanCarryComponent>(Student).AggressiveGrab, Is.True);
+        });
+        await CheckStep("punch", 11, 12);
+        await AdvanceTime(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(pulling.GetPulling(Student), Is.Null);
+            Assert.That(melee.TryGetWeapon(Student, out var weapon, out var component), Is.True);
+            Assert.That(melee.AttemptLightAttack(Student, weapon, component!, dummy), Is.True);
+        });
+        await CheckStep("basic-finish", 12, 12, true);
         await CheckComplete(RMCOnboardingTrack.FullNewbie, room);
     }
 
@@ -358,10 +374,10 @@ public sealed partial class AresOnboardingTest : GameTest
             });
             await Client.WaitAssertion(() =>
                 Assert.That(ReadTask(Client.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-approach-food-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-welcome-title"))));
             await second.WaitAssertion(() =>
                 Assert.That(ReadTask(second.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-move-patient-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-welcome-title"))));
             // Even while both are in-game, a private voice clip and a practice message stay in one room.
             // Include punctuation so automatic sentence completion keeps the expected text unchanged.
             const string line = "Checking private training.";
@@ -390,7 +406,7 @@ public sealed partial class AresOnboardingTest : GameTest
             });
             await second.WaitAssertion(() =>
                 Assert.That(ReadTask(second.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-move-patient-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-welcome-title"))));
             await second.WaitPost(() => second.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
                 .OfType<RMCOnboardingTaskWindow>().Single().Close());
             await Advance(24);

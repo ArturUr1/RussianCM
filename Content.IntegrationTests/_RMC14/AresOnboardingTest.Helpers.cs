@@ -2,16 +2,19 @@
 using Content.Client._RMC14.Onboarding;
 using Content.Client._RMC14.Vendors;
 using Content.Client.Lobby.UI;
+using Content.Client.UserInterface.Systems.Character.Windows;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Vendors;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Input;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 
@@ -34,13 +37,13 @@ public sealed partial class AresOnboardingTest
         await Pair.RunTicksSync((int)Math.Ceiling(seconds * SGameTiming.TickRate) + 1);
     }
 
-    private EntityUid FindItem(string id, EntityUid? parent = null)
+    private EntityUid FindItem(string id, EntityUid? parent = null, EntityUid? exclude = null)
     {
         var query = SEntMan.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
         var map = Xform(Student).MapID;
         while (query.MoveNext(out var uid, out var md, out var pos))
         {
-            if (pos.MapID == map && md.EntityPrototype?.ID == id &&
+            if (pos.MapID == map && md.EntityPrototype?.ID == id && uid != exclude &&
                 (parent == null || pos.ParentUid == parent) && uid != Student && !SEntMan.IsQueuedForDeletion(uid))
                 return uid;
         }
@@ -79,15 +82,21 @@ public sealed partial class AresOnboardingTest
         return await StartCourse(track, true);
     }
 
-    private async Task CheckStep(string key, int index, int total, bool briefing = false)
+    private async Task CheckStep(string key, int index, int total, bool timed = false)
     {
+        // Timed transitions use game time, including the bounded wait for a missing audio ACK.
+        for (var i = 0; i < 60 && Probe.Current is { } current && current.Step < index; i++)
+            await AdvanceTime(0.25);
         await Client.WaitAssertion(() =>
         {
+            Assert.That(Probe.Current?.Key, Is.EqualTo(key), $"Expected step {index}/{total}");
+            Assert.That(Ui.WindowRoot.Children.OfType<CharacterWindow>().Any(), Is.False,
+                "The automatic character introduction must not cover the training HUD.");
             var title = Loc.GetString($"rmc-onboarding-step-{key}-title");
             Assert.That(TaskWindow.FindControl<Label>("TitleLabel").Text, Is.EqualTo(title), key);
             Assert.That(TaskWindow.FindControl<ProgressBar>("Progress").Value, Is.EqualTo(index), key);
             Assert.That(TaskWindow.FindControl<ProgressBar>("Progress").MaxValue, Is.EqualTo(total), key);
-            Assert.That(TaskWindow.FindControl<Button>("ContinueButton").Visible, Is.EqualTo(briefing), key);
+            Assert.That(Probe.Current!.Timed, Is.EqualTo(timed), key);
             if (Probe.Current!.Target is { } target)
                 Assert.That(CEntMan.TryGetEntity(target, out _), Is.True, $"Unresolved highlight for {key}");
         });
@@ -95,26 +104,69 @@ public sealed partial class AresOnboardingTest
             await CheckNarration(key, index);
     }
 
-    private async Task ConfirmBriefing()
+    private async Task CheckCue<T>() where T : Control
     {
-        var button = TaskWindow.FindControl<Button>("ContinueButton");
-        Assert.That(button.VisibleInTree, Is.True);
-        await Click(button);
+        await Client.WaitAssertion(() =>
+        {
+            var cue = Client.System<RMCOnboardingSystem>().ResolveCue();
+            Assert.That(cue, Is.InstanceOf<T>(), $"HUD cue for {Probe.Current?.Key} / {Probe.Current?.Focus}");
+            Assert.That(cue!.VisibleInTree, Is.True);
+        });
+    }
+
+    private async Task Press(BoundKeyFunction function, EntityUid? target = null)
+    {
+        NetEntity entity = default;
+        await Server.WaitPost(() => entity = SEntMan.GetNetEntity(target ?? Student));
+        foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+        {
+            await Client.WaitPost(() =>
+            {
+                var user = Client.ResolveDependency<Robust.Client.Player.IPlayerManager>().LocalSession!;
+                var uid = CEntMan.GetEntity(entity);
+                var id = Client.ResolveDependency<Robust.Client.Input.IInputManager>().NetworkBindMap.KeyFunctionID(function);
+                var message = new ClientFullInputCmdMessage(CGameTiming.CurTick, CGameTiming.TickFraction, id)
+                {
+                    State = state,
+                    Coordinates = CEntMan.GetComponent<TransformComponent>(uid).Coordinates,
+                    Uid = uid,
+                };
+                Client.System<Robust.Client.GameObjects.InputSystem>().HandleInputCommand(user, function, message);
+            });
+            await Pair.RunTicksSync(4);
+        }
         await Pair.RunTicksSync(10);
+    }
+
+    private async Task<EntityUid> PickUp(string id)
+    {
+        EntityUid item = default;
+        await Server.WaitAssertion(() =>
+        {
+            item = FindItem(id);
+            Assert.That(Interact.InRangeUnobstructed(Student, item), Is.True, $"Cannot reach {id}");
+            Interact.UserInteraction(Student, Xform(item).Coordinates, item);
+            Assert.That(Hands.IsHolding(Student, item), Is.True, $"Pick up {id}");
+        });
+        await Pair.RunTicksSync(12);
+        return item;
     }
 
     private async Task CheckComplete(RMCOnboardingTrack track, MapId room)
     {
+        for (var i = 0; i < 60 && Probe.Current != null; i++)
+            await AdvanceTime(0.25);
         await Pair.RunTicksSync(22);
         await Server.WaitAssertion(() =>
         {
             Assert.That(ServerSession!.AttachedEntity, Is.Null, "Student still attached");
             var user = ServerSession.UserId.UserId;
-            var mark = new Robust.Shared.Utility.ResPath($"/ares/{user:N}/{track.Key()}-v1");
+            var mark = new Robust.Shared.Utility.ResPath($"/ares/{user:N}/{track.Key()}-v2");
             var data = Server.ResolveDependency<Robust.Shared.ContentPack.IResourceManager>().UserData;
             Assert.That(data.Exists(mark), Is.True, "Completion must survive the session cache");
             Assert.That(Server.System<SharedMapSystem>().MapExists(room), Is.False, "Training map leaked");
         });
+        await Client.WaitAssertion(() => Assert.That(Client.System<RMCOnboardingSystem>().ResolveCue(), Is.Null));
         Assert.That(Ui.ActiveScreen, Is.InstanceOf<LobbyGui>());
         Assert.That(Ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>(), Is.Empty);
         await Click(((LobbyGui) Ui.ActiveScreen!).OnboardingButton);
@@ -129,7 +181,7 @@ public sealed partial class AresOnboardingTest
         });
     }
 
-    private async Task<EntityUid> Vend(string dispenser, string item)
+    private async Task<EntityUid> Vend(string dispenser, string item, EntityUid? previous = null)
     {
         await Server.WaitAssertion(() =>
         {
@@ -154,14 +206,30 @@ public sealed partial class AresOnboardingTest
             }
             Assert.That(button, Is.Not.Null, item);
             Assert.That(button!.VisibleInTree, Is.True, item);
+            if (Probe.Current!.Element == item)
+                Assert.That(Client.System<RMCOnboardingSystem>().ResolveCue(), Is.SameAs(button), $"Vendor cue {item}");
             Assert.That(button.Disabled, Is.False, item);
         });
         await Click(button!);
-        await Client.WaitPost(() => window.Close());
+        await Client.WaitAssertion(() =>
+        {
+            if (Probe.Current?.Key is "finish-food" or "military-flare" or "military-magazine")
+                Assert.That(window.IsOpen, Is.False, "A completed order should close its rack.");
+            else
+                window.Close();
+        });
         await Pair.RunTicksSync(16);
         EntityUid issued = default;
-        await Server.WaitAssertion(() => issued = FindItem(item));
+        await Server.WaitAssertion(() => issued = FindItem(item, exclude: previous));
         return issued;
+    }
+
+    private async Task ActivateHeldItem(EntityUid item)
+    {
+        var change = false;
+        await Server.WaitPost(() => change = Hands.GetActiveItem(Student) != item);
+        if (change)
+            await Press(ContentKeyFunctions.SwapHands);
     }
 
     private void SelectHand(EntityUid item)
@@ -210,11 +278,5 @@ public sealed partial class AresOnboardingTest
             Assert.That(reached, Is.True, $"Walk {direction} to {goal}, stopped at {Xform(Student).Coordinates}");
         });
         await Pair.RunTicksSync(5);
-    }
-
-    private async Task MoveTo(float x, float y)
-    {
-        await Server.WaitPost(() => Server.System<SharedTransformSystem>().SetCoordinates(Student, At(x, y)));
-        await Pair.RunTicksSync(16);
     }
 }

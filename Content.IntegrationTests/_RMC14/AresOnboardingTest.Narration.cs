@@ -94,6 +94,11 @@ public sealed partial class AresOnboardingTest
 
     private async Task CheckNarration(string key, int index)
     {
+        // The task and its WAV travel in separate messages. Allow the in-process client to
+        // receive both before checking the exact count, token, speaker, text and payload.
+        for (var tick = 0; tick < 24 && Probe.Audio.Count < index; tick += 2)
+            await Pair.RunTicksSync(2);
+
         await Server.WaitAssertion(() =>
         {
             Assert.That(_requests, Has.Count.EqualTo(index), key);
@@ -108,14 +113,15 @@ public sealed partial class AresOnboardingTest
         });
     }
 
-    [TestCase(RMCOnboardingTrack.FullNewbie, "approach-food")]
-    [TestCase(RMCOnboardingTrack.MilitaryEquipment, "military-uniform")]
-    [TestCase(RMCOnboardingTrack.Medical, "medical-move-patient")]
+    [TestCase(RMCOnboardingTrack.FullNewbie, "welcome")]
+    [TestCase(RMCOnboardingTrack.MilitaryEquipment, "military-cryo")]
+    [TestCase(RMCOnboardingTrack.Medical, "medical-welcome")]
     public async Task PrivateNarrationRepeatAndMute(RMCOnboardingTrack track, string first)
     {
         await UseOfflineSpeech();
         await StartCourse(track, true);
-        await AdvanceTime(1);
+        // Exercise the controls during the 4 s introduction, including the ticks spent in Click.
+        await AdvanceTime(0.2);
         await CheckNarration(first, 1);
         await Client.WaitAssertion(() =>
         {
@@ -123,12 +129,12 @@ public sealed partial class AresOnboardingTest
             Assert.That(Probe.SawDecodedAudio, Is.True, "WAV never reached the client audio stream");
         });
         await Click(TaskWindow.FindControl<Button>("RepeatButton"));
-        await AdvanceTime(0.5);
+        await AdvanceTime(0.2);
         await CheckNarration(first, 2);
         await Client.WaitAssertion(() =>
             Assert.That(Probe.Audio[1].PlaybackId, Is.Not.EqualTo(Probe.Audio[0].PlaybackId)));
         await Click(TaskWindow.FindControl<Button>("VoiceButton"));
-        await AdvanceTime(1);
+        await AdvanceTime(0.25);
         await Click(TaskWindow.FindControl<Button>("RepeatButton"));
         await Client.WaitAssertion(() =>
         {
@@ -147,10 +153,8 @@ public sealed partial class AresOnboardingTest
         var pending = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
         await UseOfflineSpeech(i => i == 1 ? pending.Task : Task.FromResult<byte[]?>(SilentWav()));
         await StartCourse(RMCOnboardingTrack.FullNewbie, true);
-        await CheckStep("approach-food", 1, 7);
-        await Walk(Content.Shared.Movement.Systems.MoveButtons.Down, -1.35f);
-        await AdvanceTime(0.5);
-        await CheckStep("take-food", 2, 7);
+        await CheckStep("welcome", 1, 12, true);
+        await CheckStep("move", 2, 12);
         await Server.WaitPost(() => pending.SetResult(SilentWav()));
         await AdvanceTime(1);
         await Client.WaitAssertion(() =>
@@ -169,13 +173,12 @@ public sealed partial class AresOnboardingTest
         var token = Probe.Current!.Token;
         await Client.WaitPost(() =>
         {
-            foreach (var action in new[] { RMCOnboardingAction.Continue, RMCOnboardingAction.SkipUnavailableChat })
+            foreach (var action in new[] { (RMCOnboardingAction)3, (RMCOnboardingAction)5 })
                 CEntMan.EntityNetManager.SendSystemNetworkMessage(new RMCOnboardingActionEvent(token, action));
         });
         await Pair.RunTicksSync(15);
-        await CheckStep("approach-food", 1, 7);
-        await MoveTo(0.5f, -1.5f);
-        await CheckStep("take-food", 2, 7);
+        await CheckStep("welcome", 1, 12, true);
+        await CheckStep("move", 2, 12);
         Assert.That(Probe.Current!.Token, Is.Not.EqualTo(token));
         await Client.WaitPost(() =>
         {
@@ -184,7 +187,7 @@ public sealed partial class AresOnboardingTest
             CEntMan.EntityNetManager.SendSystemNetworkMessage(new TTSPlaybackFinishedEvent(1, null, true));
         });
         await Pair.RunTicksSync(16);
-        await CheckStep("take-food", 2, 7);
+        await CheckStep("move", 2, 12);
         await Server.WaitAssertion(() => Assert.That(Xform(Student).MapID, Is.EqualTo(room)));
         await ExitLesson();
         await Pair.RunTicksSync(20);

@@ -1,61 +1,80 @@
 // CMU14: RuCM A.R.E.S. training.
-using Content.Shared._RMC14.Armor.Magnetic;
-using Content.Shared._RMC14.Attachable.Events;
-using Content.Shared._RMC14.Explosion;
+using System.Linq;
+using Content.Shared._RMC14.Vendors;
+using Content.Shared.Bed.Cryostorage;
+using Content.Shared.CMU14.Vendors;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Interaction.Events;
+using Content.Shared.Light;
+using Content.Shared.Light.Components;
+using Content.Shared.Nutrition;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Nutrition.Prototypes;
 using Content.Shared.Projectiles;
-using Content.Shared.Rejuvenate;
-using Content.Shared.Throwing;
-using Content.Shared.Trigger;
-using Content.Shared.Trigger.Systems;
 using Content.Shared.Weapons.Ranged.Systems;
+using Content.Shared.Wieldable.Components;
 using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
+using Focus = Content.Shared._RMC14.Onboarding.RMCOnboardingFocus;
 
 namespace Content.Server._RMC14.Onboarding;
 
 public sealed partial class RMCOnboardingSystem
 {
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedPointLightSystem _lights = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private SharedGunSystem _guns = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private SatiationSystem _satiation = default!;
+
+    private static readonly ProtoId<SatiationTypePrototype> Hunger = "Hunger";
+    private const string RifleId = "RMCWeaponRifleM54C";
+    private const string MagazineId = "CMMagazineRifleM54C";
+    private const string PouchId = "RMCPouchFlareFilled";
+    private const string PodContainer = "cm-hypersleep";
+
+    private static readonly (string Prototype, string Slot, string Hint)[] Outfit =
+    [
+        ("AU14CamoUSCMFatigues", "jumpsuit", "rmc-onboarding-equip-uniform"),
+        ("CMBootsBlackFilled", "shoes", "rmc-onboarding-equip-boots"),
+        ("CMHandsBlackMarine", "gloves", "rmc-onboarding-equip-gloves"),
+        ("AU14CamoM10Helmet", "head", "rmc-onboarding-equip-helmet"),
+        ("AU14CamoArmorM3Smooth", "outerClothing", "rmc-onboarding-equip-armor"),
+        ("CMSatchelMarine", "back", "rmc-onboarding-equip-satchel"),
+        ("CMBeltMarine", "belt", "rmc-onboarding-equip-belt"),
+        (PouchId, "pocket1", "rmc-onboarding-equip-pouch"),
+    ];
+
     private sealed class Equipment
     {
-        public EntityUid UniformVendor;
+        public EntityUid Pod;
+        public EntityUid FoodVendor;
+        public EntityUid Food;
+        public bool Eaten;
         public EntityUid GearVendor;
-        public EntityUid ArmorVendor;
+        public readonly Dictionary<string, EntityUid> Issued = new();
+        public readonly List<EntityUid> Lights = new();
+        public readonly HashSet<EntityUid> Flares = new();
+        public bool Dark;
+        public TimeSpan? RestoreLights;
         public EntityUid WeaponsVendor;
-        public EntityUid Uniform;
-        public EntityUid Pouch;
-        public EntityUid Helmet;
-        public EntityUid Armor;
         public EntityUid Rifle;
         public readonly HashSet<EntityUid> Magazines = new();
-        public EntityUid Sling;
         public EntityUid Target;
-        public bool Loaded;
-        public bool Hit;
-        public bool Attached;
-        public bool Dropped;
-        public EntityUid Grenade;
-        public readonly HashSet<EntityUid> Targets = new();
-        public bool PickedUp;
-        public bool Primed;
-        public bool Thrown;
-        public bool BlastHit;
-        public bool SelfHit;
-        public bool Retrying;
-        public TimeSpan? ResolveAt;
+        public bool Shot;
+        public bool Resupplied;
     }
 
     private void InitializeEquipment()
     {
-        SubscribeLocalEvent<RMCTrainingAssetComponent, EntInsertedIntoContainerMessage>(OnMagazineInserted);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, CMUVendorVendedItemEvent>(OnVend);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, FullyEatenEvent>(OnFullyEaten);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, EntRemovedFromContainerMessage>(OnItemRemoved);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, BeforeDamageChangedEvent>(OnBeforeTargetDamage);
         SubscribeLocalEvent<RMCTrainingAssetComponent, DamageChangedEvent>(OnTargetDamage);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, AttachableHolderAttachablesAlteredEvent>(OnAttachment);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, DroppedEvent>(OnDropped);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, ActiveTimerTriggerEvent>(OnPrimed);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, ThrownEvent>(OnThrown);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, TriggerEvent>(OnGrenadeTriggered);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, ExplosionReceivedEvent>(OnBlastHit);
-        SubscribeLocalEvent<RMCTrainingActorComponent, ExplosionReceivedEvent>(OnSelfHit);
     }
 
     private void EnterEquipmentStep(Lesson lesson)
@@ -63,230 +82,288 @@ public sealed partial class RMCOnboardingSystem
         var gear = lesson.Gear;
         switch (lesson.Stage)
         {
+            case Stage.Cryo:
+                gear.Pod = Place(lesson, "CMUOnboardingPod", RMCTrainingPoint.Chamber);
+                if (!_containers.Insert(lesson.Mob, _containers.GetContainer(gear.Pod, PodContainer)))
+                    throw new InvalidOperationException("Cannot put the trainee in the hypersleep chamber.");
+                _appearance.SetData(gear.Pod, CryostorageVisuals.Full, true);
+                break;
+            case Stage.TakeFood:
+                _appearance.SetData(gear.Pod, CryostorageVisuals.Full, false);
+                if (TryComp(lesson.Mob, out SatiationComponent? needs))
+                    _satiation.SetValue((lesson.Mob, needs), Hunger, 105f);
+                gear.FoodVendor = Place(lesson, "CMUOnboardingFood", RMCTrainingPoint.Dispenser);
+                break;
+            // A completed order should not obscure the hand, pouch or weapon required next.
+            case Stage.FinishFood:
+                _ui.CloseUi(gear.FoodVendor, CMAutomatedVendorUI.Key, lesson.Mob);
+                break;
             case Stage.Equipment:
-                QueueDel(gear.UniformVendor);
                 gear.GearVendor = Place(lesson, "CMUOnboardingGear", RMCTrainingPoint.Gear);
-                gear.ArmorVendor = Place(lesson, "CMUOnboardingArmor", RMCTrainingPoint.Dispenser);
+                break;
+            case Stage.LightFlare:
+                _ui.CloseUi(gear.GearVendor, CMAutomatedVendorUI.Key, lesson.Mob);
+                break;
+            case Stage.Weapons:
+                gear.RestoreLights = _timing.CurTime + TimeSpan.FromSeconds(1.5);
                 gear.WeaponsVendor = Place(lesson, "CMUOnboardingWeapons", RMCTrainingPoint.Weapons);
                 break;
+            case Stage.Magazine:
+                _ui.CloseUi(gear.WeaponsVendor, CMAutomatedVendorUI.Key, lesson.Mob);
+                break;
             case Stage.Drone:
-                gear.Target = Place(lesson, "RMCTargetXeno", RMCTrainingPoint.Target);
-                break;
-            case Stage.Sling:
-                QueueDel(gear.Target);
-                break;
-            case Stage.PickUpGrenade:
-                PrepareGrenade(lesson);
-                break;
-            case Stage.MilitaryFinish:
-                ClearTargets(gear);
+                gear.Target = Place(lesson, "CMUOnboardingDrone", RMCTrainingPoint.Target);
                 break;
         }
     }
 
-    private void RegisterEquipment(Lesson lesson, EntityUid vendor, EntityUid item)
+    private void SetDeckLights(Equipment gear, bool enabled)
     {
-        var gear = lesson.Gear;
-        switch (MetaData(item).EntityPrototype?.ID)
+        gear.Dark = !enabled;
+        foreach (var fixture in gear.Lights)
         {
-            case "AU14CamoUSCMFatigues" when vendor == gear.UniformVendor:
-                gear.Uniform = item;
-                break;
-            case "AU14PouchIFAKFill" when vendor == gear.GearVendor:
-                gear.Pouch = item;
-                break;
-            case "AU14CamoM10Helmet" when vendor == gear.ArmorVendor:
-                gear.Helmet = item;
-                break;
-            case "AU14CamoArmorM3Smooth" when vendor == gear.ArmorVendor:
-                gear.Armor = item;
-                break;
-            case "RMCWeaponRifleM54CMK1Unloaded" when vendor == gear.WeaponsVendor:
-                gear.Rifle = item;
-                break;
-            case "CMMagazineRifleM54CMK1" when vendor == gear.WeaponsVendor:
-                gear.Magazines.Add(item);
-                break;
-            case "AU14AttachmentTwoPointSling" when vendor == gear.WeaponsVendor:
-                gear.Sling = item;
-                break;
+            if (TerminatingOrDeleted(fixture))
+                continue;
+
+            _lights.SetEnabled(fixture, enabled);
+            _appearance.SetData(fixture, PoweredLightVisuals.BulbState, enabled ? PoweredLightState.On : PoweredLightState.Off);
         }
     }
 
-    private bool Wearing(Lesson lesson, EntityUid item, string slot) =>
-        item.Valid && _inventory.TryGetSlotEntity(lesson.Mob, slot, out var worn) && item == worn;
-
-    private Guidance MissingEquipment(Lesson lesson)
+    private void UpdateDeck(Lesson lesson)
     {
         var gear = lesson.Gear;
-        if (!Wearing(lesson, gear.Uniform, "jumpsuit"))
-            return new(gear.Uniform.Valid ? gear.Uniform : gear.UniformVendor, "rmc-onboarding-equip-uniform");
-        if (!Wearing(lesson, gear.Pouch, "pocket1") && !Wearing(lesson, gear.Pouch, "pocket2"))
-            return new(gear.Pouch.Valid ? gear.Pouch : gear.GearVendor, "rmc-onboarding-equip-pouch");
-        if (!Wearing(lesson, gear.Helmet, "head"))
-            return new(gear.Helmet.Valid ? gear.Helmet : gear.ArmorVendor, "rmc-onboarding-equip-helmet");
-        if (!Wearing(lesson, gear.Armor, "outerClothing"))
-            return new(gear.Armor.Valid ? gear.Armor : gear.ArmorVendor, "rmc-onboarding-equip-armor");
-        if (!gear.Rifle.Valid || !_hands.IsHolding(lesson.Mob, gear.Rifle))
-            return new(gear.Rifle.Valid ? gear.Rifle : gear.WeaponsVendor, "rmc-onboarding-equip-rifle");
+        var elapsed = _timing.CurTime - lesson.StepStarted;
+        if (lesson.Stage == Stage.LightFlare && !gear.Dark && elapsed >= TimeSpan.FromSeconds(2.5))
+            SetDeckLights(gear, false);
 
-        foreach (var mag in gear.Magazines)
+        if (gear.RestoreLights is { } restore && _timing.CurTime >= restore)
         {
-            if (_hands.IsHolding(lesson.Mob, mag) || gear.Loaded)
-                return default;
+            gear.RestoreLights = null;
+            SetDeckLights(gear, true);
         }
 
-        return new(gear.WeaponsVendor, "rmc-onboarding-equip-magazine");
-    }
-
-    private Guidance EquipmentGuidance(Lesson lesson)
-    {
-        var gear = lesson.Gear;
-        return lesson.Stage switch
+        if (lesson.Stage is Stage.Wield or Stage.Drone && !gear.Resupplied &&
+            _guns.GetAmmoCount(gear.Rifle) == 0 && TryComp(gear.WeaponsVendor, out CMAutomatedVendorComponent? vendor))
         {
-            Stage.Uniform or Stage.Equipment => MissingEquipment(lesson),
-            Stage.Magazine => new(gear.Rifle),
-            Stage.Drone => new(gear.Target),
-            Stage.Sling => new(gear.Sling.Valid ? gear.Sling : gear.WeaponsVendor),
-            Stage.DropSling => new(gear.Rifle),
-            Stage.PickUpGrenade => new(gear.Grenade, gear.Retrying ? "rmc-onboarding-grenade-retry" : null),
-            Stage.ThrowGrenade when !gear.PickedUp => new(gear.Grenade, "rmc-onboarding-grenade-retry"),
-            Stage.ThrowGrenade => new(gear.Target, gear.Primed ? "rmc-onboarding-grenade-primed" : null),
-            _ => default,
-        };
+            var ammunition = vendor.Sections.SelectMany(section => section.Entries).First(e => e.Id == MagazineId);
+            ammunition.Amount = 99;
+            Dirty(gear.WeaponsVendor, vendor);
+            gear.Resupplied = true;
+        }
     }
 
-    private bool CheckEquipment(Lesson lesson)
+    private void OnVend(Entity<RMCTrainingAssetComponent> vendor, ref CMUVendorVendedItemEvent args)
     {
+        if (!_sessions.TryGetValue(vendor.Comp.User, out var lesson) || lesson.Mob != args.User)
+            return;
+
         var gear = lesson.Gear;
-        return lesson.Stage switch
+        var id = MetaData(args.Item).EntityPrototype?.ID;
+        Mark(lesson, args.Item);
+        if (vendor.Owner == gear.FoodVendor && id == "CMMarineProteinBar")
+            gear.Food = args.Item;
+        else if (vendor.Owner == gear.GearVendor && id != null)
+            gear.Issued[id] = args.Item;
+        else if (vendor.Owner == gear.WeaponsVendor && id == RifleId)
         {
-            Stage.Uniform => Wearing(lesson, gear.Uniform, "jumpsuit"),
-            Stage.Equipment => MissingEquipment(lesson) == default,
-            Stage.Magazine => gear.Loaded,
-            Stage.Drone => gear.Hit,
-            Stage.Sling => gear.Attached && HasComp<RMCMagneticItemComponent>(gear.Rifle),
-            Stage.DropSling => gear.Dropped && Wearing(lesson, gear.Rifle, "suitstorage"),
-            Stage.PickUpGrenade => gear.PickedUp,
-            Stage.ThrowGrenade => ResolveGrenade(lesson),
-            _ => false,
-        };
+            gear.Rifle = args.Item;
+            // A normal rack auto-equips rifles on armour. This exercise starts with both items in hand.
+            if (!_hands.IsHolding(args.User, args.Item))
+                _hands.TryPickupAnyHand(args.User, args.Item);
+        }
+        else if (vendor.Owner == gear.WeaponsVendor && id == MagazineId)
+            gear.Magazines.Add(args.Item);
     }
 
-    private void OnMagazineInserted(Entity<RMCTrainingAssetComponent> gun, ref EntInsertedIntoContainerMessage args)
+    private void OnFullyEaten(Entity<RMCTrainingAssetComponent> food, ref FullyEatenEvent args)
     {
-        if (args.Container.ID == SharedGunSystem.MagazineSlot &&
-            _sessions.TryGetValue(gun.Comp.User, out var lesson) &&
-            gun.Owner == lesson.Gear.Rifle && lesson.Gear.Magazines.Contains(args.Entity))
-            lesson.Gear.Loaded = true;
+        if (_sessions.TryGetValue(food.Comp.User, out var lesson) && args.User == lesson.Mob &&
+            args.Eater == lesson.Mob && lesson.Gear.Food == food.Owner)
+            lesson.Gear.Eaten = true;
+    }
+
+    private void OnItemRemoved(Entity<RMCTrainingAssetComponent> pouch, ref EntRemovedFromContainerMessage args)
+    {
+        if (_sessions.TryGetValue(pouch.Comp.User, out var lesson) &&
+            lesson.Gear.Issued.GetValueOrDefault(PouchId) == pouch.Owner && HasComp<ExpendableLightComponent>(args.Entity))
+            lesson.Gear.Flares.Add(args.Entity);
+    }
+
+    private bool IsRifleShot(Lesson lesson, EntityUid? origin, EntityUid? source) =>
+        origin == lesson.Mob && TryComp(source, out ProjectileComponent? projectile) &&
+        projectile.Weapon == lesson.Gear.Rifle;
+
+    private void OnBeforeTargetDamage(Entity<RMCTrainingAssetComponent> target, ref BeforeDamageChangedEvent args)
+    {
+        if (!_sessions.TryGetValue(target.Comp.User, out var lesson))
+            return;
+
+        // A premature punch or the bayonet in the boots must not make a lesson impossible.
+        if (target.Owner == lesson.Gear.Target && !IsRifleShot(lesson, args.Origin, args.Source) ||
+            target.Owner == lesson.Basics.Dummy && lesson.Stage != Stage.Punch)
+            args.Cancelled = true;
     }
 
     private void OnTargetDamage(Entity<RMCTrainingAssetComponent> target, ref DamageChangedEvent args)
     {
         if (args.DamageIncreased && _sessions.TryGetValue(target.Comp.User, out var lesson) &&
-            target.Owner == lesson.Gear.Target && lesson.Stage == Stage.Drone && args.Origin == lesson.Mob &&
-            TryComp(args.Tool, out ProjectileComponent? projectile) && projectile.Weapon == lesson.Gear.Rifle)
-            lesson.Gear.Hit = true;
+            target.Owner == lesson.Gear.Target && lesson.Stage == Stage.Drone &&
+            IsRifleShot(lesson, args.Origin, args.Tool))
+            lesson.Gear.Shot = true;
     }
 
-    private void OnAttachment(Entity<RMCTrainingAssetComponent> gun, ref AttachableHolderAttachablesAlteredEvent args)
-    {
-        if (!_sessions.TryGetValue(gun.Comp.User, out var lesson) ||
-            gun.Owner != lesson.Gear.Rifle || args.Attachable != lesson.Gear.Sling)
-            return;
+    private bool Loaded(Equipment gear) =>
+        _itemSlots.GetItemOrNull(gear.Rifle, SharedGunSystem.MagazineSlot) is { } magazine &&
+        gear.Magazines.Contains(magazine) && _guns.GetAmmoCount(gear.Rifle) > 0;
 
-        if (args.Alteration == AttachableAlteredType.Attached)
-            lesson.Gear.Attached = true;
-        if (args.Alteration == AttachableAlteredType.Detached)
-            lesson.Gear.Attached = false;
-    }
+    private bool Wielded(Lesson lesson) =>
+        _hands.IsHolding(lesson.Mob, lesson.Gear.Rifle) &&
+        TryComp(lesson.Gear.Rifle, out WieldableComponent? wieldable) && wieldable.Wielded;
 
-    private void OnDropped(Entity<RMCTrainingAssetComponent> item, ref DroppedEvent args)
-    {
-        if (_sessions.TryGetValue(item.Comp.User, out var lesson) && args.User == lesson.Mob &&
-            item.Owner == lesson.Gear.Rifle && lesson.Gear.Attached && HasComp<RMCMagneticItemComponent>(item))
-            lesson.Gear.Dropped = true;
-    }
-
-    private static bool IsGrenadeTrial(Lesson lesson) =>
-        lesson.Stage is Stage.PickUpGrenade or Stage.ThrowGrenade;
-
-    private void ClearTargets(Equipment gear)
-    {
-        foreach (var target in gear.Targets)
-            QueueDel(target);
-
-        gear.Targets.Clear();
-    }
-
-    private void PrepareGrenade(Lesson lesson)
+    private bool CheckEquipment(Lesson lesson)
     {
         var gear = lesson.Gear;
-        ClearTargets(gear);
-        gear.PickedUp = gear.Primed = gear.Thrown = gear.BlastHit = gear.SelfHit = false;
-        gear.ResolveAt = null;
-        gear.Grenade = SpawnAtPosition("CMUOnboardingGrenade", Transform(lesson.Mob).Coordinates);
-        Mark(lesson, gear.Grenade);
-        gear.Target = Place(lesson, "RMCTargetHuman", RMCTrainingPoint.Target);
-        gear.Targets.Add(gear.Target);
-        gear.Targets.Add(Place(lesson, "RMCTargetHuman", RMCTrainingPoint.LeftTarget));
-        gear.Targets.Add(Place(lesson, "RMCTargetHuman", RMCTrainingPoint.RightTarget));
-    }
-
-    private void OnPrimed(Entity<RMCTrainingAssetComponent> grenade, ref ActiveTimerTriggerEvent args)
-    {
-        if (_sessions.TryGetValue(grenade.Comp.User, out var lesson) && args.User == lesson.Mob &&
-            grenade.Owner == lesson.Gear.Grenade)
-            lesson.Gear.Primed = true;
-    }
-
-    private void OnThrown(Entity<RMCTrainingAssetComponent> grenade, ref ThrownEvent args)
-    {
-        if (_sessions.TryGetValue(grenade.Comp.User, out var lesson) && args.User == lesson.Mob &&
-            grenade.Owner == lesson.Gear.Grenade && lesson.Gear.Primed)
-            lesson.Gear.Thrown = true;
-    }
-
-    private void OnGrenadeTriggered(Entity<RMCTrainingAssetComponent> grenade, ref TriggerEvent args)
-    {
-        // The same entity also raises a "startTimer" trigger when the fuse is lit.
-        if (args.Key == TriggerSystem.DefaultTriggerKey &&
-            _sessions.TryGetValue(grenade.Comp.User, out var lesson) && grenade.Owner == lesson.Gear.Grenade)
-            lesson.Gear.ResolveAt = _timing.CurTime + TimeSpan.FromSeconds(1);
-    }
-
-    private void OnBlastHit(Entity<RMCTrainingAssetComponent> target, ref ExplosionReceivedEvent args)
-    {
-        if (_sessions.TryGetValue(target.Comp.User, out var lesson) && lesson.Gear.Primed &&
-            lesson.Gear.Targets.Contains(target.Owner) && args.Damage.GetTotal() > 0)
-            lesson.Gear.BlastHit = true;
-    }
-
-    private void OnSelfHit(Entity<RMCTrainingActorComponent> trainee, ref ExplosionReceivedEvent args)
-    {
-        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) && IsGrenadeTrial(lesson) &&
-            args.Damage.GetTotal() > 0)
-            lesson.Gear.SelfHit = true;
-    }
-
-    private bool ResolveGrenade(Lesson lesson)
-    {
-        var gear = lesson.Gear;
-        if (gear.ResolveAt is { } time)
+        switch (lesson.Stage)
         {
-            if (_timing.CurTime < time)
-                return false;
-            if (gear.Thrown && gear.BlastHit && !gear.SelfHit)
+            case Stage.Cryo:
+                return !_containers.GetContainer(gear.Pod, PodContainer).Contains(lesson.Mob);
+            case Stage.TakeFood:
+                return gear.Food.Valid;
+            case Stage.FinishFood:
+                return gear.Eaten;
+            case Stage.Equipment:
+                // As in the CM13 closet, the objective counts the eight distinct vends.
+                // A uniform may be in a hand if another item already occupies its slot.
+                foreach (var (id, _, _) in Outfit)
+                {
+                    if (!gear.Issued.ContainsKey(id))
+                        return false;
+                }
                 return true;
-        }
-        else if (!TerminatingOrDeleted(gear.Grenade))
-            return false;
+            case Stage.LightFlare:
+                if (!gear.Dark)
+                    return false;
 
-        // A miss or self-hit only repeats the throw, never the entire loadout.
-        if (gear.SelfHit)
-            RaiseLocalEvent(lesson.Mob, new RejuvenateEvent());
-        gear.Retrying = true;
-        PrepareGrenade(lesson);
-        return false;
+                foreach (var flare in gear.Flares)
+                {
+                    if (!TryComp(flare, out ExpendableLightComponent? light) || !light.Activated)
+                        continue;
+                    return true;
+                }
+                return false;
+            case Stage.DropFlare:
+                // A second flare is valid if the student pocketed or extinguished the first.
+                foreach (var flare in gear.Flares)
+                {
+                    if (TryComp(flare, out ExpendableLightComponent? light) && light.Activated &&
+                        !_containers.IsEntityInContainer(flare) && Transform(flare).MapID == lesson.Map)
+                        return true;
+                }
+                return false;
+            case Stage.Weapons:
+                return gear.Rifle.Valid && gear.Magazines.Count != 0;
+            case Stage.Magazine:
+                return Loaded(gear);
+            case Stage.Wield:
+                return Loaded(gear) && Wielded(lesson);
+            case Stage.Drone:
+                return gear.Shot && _mobState.IsDead(gear.Target);
+            default:
+                return false;
+        }
+    }
+
+    private Guidance MissingOutfit(Lesson lesson)
+    {
+        var gear = lesson.Gear;
+        foreach (var (id, slot, hint) in Outfit)
+        {
+            if (!gear.Issued.TryGetValue(id, out var item))
+                return new(gear.GearVendor, hint, Focus.Vendor, id);
+            if (_hands.IsHolding(lesson.Mob, item))
+                return new(item, hint, Focus.Inventory, slot);
+        }
+
+        return default;
+    }
+
+    private Guidance FlareGuidance(Lesson lesson)
+    {
+        var gear = lesson.Gear;
+        foreach (var flare in gear.Flares)
+        {
+            if (!_hands.IsHolding(lesson.Mob, flare) || !TryComp(flare, out ExpendableLightComponent? light))
+                continue;
+            if (!light.Activated && light.CurrentState != ExpendableLightState.Dead)
+                return new(flare, "rmc-onboarding-ignite", Focus.Item);
+            if (light.Activated)
+                return new(flare, "rmc-onboarding-lit", Focus.Item);
+        }
+
+        var pouch = gear.Issued[PouchId];
+        if (!Wearing(lesson, pouch, "pocket1") && !Wearing(lesson, pouch, "pocket2"))
+            return new(pouch, "rmc-onboarding-equip-pouch", _hands.IsHolding(lesson.Mob, pouch)
+                ? Focus.Inventory : Focus.Item, "pocket1");
+
+        var slot = Wearing(lesson, pouch, "pocket2") ? "pocket2" : "pocket1";
+        return new(pouch, "rmc-onboarding-open-pouch", Focus.Inventory, slot);
+    }
+
+    private Guidance EquipmentGuidance(Lesson lesson)
+    {
+        var gear = lesson.Gear;
+        switch (lesson.Stage)
+        {
+            case Stage.Cryo:
+                return new(gear.Pod);
+            case Stage.TakeFood:
+                return new(gear.FoodVendor, Focus: Focus.Vendor, Element: "CMMarineProteinBar");
+            case Stage.FinishFood:
+                return new(gear.Food, Focus: Focus.Item);
+            case Stage.Equipment:
+                return MissingOutfit(lesson);
+            case Stage.LightFlare:
+            case Stage.DropFlare:
+                return FlareGuidance(lesson);
+            case Stage.Weapons:
+                return !gear.Rifle.Valid
+                    ? new(gear.WeaponsVendor, "rmc-onboarding-equip-rifle", Focus.Vendor, RifleId)
+                    : new(gear.WeaponsVendor, "rmc-onboarding-equip-magazine", Focus.Vendor, MagazineId);
+            case Stage.MilitaryFinish:
+                return new(gear.Target);
+            case Stage.Magazine:
+            case Stage.Wield:
+            case Stage.Drone:
+                if (!_hands.IsHolding(lesson.Mob, gear.Rifle))
+                    return new(gear.Rifle, "rmc-onboarding-take-rifle", Focus.Item);
+
+                if (!Loaded(gear))
+                {
+                    foreach (var magazine in gear.Magazines)
+                    {
+                        if (TerminatingOrDeleted(magazine) || _guns.GetAmmoCount(magazine) == 0)
+                            continue;
+
+                        if (!_hands.IsHolding(lesson.Mob, magazine))
+                            return new(magazine, "rmc-onboarding-take-magazine", Focus.Item);
+                        if (_hands.GetActiveItem(lesson.Mob) != magazine)
+                            return new(magazine, "rmc-onboarding-select-magazine", Focus.Item);
+                        return new(gear.Rifle, "rmc-onboarding-load", Focus.Item);
+                    }
+
+                    return new(gear.WeaponsVendor, "rmc-onboarding-restock", Focus.Vendor, MagazineId);
+                }
+
+                if (!Wielded(lesson))
+                    return new(gear.Rifle, "rmc-onboarding-wield", Focus.Item);
+                if (lesson.Stage == Stage.Drone)
+                    return _combat.IsInCombatMode(lesson.Mob)
+                        ? new(gear.Target)
+                        : new(gear.Target, "rmc-onboarding-enable-combat", Focus.Combat);
+                return default;
+            default:
+                return default;
+        }
     }
 }

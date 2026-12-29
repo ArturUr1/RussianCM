@@ -1,16 +1,21 @@
 // CMU14: RuCM A.R.E.S. training.
 using Content.Client.Corvax.TTS;
+using Content.Client.UserInterface.Systems.Character;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared.GameTicking;
 using Robust.Client;
+using Robust.Client.Animations;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Shared.Animations;
 using Robust.Shared.Configuration;
 
 namespace Content.Client._RMC14.Onboarding;
 
 public sealed partial class RMCOnboardingSystem : EntitySystem
 {
+    [Dependency] private AnimationPlayerSystem _animations = default!;
     [Dependency] private IBaseClient _client = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IOverlayManager _overlays = default!;
@@ -30,6 +35,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         SubscribeNetworkEvent<RMCOnboardingClosedEvent>(_ => CloseLocalWindows());
         SubscribeNetworkEvent<TickerJoinGameEvent>(_ => _menu?.Close());
         _client.RunLevelChanged += OnRunLevelChanged;
+        _ui.OnPostDrawUIRoot += DrawHint;
         _cfg.OnValueChanged(RMCCVars.RMCOnboardingEnabled, OnEnabledChanged);
     }
 
@@ -37,6 +43,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     {
         _cfg.UnsubValueChanged(RMCCVars.RMCOnboardingEnabled, OnEnabledChanged);
         _client.RunLevelChanged -= OnRunLevelChanged;
+        _ui.OnPostDrawUIRoot -= DrawHint;
         CloseLocalWindows();
         base.Shutdown();
     }
@@ -56,6 +63,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     private void CloseLocalWindows()
     {
         _token = 0;
+        ClearCue();
         _task?.Close();
         _menu?.Close();
         RemoveHighlight();
@@ -98,6 +106,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _menu = new RMCOnboardingWindow(ev, _cfg.GetCVar(RMCCVars.RMCOnboardingVoice));
         _menu.TrackSelected += OnTrackSelected;
         _menu.OnClose += OnMenuClosed;
+        var height = _ui.WindowRoot.Height;
+        if (height > 0)
+            _menu.SetHeight = Math.Clamp(height - 16, 320, _menu.SetHeight);
         _menu.OpenCentered();
     }
 
@@ -120,8 +131,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
     private void OnTask(RMCOnboardingTaskEvent ev)
     {
-        if (ev.Token != _token || !ev.Voice)
+        var changed = ev.Token != _token;
+        if (changed || !ev.Voice)
             StopVoice();
+
+        if (_token == 0)
+            _ui.GetUIController<CharacterUIController>().SuppressIntroForTraining();
 
         _token = ev.Token;
         _voice = ev.Voice;
@@ -135,7 +150,25 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
         _task.SetTask(ev);
         if (!_task.IsOpen)
-            _task.OpenCenteredRight();
+        {
+            // Leave room for the chat input and inventory even with a large UI scale.
+            var area = _ui.WindowRoot.Size;
+            if (area.X > 0 && area.Y > 0)
+            {
+                _task.SetWidth = Math.Clamp(area.X * 0.35f, 360, _task.SetWidth);
+                _task.SetHeight = Math.Clamp(area.Y - 96, 320, _task.SetHeight);
+            }
+            _task.OpenToRight();
+        }
+
+        SetCue(ev);
+        if (ev.Key == "military-finish")
+        {
+            RemoveHighlight();
+            if (changed && ev.Target is { } drone && TryGetEntity(drone, out var uid))
+                FadeDrone(uid.Value);
+            return;
+        }
 
         if (ev.Target is { } target)
         {
@@ -146,9 +179,41 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             }
 
             _highlight.Target = target;
+            _highlight.Hostile = ev.Key == "military-drone" && ev.Focus != RMCOnboardingFocus.Item &&
+                                ev.Focus != RMCOnboardingFocus.Vendor;
         }
         else
             RemoveHighlight();
+    }
+
+    // CM13 leaves the corpse visible for 2.5 seconds, then fades it during the closing line.
+    // The room owns the entity and deletes it when the student returns to the lobby.
+    private void FadeDrone(EntityUid uid)
+    {
+        if (!HasComp<SpriteComponent>(uid))
+            return;
+
+        // The final hit may still be tinting the sprite red. Start from its normal colour.
+        var color = Color.White;
+        _animations.Play(uid, new Animation
+        {
+            Length = TimeSpan.FromSeconds(7.5),
+            AnimationTracks =
+            {
+                new AnimationTrackComponentProperty
+                {
+                    ComponentType = typeof(SpriteComponent),
+                    Property = nameof(SpriteComponent.Color),
+                    InterpolationMode = AnimationInterpolationMode.Linear,
+                    KeyFrames =
+                    {
+                        new AnimationTrackProperty.KeyFrame(color, 0f),
+                        new AnimationTrackProperty.KeyFrame(color, 2.5f),
+                        new AnimationTrackProperty.KeyFrame(color.WithAlpha(0f), 5f),
+                    },
+                },
+            },
+        }, "ares-drone-fade");
     }
 
     private void OnAction(RMCOnboardingAction action)
@@ -170,6 +235,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _task.Requested -= OnAction;
         _task.OnClose -= OnTaskClosed;
         _task = null;
+        ClearCue();
         RemoveHighlight();
         StopVoice();
         OnAction(RMCOnboardingAction.Exit);

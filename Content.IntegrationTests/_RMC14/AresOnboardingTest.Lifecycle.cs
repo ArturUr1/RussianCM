@@ -58,8 +58,7 @@ public sealed partial class AresOnboardingTest
         await Server.WaitAssertion(() =>
         {
             CheckAir(Student);
-            if (track == RMCOnboardingTrack.Medical)
-                CheckAir(FindItem("CMMobHuman"));
+            Assert.That(Xform(Student).MapID, Is.EqualTo(room));
             Assert.That(time.GetOverallPlaytime(player), Is.EqualTo(atStart), "training earned round time");
         });
         await ExitLesson();
@@ -77,7 +76,7 @@ public sealed partial class AresOnboardingTest
         Assert.That(air, Is.Not.Null, "No authored air on the training deck");
         Assert.That(air!.Pressure, Is.InRange(90f, 115f));
         Assert.That(air.GetMoles(Gas.Oxygen), Is.GreaterThan(15f));
-        Assert.That(Server.System<MobStateSystem>().IsAlive(mob), Is.True, "Trainee or casualty died waiting");
+        Assert.That(Server.System<MobStateSystem>().IsAlive(mob), Is.True, "Trainee died waiting");
     }
 
     [Test]
@@ -87,7 +86,13 @@ public sealed partial class AresOnboardingTest
         var ticker = Server.System<GameTicker>();
         var room = await StartCourse(RMCOnboardingTrack.FullNewbie);
         var student = Student;
-        await Server.WaitPost(() => ticker.StartRound());
+        await Server.WaitPost(() =>
+        {
+            // Use the pool's Empty map. Random lobby presets can also load full-sized planets
+            // and ships, which are unrelated to whether a trainee survives round start.
+            ticker.SetGamePreset("Sandbox");
+            ticker.StartRound();
+        });
         await Pair.RunTicksSync(30);
         await Server.WaitAssertion(() =>
         {
@@ -97,7 +102,7 @@ public sealed partial class AresOnboardingTest
             Assert.That(Xform(student).MapID, Is.EqualTo(room));
             Assert.That(ticker.UserHasJoinedGame(player), Is.False);
         });
-        await CheckStep("approach-food", 1, 7);
+        await CheckStep("welcome", 1, 12, true);
         await ExitLesson();
         await Pair.RunTicksSync(24);
         await Client.WaitAssertion(() =>
@@ -124,14 +129,15 @@ public sealed partial class AresOnboardingTest
     public async Task RestartReplacesOnlyTheCurrentRoomAndDisableReleasesIt()
     {
         var first = await StartCourse(RMCOnboardingTrack.FullNewbie);
-        await MoveTo(0.5f, -1.5f);
+        await CheckStep("move", 2, 12);
+        await Walk(Content.Shared.Movement.Systems.MoveButtons.Down, -0.5f);
         // Starting another map is rate-limited in real time. Simulating game ticks does not advance it.
         await Task.Delay(TimeSpan.FromSeconds(1));
-        await CheckStep("take-food", 2, 7);
+        await CheckStep("switch-hands", 3, 12);
         var token = Probe.Current!.Token;
         await Click(TaskWindow.FindControl<Button>("RestartButton"));
         await Pair.RunTicksSync(24);
-        await CheckStep("approach-food", 1, 7);
+        await CheckStep("welcome", 1, 12, true);
         var next = MapId.Nullspace;
         await Server.WaitAssertion(() =>
         {

@@ -57,9 +57,7 @@ public enum RMCOnboardingAction : byte
     Exit,
     Restart,
     Repeat,
-    Continue,
-    ToggleVoice,
-    SkipUnavailableChat,
+    ToggleVoice = 4,
 }
 
 [Serializable, NetSerializable]
@@ -69,11 +67,30 @@ public sealed class RMCOnboardingActionEvent(uint token, RMCOnboardingAction act
     public RMCOnboardingAction Action { get; } = action;
 }
 
+/// <summary>The client resolves this cue against the student's live HUD, never screen coordinates.</summary>
+[Serializable, NetSerializable]
+public enum RMCOnboardingFocus : byte
+{
+    None,
+    Objective,
+    OtherHand,
+    ActiveHand,
+    Item,
+    Inventory,
+    Chat,
+    Combat,
+    Vendor,
+    Chest,
+    Health,
+    Pull,
+    Shrapnel,
+}
+
 /// <summary>One private instruction. The token invalidates controls from an old step or room.</summary>
 [Serializable, NetSerializable]
 public sealed class RMCOnboardingTaskEvent(
     uint token, string key, int step, int stepCount, bool voice, NetEntity? target,
-    bool canContinue, bool canSkipChat, string? detail = null) : EntityEventArgs
+    RMCOnboardingFocus focus, string? element, string? detail, bool timed) : EntityEventArgs
 {
     public uint Token { get; } = token;
     public string Key { get; } = key;
@@ -81,8 +98,9 @@ public sealed class RMCOnboardingTaskEvent(
     public int StepCount { get; } = stepCount;
     public bool Voice { get; } = voice;
     public NetEntity? Target { get; } = target;
-    public bool CanContinue { get; } = canContinue;
-    public bool CanSkipChat { get; } = canSkipChat;
+    public RMCOnboardingFocus Focus { get; } = focus;
+    public string? Element { get; } = element;
+    public bool Timed { get; } = timed;
     public string? Detail { get; } = detail;
 }
 

@@ -440,14 +440,14 @@ entities:
   - uid: 50
     components:
     - type: Transform
-      pos: 0.5,-2.5
+      pos: -0.5,-2.5
       parent: 2
 - proto: CMUOnboardingPointGear
   entities:
   - uid: 51
     components:
     - type: Transform
-      pos: -0.5,-2.5
+      pos: 0.5,-2.5
       parent: 2
 - proto: CMUOnboardingPointWeapons
   entities:
@@ -463,18 +463,18 @@ entities:
     - type: Transform
       pos: 0.5,3.5
       parent: 2
-- proto: CMUOnboardingPointLeftTarget
+- proto: CMUOnboardingPointChamber
   entities:
   - uid: 54
     components:
     - type: Transform
-      pos: -0.5,3.5
+      pos: -2.5,-2.5
       parent: 2
-- proto: CMUOnboardingPointRightTarget
+- proto: CMUOnboardingPointPractice
   entities:
   - uid: 55
     components:
     - type: Transform
-      pos: 1.5,3.5
+      pos: 0.5,1.5
       parent: 2
 ...

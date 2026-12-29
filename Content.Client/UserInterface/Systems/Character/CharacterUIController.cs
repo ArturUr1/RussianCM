@@ -302,6 +302,16 @@ public sealed partial class CharacterUIController : UIController, IOnStateEntere
         _window.RoleType.FontColorOverride = proto?.Color ?? Color.White;
     }
 
+    // CMU14: on a training deck the instructor replaces the automatic round introduction.
+    // Allow the player to open this window manually as usual.
+    internal void SuppressIntroForTraining()
+    {
+        if (_autoOpened)
+            CloseWindow();
+
+        _autoOpened = true;
+    }
+
     private void CharacterAttached(EntityUid uid)
     {
         if (_window == null || _window.IsOpen)

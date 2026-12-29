@@ -7,12 +7,6 @@ rmc-onboarding-lobby-button = A.R.E.S. training
 rmc-onboarding-lobby-help = You have the training deck to yourself. Leave for the lobby at any time. A round restart ends the lesson.
 rmc-onboarding-ready-warning = Training will clear your ready status for the round. Ready up again when you return.
 rmc-onboarding-completed = { $track } · Completed
-rmc-onboarding-track-full-newbie = First steps
-rmc-onboarding-track-full-newbie-desc = Move, eat, switch hands and practise two chat channels. Start here if you are new to the game.
-rmc-onboarding-track-military-equipment = Rifleman equipment
-rmc-onboarding-track-military-equipment-desc = Collect your kit, hit a target, test a sling and throw a practice grenade.
-rmc-onboarding-track-medical = First aid
-rmc-onboarding-track-medical-desc = Drag a casualty to safety, use your first aid pouch and practise CPR on a dummy.
 rmc-onboarding-voice = Read instructions aloud
 rmc-onboarding-task-window-title = A.R.E.S. • Training
 rmc-onboarding-task-progress = Step { $step } of { $count }
@@ -22,12 +16,9 @@ rmc-onboarding-restart = Restart course
 rmc-onboarding-restart-tooltip = Restart this course on a fresh deck with new supplies.
 rmc-onboarding-voice-on = Voice on
 rmc-onboarding-voice-off = Voice off
-rmc-onboarding-continue = Continue
 rmc-onboarding-finish = Complete course
-rmc-onboarding-skip-chat = Skip unavailable channel
 rmc-onboarding-unbound = unbound
 rmc-onboarding-map-name = A.R.E.S. • { $track }
-rmc-onboarding-patient = Wounded machine gunner
 rmc-onboarding-wait = A.R.E.S. is preparing the deck. Try again in a second.
 rmc-onboarding-capacity = All training decks are busy. Try again later.
 rmc-onboarding-spawn-failed = Could not prepare your training deck. Contact an administrator.
@@ -36,143 +27,199 @@ rmc-onboarding-congratulations = A.R.E.S. • You completed “{ $track }”. Ch
 rmc-onboarding-text-only = A.R.E.S. • Audio unavailable. Follow the text and retry the voice later.
 rmc-onboarding-chat-local = Local practice • { $message }
 rmc-onboarding-chat-looc = LOOC practice • { $message }
-rmc-onboarding-one-switch = Switch hands once more.
-rmc-onboarding-find-food = Pick the tray back up. Restart the course if you lost it.
-rmc-onboarding-no-looc = LOOC is unavailable. You can skip this step.
-rmc-onboarding-equip-uniform = Put on the fatigues.
-rmc-onboarding-equip-pouch = Equip the first aid pouch in either pocket.
-rmc-onboarding-equip-helmet = Put on the helmet.
-rmc-onboarding-equip-armor = Put on the armor.
-rmc-onboarding-equip-rifle = Hold the rifle in one hand.
-rmc-onboarding-equip-magazine = Take a magazine in your free hand.
-rmc-onboarding-grenade-retry = Try again. Pick up the fresh grenade at your feet and repeat the throw.
-rmc-onboarding-grenade-primed = Grenade primed. Throw now!
-rmc-onboarding-cpr-0 = Consecutive successes 0 of 3.
-rmc-onboarding-cpr-1 = Consecutive successes 1 of 3.
-rmc-onboarding-cpr-2 = Consecutive successes 2 of 3.
-rmc-onboarding-cpr-retry = Streak reset. Wait seven seconds and start again.
-rmc-onboarding-recheck = Both wounds are dressed. Examine the patient again.
-rmc-onboarding-bring-back = Lead the casualty through the opening to the gold ring.
-rmc-onboarding-injured-limbs = Left arm and right leg injured. With targeted healing, select the left arm on the body selector.
-rmc-onboarding-treat-leg = The right leg still needs treatment. Switch to it on the body selector if using targeted healing.
-rmc-onboarding-treat-arm = The left arm still needs treatment. Switch to it on the body selector if using targeted healing.
+rmc-onboarding-track-full-newbie = Basic controls
+rmc-onboarding-track-full-newbie-desc = Move, switch hands and speak. Practise a friendly touch, a shove, a grab and a punch on a dummy.
+rmc-onboarding-track-military-equipment = Rifleman
+rmc-onboarding-track-military-equipment-desc = Leave hypersleep, eat, gear up and light the deck. Load your M41A and kill the drone.
+rmc-onboarding-track-medical = Self-treatment
+rmc-onboarding-track-medical-desc = Examine yourself, use three autoinjectors, stop bleeding and remove shrapnel.
+rmc-onboarding-instructor-line = A.R.E.S. • { $line }
+rmc-onboarding-timed = Auto-advance
+rmc-onboarding-dummy = Test dummy
+rmc-onboarding-satchel-on = Satchel in hand. Equip it on your back.
+rmc-onboarding-enable-combat = Turn combat mode on in the action bar.
+rmc-onboarding-disable-combat = Turn combat mode off in the action bar.
+rmc-onboarding-free-hand = Empty your active hand.
+rmc-onboarding-strong-grab = You are pulling the dummy. Wait a couple of seconds, then grab the same dummy again.
+rmc-onboarding-equip-uniform = Get and equip the uniform.
+rmc-onboarding-equip-boots = Get and equip the combat boots.
+rmc-onboarding-equip-gloves = Get and equip the gloves.
+rmc-onboarding-equip-helmet = Get and equip the helmet.
+rmc-onboarding-equip-armor = Put the armour on over your uniform.
+rmc-onboarding-equip-satchel = Equip the satchel on your back.
+rmc-onboarding-equip-belt = Equip the M276 ammo belt.
+rmc-onboarding-equip-pouch = Equip the full flare pouch in either pocket.
+rmc-onboarding-open-pouch = The flare pouch is outlined on your equipment bar.
+rmc-onboarding-ignite = You have a flare. Use it in hand.
+rmc-onboarding-lit = Your flare is burning. Drop it on the floor.
+rmc-onboarding-equip-rifle = Vend the M41A MK2 pulse rifle.
+rmc-onboarding-equip-magazine = Vend a magazine for the M41A MK2.
+rmc-onboarding-take-rifle = Free a hand and take the marked rifle. If it is on your armour, click its slot with an empty hand.
+rmc-onboarding-take-magazine = Take the marked magazine with an empty hand.
+rmc-onboarding-select-magazine = Select the hand holding a full magazine.
+rmc-onboarding-load = Click the rifle in your other hand with the magazine.
+rmc-onboarding-wield = Select the rifle. You need a free hand to wield it.
+rmc-onboarding-restock = The rack is restocked. Take a fresh magazine, replace the empty one and continue.
+rmc-onboarding-treat-chest = Select the chest on the silhouette and apply the gauze to yourself.
 
-rmc-onboarding-step-approach-food-title = First stop
-rmc-onboarding-step-approach-food-text = I am Ares, your instructor. Walk to the food dispenser at the bottom of the room.
-rmc-onboarding-step-approach-food-hint = Move up with { $up }, down with { $down }, left with { $left } and right with { $right }. Walk up to the dispenser in the gold ring.
+rmc-onboarding-step-welcome-title = Basics · Objective
+rmc-onboarding-step-welcome-text = I am Ares, your instructor. Your objective appears here.
+rmc-onboarding-step-welcome-hint = Learn the controls, then practise on a dummy. Short explanations advance automatically.
 
-rmc-onboarding-step-take-food-title = Get some food
-rmc-onboarding-step-take-food-text = Open the dispenser and take a tray of cornbread to ease your hunger after waking up.
-rmc-onboarding-step-take-food-hint = Click the dispenser with an empty hand and select the tray. If it dropped, pick it up.
+rmc-onboarding-step-move-title = Move
+rmc-onboarding-step-move-text = Walk in any direction.
+rmc-onboarding-step-move-hint = Up — { $up }, left — { $left }, down — { $down }, right — { $right }. Turning in place does not count.
 
-rmc-onboarding-step-switch-hands-title = Switch hands twice
-rmc-onboarding-step-switch-hands-text = Both hands are shown at the bottom of the screen. Switch to your empty hand and back to the tray.
-rmc-onboarding-step-switch-hands-hint = Switch hands with { $swap }. The highlighted hand is active.
+rmc-onboarding-step-switch-hands-title = Switch hands
+rmc-onboarding-step-switch-hands-text = Both hands are at the bottom. Make the other hand active.
+rmc-onboarding-step-switch-hands-hint = Press { $swap } or select the outlined hand. Your active hand performs interactions.
 
-rmc-onboarding-step-first-bite-title = Take a bite
-rmc-onboarding-step-first-bite-text = Use the tray in your active hand and wait for the action to finish.
-rmc-onboarding-step-first-bite-hint = Use in hand with { $use }. This works on many other items too.
+rmc-onboarding-step-satchel-title = Equip the satchel
+rmc-onboarding-step-satchel-text = Pick up the satchel in the gold ring and equip it on your back.
+rmc-onboarding-step-satchel-hint = Walk up and click it with an empty hand. Use { $back } to equip it or click your back slot with the satchel.
 
-rmc-onboarding-step-finish-food-title = Finish the meal
-rmc-onboarding-step-finish-food-text = Keep eating until the food is gone. It takes several bites.
-rmc-onboarding-step-finish-food-hint = If automatic eating is off, press { $use } again after each bite.
+rmc-onboarding-step-say-nearby-title = Speak
+rmc-onboarding-step-say-nearby-text = Say something in character. For instance, introduce yourself.
+rmc-onboarding-step-say-nearby-hint = Open local chat with “{ $say }”, type a sentence and press Enter. Only you see this practice message.
 
-rmc-onboarding-step-say-nearby-title = Speak in character
-rmc-onboarding-step-say-nearby-text = Nearby characters hear local speech. Introduce yourself or say hello.
-rmc-onboarding-step-say-nearby-hint = Open local chat with { $say }, type a line and press Enter. Only you see the reply here. Moderation still applies.
+rmc-onboarding-step-intents-title = Interactions · Modes
+rmc-onboarding-step-intents-text = You know the basics. Find the combat mode button.
+rmc-onboarding-step-intents-hint = You can help someone in normal mode. The same mouse button will attack in combat mode.
 
-rmc-onboarding-step-say-looc-title = Ask a player for help
-rmc-onboarding-step-say-looc-text = In local out-of-character chat you can ask nearby players how the game works. Try asking a question.
-rmc-onboarding-step-say-looc-hint = Open LOOC with { $looc } or select it in the channel list, then send a message. This exercise is private too.
+rmc-onboarding-step-help-mode-title = Return to help
+rmc-onboarding-step-help-mode-text = I switched combat mode on. Turn it off to help the dummy.
+rmc-onboarding-step-help-mode-hint = Click the outlined action. Return to the first action page if you switched pages.
 
-rmc-onboarding-step-military-uniform-title = Put on your uniform
-rmc-onboarding-step-military-uniform-text = Take the fatigues from the dispenser below and put them on. Three equipment racks will appear.
-rmc-onboarding-step-military-uniform-hint = If the fatigues stay in your hand, click the uniform slot in your inventory.
+rmc-onboarding-step-help-title = Touch the dummy
+rmc-onboarding-step-help-text = Approach the dummy and touch it with an empty hand.
+rmc-onboarding-step-help-hint = In normal mode, use { $click } on the dummy to interact without striking it.
 
-rmc-onboarding-step-military-vendors-title = Collect your kit
-rmc-onboarding-step-military-vendors-text = Equip a first aid pouch, helmet and armor. Then take the rifle and a matching magazine.
-rmc-onboarding-step-military-vendors-hint = Open the marked dispenser with an empty hand. Check the note below for missing gear. Hold the rifle and magazine in separate hands.
+rmc-onboarding-step-shove-title = Shove the dummy down
+rmc-onboarding-step-shove-text = Turn on combat mode and shove the dummy until it falls.
+rmc-onboarding-step-shove-hint = Stand close with an empty hand and use { $secondary } on the dummy. Disarms can fail. Try again until it falls.
 
-rmc-onboarding-step-military-magazine-title = Insert the magazine
-rmc-onboarding-step-military-magazine-text = Select the hand with the magazine and click the rifle in your other hand. A matching magazine will slot into place.
-rmc-onboarding-step-military-magazine-hint = Switch hands with { $swap }. The rack on the right has spare magazines.
+rmc-onboarding-step-grab-title = Tighten your grip
+rmc-onboarding-step-grab-text = Grab the dummy and repeat the grab for a stronger hold.
+rmc-onboarding-step-grab-hint = Point at the dummy and press { $pull }. Wait a couple of seconds, then use { $pull } again. Release with { $release }.
 
-rmc-onboarding-step-military-drone-title = Hit the target
-rmc-onboarding-step-military-drone-text = Wield the rifle with both hands and hit the drone target at the top of the deck.
-rmc-onboarding-step-military-drone-hint = Free a hand. Wield with { $use }. Select Combat Mode on the action bar and click the target. Right-click the rifle to check its safety.
+rmc-onboarding-step-punch-title = Punch
+rmc-onboarding-step-punch-text = The dummy is free. Land an unarmed punch.
+rmc-onboarding-step-punch-hint = Use { $click } on the dummy in combat mode at close range. Switch to an empty hand with { $swap } if needed.
 
-rmc-onboarding-step-military-sling-title = Attach the sling
-rmc-onboarding-step-military-sling-text = Leave combat mode and free your other hand. Take the two-point sling from the right rack and fit it to your rifle.
-rmc-onboarding-step-military-sling-hint = Stop wielding with { $use }. Click the rifle with the sling in your active hand and wait for it to attach.
+rmc-onboarding-step-basic-finish-title = Basics complete
+rmc-onboarding-step-basic-finish-text = You have learned to help, shove, grab and punch.
+rmc-onboarding-step-basic-finish-hint = Course complete. You will return to the lobby shortly. Try the rifleman course next.
 
-rmc-onboarding-step-military-drop-sling-title = Test the sling
-rmc-onboarding-step-military-drop-sling-text = Select the rifle and drop it. The sling should return the weapon to your back.
-rmc-onboarding-step-military-drop-sling-hint = Drop with { $drop }. Keep the suit storage slot free.
+rmc-onboarding-step-military-cryo-title = Leave the cryopod
+rmc-onboarding-step-military-cryo-text = You have woken up aboard the ship. Get out of the cryopod.
+rmc-onboarding-step-military-cryo-hint = Press { $up } or { $right }. Movement opens the pod.
 
-rmc-onboarding-step-military-grenade-pickup-title = Practice grenade
-rmc-onboarding-step-military-grenade-pickup-text = Pick up the practice grenade at your feet. Three targets are at the top of the deck.
-rmc-onboarding-step-military-grenade-pickup-hint = Click the grenade with a free hand. Stay in the lower half of the room.
+rmc-onboarding-step-take-food-title = Vend food
+rmc-onboarding-step-take-food-text = You are hungry. Get a protein bar from the food dispenser.
+rmc-onboarding-step-take-food-hint = Approach the outlined machine. Click it with an empty hand, then select the protein bar.
 
-rmc-onboarding-step-military-grenade-throw-title = Hit the group of targets
-rmc-onboarding-step-military-grenade-throw-text = Activate the practice grenade and throw it at the targets. Hit a target without hurting yourself to pass.
-rmc-onboarding-step-military-grenade-throw-hint = Hold the grenade in your active hand. Point at the centre target. Activate with { $use } and throw with { $throw }. A miss gives you another grenade.
+rmc-onboarding-step-finish-food-title = Eat the bar
+rmc-onboarding-step-finish-food-text = Select the hand with the bar and finish eating it.
+rmc-onboarding-step-finish-food-hint = Click yourself or press { $use }. Repeat if necessary. Switch hands with { $swap }.
 
-rmc-onboarding-step-military-finish-title = Kit checked
-rmc-onboarding-step-military-finish-text = You collected your gear, hit a target and tested the sling. In a round your role determines your loadout.
-rmc-onboarding-step-military-finish-hint = The practice grenade on this deck has a smaller blast area. Complete the course to return to the lobby.
+rmc-onboarding-step-military-vendors-title = Collect eight items
+rmc-onboarding-step-military-vendors-text = Take all eight items from the equipment rack.
+rmc-onboarding-step-military-vendors-hint = Select each outlined row. Equip anything left in your hand by clicking its slot. You need the uniform for the belt and pouch.
 
-rmc-onboarding-step-medical-move-patient-title = Move the casualty
-rmc-onboarding-step-medical-move-patient-text = A wounded machine gunner is behind the partition. Go around the right end and drag the casualty back to where you started.
-rmc-onboarding-step-medical-move-patient-hint = Point at the casualty and press { $pull }. Return through the opening on the right. Release with { $release }.
+rmc-onboarding-step-military-flare-title = Light a flare
+rmc-onboarding-step-military-flare-text = The lights will go out. Take a flare from your pouch and light it.
+rmc-onboarding-step-military-flare-hint = With an empty hand, point at the pouch in your pocket and press { $activate }. Select the hand with the flare and press { $use }.
 
-rmc-onboarding-step-medical-examine-title = Examine the patient
-rmc-onboarding-step-medical-examine-text = Examine the casualty. Look for an injured arm and leg to decide where to use the gauze.
-rmc-onboarding-step-medical-examine-hint = Point at the patient and examine with { $examine }.
+rmc-onboarding-step-military-throw-flare-title = Light the deck
+rmc-onboarding-step-military-throw-flare-text = Throw the burning flare onto a nearby tile or drop it at your feet.
+rmc-onboarding-step-military-throw-flare-hint = Point at the floor and press { $throw }. Alternatively, drop the flare with { $drop }.
 
-rmc-onboarding-step-medical-first-bleed-title = First dressing
-rmc-onboarding-step-medical-first-bleed-text = Your first aid pouch contains a pack of hemostatic gauze. Unwrap it and treat one wound.
-rmc-onboarding-step-medical-first-bleed-hint = Open your pouch. Take the packet, use { $use } and click the patient with the gauze outside combat mode. Let the action finish.
+rmc-onboarding-step-military-weapons-title = Rifle and magazine
+rmc-onboarding-step-military-weapons-text = The lights are coming back on. Get a pulse rifle and a magazine from the weapons rack.
+rmc-onboarding-step-military-weapons-hint = Take an M41A MK2 and its magazine. Hold them in separate hands. Take the rifle off your back if it went there.
 
-rmc-onboarding-step-medical-second-bleed-title = Check both dressings
-rmc-onboarding-step-medical-second-bleed-text = Gauze may treat both wounds automatically. Wait until treatment finishes, then examine the patient again.
-rmc-onboarding-step-medical-second-bleed-hint = If a wound remains open, select the other injured limb and use the gauze again. After both dressings, examine with { $examine }.
+rmc-onboarding-step-military-magazine-title = Load the rifle
+rmc-onboarding-step-military-magazine-text = Insert the magazine into your issued rifle.
+rmc-onboarding-step-military-magazine-hint = Switch to the magazine with { $swap }. Click the rifle in the other hand with it.
 
-rmc-onboarding-step-medical-tramadol-title = Use the pill packet
-rmc-onboarding-step-medical-tramadol-text = This simulated patient needs one tramadol pill. Take it from the packet and administer it to the casualty.
-rmc-onboarding-step-medical-tramadol-hint = Put away the gauze, find the packet in your pouch and take a pill out. Click the casualty with the pill. Do not take it yourself.
+rmc-onboarding-step-military-wield-title = Wield your rifle
+rmc-onboarding-step-military-wield-text = Hold your loaded rifle with both hands for accurate fire.
+rmc-onboarding-step-military-wield-hint = Free your other hand. Select the rifle and press { $use }.
 
-rmc-onboarding-step-medical-tricordrazine-title = Recovery medication
-rmc-onboarding-step-medical-tricordrazine-text = Now give the same patient one tricordrazine pill. This is a recovery drug in the game.
-rmc-onboarding-step-medical-tricordrazine-hint = Take the correct pill from the other packet. Use it on the patient and wait for the action to complete.
+rmc-onboarding-step-military-drone-title = Kill the drone
+rmc-onboarding-step-military-drone-text = Xenomorph ahead. Fire your issued rifle until it dies.
+rmc-onboarding-step-military-drone-hint = Turn combat mode on. Aim at the drone in the red ring and use { $click } to shoot. Return to the rack if you run out of ammunition.
 
-rmc-onboarding-step-medical-recovery-title = Avoid duplicate medication
-rmc-onboarding-step-medical-recovery-text = Repeated doses can cause poisoning in the game. Tell the medic what the patient has already received.
-rmc-onboarding-step-medical-recovery-hint = The patient in this exercise received two different medications. Name both at handover.
+rmc-onboarding-step-military-finish-title = Drone down
+rmc-onboarding-step-military-finish-text = Mission accomplished. You are ready for self-treatment training.
+rmc-onboarding-step-military-finish-hint = Course complete. You will return to the lobby automatically.
 
-rmc-onboarding-step-medical-aftercare-title = Handover
-rmc-onboarding-step-medical-aftercare-text = The gunner still has a broken leg. Dressings will not fix it. Report the fracture and arrange evacuation.
-rmc-onboarding-step-medical-aftercare-hint = Next you will practise CPR on a separate dummy. Free your active hand.
+rmc-onboarding-step-medical-welcome-title = Self-treatment
+rmc-onboarding-step-medical-welcome-text = You will learn to treat your own character in the game.
+rmc-onboarding-step-medical-welcome-hint = Training supplies appear on the table one at a time. Watch your character's condition.
 
-rmc-onboarding-step-medical-cpr-title = Three successful CPR attempts
-rmc-onboarding-step-medical-cpr-text = In the game, CPR can buy more time for the doctors. Complete three successful attempts in a row on the dummy.
-rmc-onboarding-step-medical-cpr-hint = Click the dummy with an empty hand and stand still. After each completion wait seven seconds before clicking again. Rushing or interrupting an attempt resets your streak.
+rmc-onboarding-step-medical-brute-title = Physical injury
+rmc-onboarding-step-medical-brute-text = Your character is bruised. Impacts and bullets cause brute damage.
+rmc-onboarding-step-medical-brute-hint = Look at the health indicator. Next you will check the injury yourself.
 
-rmc-onboarding-step-medical-first-aid-finish-title = Patient handed over
-rmc-onboarding-step-medical-first-aid-finish-text = You moved a casualty, treated two wounds and practised CPR timing on the dummy. Your first aid course is complete.
-rmc-onboarding-step-medical-first-aid-finish-hint = This lesson covers RuCM game mechanics only. Complete the course to return to the lobby.
+rmc-onboarding-step-medical-examine-title = Examine yourself
+rmc-onboarding-step-medical-examine-text = Click yourself with an empty hand and read the examination result.
+rmc-onboarding-step-medical-examine-hint = Leave combat mode. Point at your own character and press { $click } with an empty hand.
+
+rmc-onboarding-step-medical-bicaridine-title = Bicaridine
+rmc-onboarding-step-medical-bicaridine-text = In the game, bicaridine heals brute damage. Pick up the injector and use it on yourself.
+rmc-onboarding-step-medical-bicaridine-hint = Click the outlined injector and press { $use }. Wait for the injection to finish.
+
+rmc-onboarding-step-medical-burn-title = Burn
+rmc-onboarding-step-medical-burn-text = Medicines work over time. Your character now has a burn.
+rmc-onboarding-step-medical-burn-hint = Fire and acid can cause burn damage in combat. Check your health.
+
+rmc-onboarding-step-medical-kelotane-title = Kelotane
+rmc-onboarding-step-medical-kelotane-text = Treat the in-game burn with the kelotane injector.
+rmc-onboarding-step-medical-kelotane-hint = Take the new injector from the table and press { $use }.
+
+rmc-onboarding-step-medical-pain-title = Pain
+rmc-onboarding-step-medical-pain-text = Your character is in pain. Severe pain can slow you down or knock you out.
+rmc-onboarding-step-medical-pain-hint = Watch for changes in your character's condition.
+
+rmc-onboarding-step-medical-tramadol-title = Tramadol
+rmc-onboarding-step-medical-tramadol-text = In this simulation tramadol helps with pain. Inject yourself.
+rmc-onboarding-step-medical-tramadol-hint = Pick up the outlined injector and press { $use }. Wait for the action to finish.
+
+rmc-onboarding-step-medical-overdose-title = Overdose
+rmc-onboarding-step-medical-overdose-text = Repeated doses can poison your character.
+rmc-onboarding-step-medical-overdose-hint = You used single-dose training pens. During a round, check the contents and remaining supply before reusing an injector.
+
+rmc-onboarding-step-medical-bleed-title = Bleeding
+rmc-onboarding-step-medical-bleed-text = Your character has a bleeding chest wound. Losing too much blood is dangerous.
+rmc-onboarding-step-medical-bleed-hint = Find the chest on the targeting silhouette. Blood loss can lead to unconsciousness.
+
+rmc-onboarding-step-medical-gauze-title = Bandage the chest
+rmc-onboarding-step-medical-gauze-text = Take the gauze and stop your character's chest bleeding.
+rmc-onboarding-step-medical-gauze-hint = Select the chest on the silhouette. With combat mode off, click yourself with the gauze. The step also ends if the wound clots on its own.
+
+rmc-onboarding-step-medical-shrapnel-title = Remove shrapnel
+rmc-onboarding-step-medical-shrapnel-text = A fragment is lodged in your chest. Take the bayonet and use it in hand.
+rmc-onboarding-step-medical-shrapnel-hint = Moving with shrapnel causes pain in the game. Press { $use } with the bayonet selected and hold still until the action finishes.
+
+rmc-onboarding-step-medical-finish-title = Self-treatment complete
+rmc-onboarding-step-medical-finish-text = The fragment is out. You completed the self-treatment course.
+rmc-onboarding-step-medical-finish-hint = This exercise covers RuCM game mechanics. You will return to the lobby shortly.
 
 ent-CMUOnboardingInstructor = A.R.E.S. instructor
 ent-CMUOnboardingFood = training food dispenser
-ent-CMUOnboardingUniform = training uniform dispenser
-ent-CMUOnboardingGear = training equipment dispenser
-ent-CMUOnboardingArmor = training armor dispenser
+ent-CMUOnboardingGear = training equipment rack
 ent-CMUOnboardingWeapons = training weapons rack
-ent-CMUOnboardingGrenade = practice grenade
-ent-CMUOnboardingPointEntry = A.R.E.S. • student and evacuation point
-ent-CMUOnboardingPointDispenser = A.R.E.S. • main dispenser
-ent-CMUOnboardingPointGear = A.R.E.S. • equipment dispenser
-ent-CMUOnboardingPointWeapons = A.R.E.S. • weapon rack
-ent-CMUOnboardingPointTarget = A.R.E.S. • main target
-ent-CMUOnboardingPointLeftTarget = A.R.E.S. • left target
-ent-CMUOnboardingPointRightTarget = A.R.E.S. • right target
-ent-CMUOnboardingPointPatient = A.R.E.S. • casualty
+ent-CMUOnboardingPod = training cryopod
+ent-CMUOnboardingDrone = training drone
+ent-CMUOnboardingBicaridine = bicaridine training autoinjector
+ent-CMUOnboardingKelotane = kelotane training autoinjector
+ent-CMUOnboardingTramadol = tramadol training autoinjector
+ent-CMUOnboardingPointEntry = A.R.E.S. • student
+ent-CMUOnboardingPointDispenser = A.R.E.S. • food dispenser
+ent-CMUOnboardingPointGear = A.R.E.S. • equipment rack
+ent-CMUOnboardingPointWeapons = A.R.E.S. • weapons rack
+ent-CMUOnboardingPointTarget = A.R.E.S. • drone
+ent-CMUOnboardingPointChamber = A.R.E.S. • cryopod
+ent-CMUOnboardingPointPractice = A.R.E.S. • practice area
+ent-CMUOnboardingPointSupplies = A.R.E.S. • medical table

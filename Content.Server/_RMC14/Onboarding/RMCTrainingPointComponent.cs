@@ -1,7 +1,7 @@
 // CMU14: RuCM A.R.E.S. training.
 namespace Content.Server._RMC14.Onboarding;
 
-/// <summary>Map-local anchors. Medical lessons reuse Entry for the evacuation zone and CPR dummy.</summary>
+/// <summary>Map-local anchors.</summary>
 public enum RMCTrainingPoint : byte
 {
     Entry,
@@ -9,9 +9,9 @@ public enum RMCTrainingPoint : byte
     Gear,
     Weapons,
     Target,
-    LeftTarget,
-    RightTarget,
-    Patient,
+    Chamber,
+    Practice,
+    Supplies,
 }
 
 [RegisterComponent]

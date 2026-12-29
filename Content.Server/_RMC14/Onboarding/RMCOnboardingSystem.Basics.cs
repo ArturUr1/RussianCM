@@ -1,142 +1,179 @@
 // CMU14: RuCM A.R.E.S. training.
-using Content.Server.Chat.Systems;
-using Content.Server.CMU14.Administration;
-using Content.Shared._RMC14.Onboarding;
-using Content.Shared.CMU14.Vendors;
+using System.Linq;
+using Content.Shared._RMC14.Fireman;
+using Content.Shared._RMC14.Tackle;
+using Content.Shared.CMU14.Fireman;
+using Content.Shared.CombatMode;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.Nutrition;
-using Content.Shared.Nutrition.Components;
+using Content.Shared.Interaction;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Rejuvenate;
+using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Melee.Events;
+using Robust.Shared.Map;
+using Focus = Content.Shared._RMC14.Onboarding.RMCOnboardingFocus;
 
 namespace Content.Server._RMC14.Onboarding;
 
 [ByRefEvent]
-internal readonly record struct RMCTrainingSpokeEvent(bool Looc);
+internal readonly record struct RMCTrainingSpokeEvent;
 
 public sealed partial class RMCOnboardingSystem
 {
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private ChatSystem _chatSystem = default!;
-    [Dependency] private CMULocalLoocMuteSystem _loocMutes = default!;
+    [Dependency] private SharedCombatModeSystem _combat = default!;
+    [Dependency] private PullingSystem _pulling = default!;
 
     private sealed class Basics
     {
-        public EntityUid Vendor;
-        public EntityUid Food;
-        public int Switches;
-        public bool Held;
-        public bool Bitten;
-        public bool Finished;
+        public EntityCoordinates Start;
+        public EntityUid Satchel;
+        public EntityUid Dummy;
+        public bool Switched;
         public bool Spoke;
-        public bool Looc;
+        public bool Helped;
+        public bool Shoved;
+        public bool Grabbed;
+        public bool Punched;
     }
 
     private void InitializeBasics()
     {
-        SubscribeLocalEvent<RMCTrainingAssetComponent, CMUVendorVendedItemEvent>(OnVend);
-        SubscribeLocalEvent<RMCTrainingActorComponent, DidEquipHandEvent>(OnEquipped);
         SubscribeLocalEvent<RMCTrainingActorComponent, ActiveHandChangedEvent>(OnHandChanged);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, CMUFoodSwallowedEvent>(OnSwallowed);
-        SubscribeLocalEvent<RMCTrainingAssetComponent, FullyEatenEvent>(OnFullyEaten);
         SubscribeLocalEvent<RMCTrainingActorComponent, RMCTrainingSpokeEvent>(OnPracticeChat);
+        SubscribeLocalEvent<RMCTrainingActorComponent, UserInteractHandEvent>(OnEmptyHand);
+        SubscribeLocalEvent<RMCTrainingAssetComponent, CMDisarmEvent>(OnShove, after: [typeof(TackleSystem)]);
+        SubscribeLocalEvent<RMCTrainingActorComponent, CMUAggressiveGrabbedEvent>(OnGrab);
+        SubscribeLocalEvent<RMCTrainingActorComponent, MeleeHitEvent>(OnPunch);
     }
 
-    private void OnVend(Entity<RMCTrainingAssetComponent> vendor, ref CMUVendorVendedItemEvent args)
+    private void EnterBasicsStep(Lesson lesson)
     {
-        if (!_sessions.TryGetValue(vendor.Comp.User, out var lesson) || lesson.Mob != args.User)
-            return;
-
-        Mark(lesson, args.Item);
-        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment)
-            RegisterEquipment(lesson, vendor.Owner, args.Item);
-        else if (vendor.Owner == lesson.Basics.Vendor && !lesson.Basics.Finished)
+        var basics = lesson.Basics;
+        switch (lesson.Stage)
         {
-            // Vending may place an item in the hand before it publishes the vend event.
-            lesson.Basics.Food = args.Item;
-            lesson.Basics.Held = _hands.IsHolding(lesson.Mob, args.Item);
+            case Stage.Move:
+                basics.Start = Transform(lesson.Mob).Coordinates;
+                break;
+            case Stage.Satchel:
+                basics.Satchel = Place(lesson, "CMSatchelMarine", RMCTrainingPoint.Practice);
+                break;
+            case Stage.HelpMode:
+                _combat.SetInCombatMode(lesson.Mob, true);
+                break;
+            case Stage.Help:
+                basics.Dummy = Place(lesson, "CMMobHuman", RMCTrainingPoint.Practice);
+                _meta.SetEntityName(basics.Dummy, Loc.GetString("rmc-onboarding-dummy"));
+                break;
+            case Stage.Grab:
+                RaiseLocalEvent(basics.Dummy, new RejuvenateEvent());
+                // A lobby character has no job skills. RuCM gates a firm grip on a human behind this skill.
+                _skills.SetSkill(lesson.Mob, Comp<FiremanCarriableComponent>(basics.Dummy).Skill, 1);
+                break;
+            case Stage.Punch:
+                // In RuCM the grip occupies a hand. Free it before teaching the unarmed strike.
+                if (TryComp(basics.Dummy, out PullableComponent? pulled))
+                    _pulling.TryStopPull(basics.Dummy, pulled, lesson.Mob);
+                break;
         }
-    }
-
-    private void OnEquipped(Entity<RMCTrainingActorComponent> trainee, ref DidEquipHandEvent args)
-    {
-        if (!_sessions.TryGetValue(trainee.Comp.User, out var lesson) || lesson.Mob != trainee.Owner)
-            return;
-
-        if (lesson.Track == RMCOnboardingTrack.Medical)
-            Mark(lesson, args.Equipped);
-        if (args.Equipped == lesson.Basics.Food)
-            lesson.Basics.Held = true;
-        if (args.Equipped == lesson.Gear.Grenade)
-            lesson.Gear.PickedUp = true;
     }
 
     private void OnHandChanged(Entity<RMCTrainingActorComponent> trainee, ref ActiveHandChangedEvent args)
     {
-        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) &&
+        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) && lesson.Mob == trainee.Owner &&
             lesson.Stage == Stage.SwitchHands && args.PreviousHand != null && args.ActiveHand != null)
-            lesson.Basics.Switches++;
-    }
-
-    private void OnSwallowed(Entity<RMCTrainingAssetComponent> food, ref CMUFoodSwallowedEvent args)
-    {
-        if (!_sessions.TryGetValue(food.Comp.User, out var lesson) || args.User != lesson.Mob)
-            return;
-
-        if (args.Target == lesson.Mob && food.Owner == lesson.Basics.Food)
-            lesson.Basics.Bitten = true;
-        else if (args.Target == lesson.Medical.Patient)
-            RegisterMedicine(lesson, food.Owner);
-    }
-
-    private void OnFullyEaten(Entity<RMCTrainingAssetComponent> food, ref FullyEatenEvent args)
-    {
-        if (_sessions.TryGetValue(food.Comp.User, out var lesson) && args.User == lesson.Mob &&
-            args.Eater == lesson.Mob && lesson.Basics.Food == food.Owner)
-            lesson.Basics.Finished = true;
+            lesson.Basics.Switched = true;
     }
 
     private void OnPracticeChat(Entity<RMCTrainingActorComponent> trainee, ref RMCTrainingSpokeEvent args)
     {
-        if (!_sessions.TryGetValue(trainee.Comp.User, out var lesson))
-            return;
-
-        if (lesson.Stage == Stage.Speak && !args.Looc)
+        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) && lesson.Mob == trainee.Owner &&
+            lesson.Stage == Stage.Speak)
             lesson.Basics.Spoke = true;
-        if (lesson.Stage == Stage.Looc && args.Looc)
-            lesson.Basics.Looc = true;
     }
 
-    private bool CanSkipChat(Lesson lesson) =>
-        lesson.Stage == Stage.Looc && (!_chatSystem.CanUseTrainingLooc(lesson.Player) ||
-            _loocMutes.Remaining(lesson.Player.UserId, _timing.RealTime) > TimeSpan.Zero);
+    private void OnEmptyHand(Entity<RMCTrainingActorComponent> trainee, ref UserInteractHandEvent args)
+    {
+        if (!_sessions.TryGetValue(trainee.Comp.User, out var lesson) || args.User != lesson.Mob ||
+            !_hands.ActiveHandIsEmpty(lesson.Mob) || _combat.IsInCombatMode(lesson.Mob))
+            return;
+
+        if (lesson.Stage == Stage.Help && args.Target == lesson.Basics.Dummy)
+        {
+            lesson.Basics.Helped = true;
+            args.Handled = true;
+        }
+        else if (lesson.Stage == Stage.Examine && args.Target == lesson.Mob)
+        {
+            ExamineSelf(lesson);
+            args.Handled = true;
+        }
+    }
+
+    private void OnShove(Entity<RMCTrainingAssetComponent> target, ref CMDisarmEvent args)
+    {
+        if (_sessions.TryGetValue(target.Comp.User, out var lesson) && lesson.Stage == Stage.Shove &&
+            args.User == lesson.Mob && target.Owner == lesson.Basics.Dummy &&
+            HasComp<KnockedDownComponent>(target.Owner))
+            lesson.Basics.Shoved = true;
+    }
+
+    private void OnGrab(Entity<RMCTrainingActorComponent> trainee, ref CMUAggressiveGrabbedEvent args)
+    {
+        if (_sessions.TryGetValue(trainee.Comp.User, out var lesson) && lesson.Stage == Stage.Grab &&
+            args.Carrier == lesson.Mob && args.Target == lesson.Basics.Dummy)
+            lesson.Basics.Grabbed = true;
+    }
+
+    private void OnPunch(Entity<RMCTrainingActorComponent> trainee, ref MeleeHitEvent args)
+    {
+        if (args.IsHit && _sessions.TryGetValue(trainee.Comp.User, out var lesson) && lesson.Stage == Stage.Punch &&
+            args.User == lesson.Mob && args.Weapon == lesson.Mob && _hands.ActiveHandIsEmpty(lesson.Mob) &&
+            args.HitEntities.Contains(lesson.Basics.Dummy))
+            lesson.Basics.Punched = true;
+    }
 
     private bool CheckBasics(Lesson lesson)
     {
-        var food = lesson.Basics;
+        var basics = lesson.Basics;
         return lesson.Stage switch
         {
-            Stage.ApproachFood => Near(lesson, food.Vendor, 1.6f),
-            Stage.TakeFood => food.Held,
-            Stage.SwitchHands => food.Switches >= 2,
-            Stage.FirstBite => food.Bitten,
-            Stage.FinishFood => food.Finished,
-            Stage.Speak => food.Spoke,
-            Stage.Looc => food.Looc,
+            Stage.Move => !_transform.InRange(basics.Start, Transform(lesson.Mob).Coordinates, 0.1f),
+            Stage.SwitchHands => basics.Switched,
+            Stage.Satchel => Wearing(lesson, basics.Satchel, "back"),
+            Stage.Speak => basics.Spoke,
+            Stage.HelpMode => !_combat.IsInCombatMode(lesson.Mob),
+            Stage.Help => basics.Helped,
+            Stage.Shove => basics.Shoved,
+            Stage.Grab => basics.Grabbed,
+            Stage.Punch => basics.Punched,
             _ => false,
         };
     }
 
     private Guidance BasicsGuidance(Lesson lesson)
     {
-        var food = lesson.Basics;
+        var basics = lesson.Basics;
         return lesson.Stage switch
         {
-            Stage.ApproachFood => new(food.Vendor),
-            Stage.TakeFood => new(food.Food.Valid ? food.Food : food.Vendor),
-            Stage.SwitchHands when food.Switches == 1 => new(Detail: "rmc-onboarding-one-switch"),
-            Stage.FirstBite or Stage.FinishFood when !food.Finished && !_hands.IsHolding(lesson.Mob, food.Food)
-                => new(food.Food, "rmc-onboarding-find-food"),
-            Stage.Looc when CanSkipChat(lesson) => new(Detail: "rmc-onboarding-no-looc", CanSkip: true),
+            Stage.Welcome => new(Focus: Focus.Objective),
+            Stage.SwitchHands => new(Focus: Focus.OtherHand),
+            Stage.Satchel when _hands.IsHolding(lesson.Mob, basics.Satchel)
+                => new(basics.Satchel, "rmc-onboarding-satchel-on", Focus.Inventory, "back"),
+            Stage.Satchel => new(basics.Satchel),
+            Stage.Speak => new(Focus: Focus.Chat),
+            Stage.Intents or Stage.HelpMode => new(Focus: Focus.Combat),
+            Stage.Help when _combat.IsInCombatMode(lesson.Mob)
+                => new(basics.Dummy, "rmc-onboarding-disable-combat", Focus.Combat),
+            Stage.Shove or Stage.Punch when !_combat.IsInCombatMode(lesson.Mob)
+                => new(basics.Dummy, "rmc-onboarding-enable-combat", Focus.Combat),
+            Stage.Grab when _pulling.GetPulling(lesson.Mob) == basics.Dummy
+                => new(basics.Dummy, "rmc-onboarding-strong-grab", Focus.Pull),
+            Stage.Grab => new(basics.Dummy),
+            Stage.Help or Stage.Shove or Stage.Punch => new(basics.Dummy,
+                _hands.ActiveHandIsEmpty(lesson.Mob) ? null : "rmc-onboarding-free-hand", Focus.ActiveHand),
             _ => default,
         };
     }
