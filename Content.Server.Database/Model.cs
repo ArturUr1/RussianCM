@@ -309,6 +309,13 @@ namespace Content.Server.Database
                 .HasForeignKey<CMURoundOutcome>(outcome => outcome.RoundId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // CMU14: RuCM Distress Signal telemetry.
+            modelBuilder.Entity<RuMCDistressTelemetry>()
+                .HasOne(snapshot => snapshot.Round)
+                .WithOne()
+                .HasForeignKey<RuMCDistressTelemetry>(snapshot => snapshot.RoundId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<AdminLogPlayer>()
                 .HasKey(logPlayer => new {logPlayer.RoundId, logPlayer.LogId, logPlayer.PlayerUserId});
 
