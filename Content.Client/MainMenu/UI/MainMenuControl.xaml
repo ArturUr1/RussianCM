@@ -2,6 +2,7 @@
 <Control xmlns="https://spacestation14.io"
          xmlns:pllax="clr-namespace:Content.Client.Parallax"
          xmlns:clog="clr-namespace:Content.Client.Changelog"
+         xmlns:rucm="clr-namespace:Content.Client._RuCM.Discord"
          xmlns:cmu="clr-namespace:Content.Client.CMU14.Lobby">
     <pllax:ParallaxControl Name="BackgroundParallax" SpeedX="5" SpeedY="20" ScaleX="3" ScaleY="3"/>
     <cmu:CmuTransitConsole Name="Transit"/>
@@ -26,6 +27,7 @@
                     <LineEdit Name="AddressBox" Access="Public" Text="localhost" PlaceHolder="{Loc 'cmu-transit-address'}"
                               StyleClasses="CmuLobbyCode" MinHeight="31"/>
                     <Label Name="ConnectStatus" StyleClasses="CmuLobbyCode" Visible="False" ClipText="True"/>
+                    <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- RuMC edit -->
                     <ScrollContainer Name="Failure" Visible="False" HScrollEnabled="False" ReturnMeasure="True" MaxHeight="126">
                         <RichTextLabel Name="Reason" StyleClasses="CmuLobbyProse"/>
                     </ScrollContainer>

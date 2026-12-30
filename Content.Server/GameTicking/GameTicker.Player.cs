@@ -28,6 +28,8 @@ namespace Content.Server.GameTicking
 
         [Dependency] private IPlayerManager _playerManager = default!;
 
+        [Dependency] private Content.Server.Connection.IConnectionManager _admission = default!; // RuMC edit
+
         private void InitializePlayer()
         {
             Subs.CVar(_cfg, CCVars.GameJoinTimingWarnSeconds,
@@ -41,6 +43,9 @@ namespace Content.Server.GameTicking
         private async void PlayerStatusChanged(object? sender, SessionStatusEventArgs args)
         {
             var session = args.Session;
+            // RuMC edit: challenge-only channels never get minds, lobby data or JoinGame.
+            if (_admission.IsDiscordLinkPending(session))
+                return;
 
             if (_mind.TryGetMind(session.UserId, out var mindId, out var mind))
             {
@@ -293,6 +298,9 @@ namespace Content.Server.GameTicking
 
         public void PlayerJoinGame(ICommonSession session, bool silent = false)
         {
+            if (_admission.IsDiscordLinkPending(session)) // RuMC edit
+                return;
+
             LogSlowJoinTransition(session, "GameTicker sending game join");
 
             if (!silent)

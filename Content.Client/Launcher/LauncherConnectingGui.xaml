@@ -1,6 +1,7 @@
 <!-- CMU14 Transit Begin: shared CRT bezel with the launcher's native retry, redial, exit and copy controls. -->
 <Control xmlns="https://spacestation14.io"
          xmlns:parallax="clr-namespace:Content.Client.Parallax"
+         xmlns:rucm="clr-namespace:Content.Client._RuCM.Discord"
          xmlns:cmu="clr-namespace:Content.Client.CMU14.Lobby">
     <parallax:ParallaxControl Name="BackgroundParallax" SpeedX="20"/>
     <cmu:CmuTransitConsole Name="Transit"/>
@@ -21,6 +22,7 @@
                     <Label Name="ConnectStatus" StyleClasses="CmuLobbyBody" Align="Center" ClipText="True"/>
                     <Button Name="CancelConnect" MinHeight="34" Text="{Loc 'cmu-transit-cancel'}" Visible="False"/>
                 </BoxContainer>
+                <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- RuMC edit -->
                 <BoxContainer Name="ConnectFail" Orientation="Vertical" Visible="False" SeparationOverride="9">
                     <ScrollContainer HScrollEnabled="False" ReturnMeasure="True" MaxHeight="195">
                         <RichTextLabel Name="ConnectFailReason" StyleClasses="CmuLobbyProse"/>

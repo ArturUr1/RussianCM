@@ -195,6 +195,7 @@ namespace Content.Client.Launcher
         private void OnPageChanged(LauncherConnecting.Page page)
         {
             ConnectingStatus.Visible = page == LauncherConnecting.Page.Connecting;
+            Community.Visible = ConnectingStatus.Visible; // RuMC edit
             // CMU14 Transit Begin: cancellation shares retry, without reporting a failed handshake.
             var cancelled = page == LauncherConnecting.Page.Cancelled;
             ConnectFail.Visible = page == LauncherConnecting.Page.ConnectFailed || cancelled;

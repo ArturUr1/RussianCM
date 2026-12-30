@@ -18,6 +18,8 @@ public static partial class PoolManager
         // CI sets DOTNET_PROCESSOR_COUNT=1. Prototype startup then deadlocks on queued worker tasks.
         // Keep the worker pool unrestricted while retaining CI's single-worker PLINQ workaround.
         (CVars.ThreadParallelCount.Name, "0"),
+        // RuMC edit: the in-process network uses GuestAssigned, with no SS14 auth service.
+        (Content.Server._RuCM.Discord.DiscordLinkingCVars.Required.Name, "false"),
         // @formatter:off
         (CCVars.DatabaseSynchronous.Name,     "true"),
         (CCVars.DatabaseSnapshot.Name,        "true"),

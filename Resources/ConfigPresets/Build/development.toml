@@ -27,6 +27,8 @@ server_performance.log_enabled = false
 vote_start_delay = 0  # stops "Round start has been paused." on localhost
 
 [rmc]
+# RuMC edit: localhost uses guest accounts and no Discord bot.
+discord_account_linking_required = false
 lobby_start_paused = true
 
 distress_xenos_minimum = 0  # stop blocking distress testing

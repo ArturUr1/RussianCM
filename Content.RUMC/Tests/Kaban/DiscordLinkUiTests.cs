@@ -5,7 +5,16 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using Content.Client._RMC14.LinkAccount;
+using Content.Client._RuCM.Discord;
 using Content.Client.Lobby.UI;
+using Content.Client.MainMenu.UI;
+using Robust.Client.ResourceManagement;
+using Robust.Client.State;
+using Robust.Shared.Network;
+using Content.Server.Connection;
+using Content.Server._RuCM.Discord;
+using Robust.Shared.Enums;
+using DiscordLinkPanel = Content.Client._RuCM.Discord.DiscordLinkPanel;
 using Content.Client.Options.UI;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Database;
@@ -25,6 +34,7 @@ namespace Content.IntegrationTests._RuCM.Kaban;
 public sealed class DiscordLinkUiTests : GameTest
 {
     private static int _ttsOverrideIndex;
+    // This fixture changes global lobby settings and tests a real client disconnect.
     public override PoolSettings PoolSettings => new() { InLobby = true, Fresh = true, Destructive = true };
 
     [OneTimeSetUp]
@@ -38,9 +48,8 @@ public sealed class DiscordLinkUiTests : GameTest
     [OneTimeTearDown]
     public static void RestoreLobby() => PoolManager.Instance.DefaultCvars.RemoveAt(_ttsOverrideIndex);
 
-    // CMU14: Old server configs must not lock unlinked players out of the round.
     [Test]
-    public async Task UnlinkedPlayerCanReadyWithLegacyRequirementEnabled()
+    public async Task UnlinkedPlayerCanReadyWhenDevelopmentServerDisablesRequirement()
     {
         var player = ServerSession!;
         var users = Server.ResolveDependency<UserDbDataManager>();
@@ -49,7 +58,7 @@ public sealed class DiscordLinkUiTests : GameTest
         {
             var links = Server.ResolveDependency<Content.Server._RMC14.LinkAccount.LinkAccountManager>();
             Assert.That(links.GetConnectedPatron(player)?.Linked, Is.Not.True);
-            Server.CfgMan.SetCVar(Content.Server._RuCM.Discord.DiscordLinkingCVars.Required, true);
+            Assert.That(Server.CfgMan.GetCVar(Content.Server._RuCM.Discord.DiscordLinkingCVars.Required), Is.False);
 
             var ticker = Server.System<Content.Server.GameTicking.GameTicker>();
             ticker.ToggleReady(player, true);
@@ -63,6 +72,126 @@ public sealed class DiscordLinkUiTests : GameTest
             var ui = Client.ResolveDependency<IUserInterfaceManager>();
             Assert.That(Descendants(ui.WindowRoot).OfType<LinkAccountWindow>(), Is.Empty);
         });
+    }
+
+    [Test]
+    public async Task DiscordAdmissionUiUsesOnlyTheTwoFixedDestinations()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var ui = Client.ResolveDependency<IUserInterfaceManager>();
+            var menu = new MainMenuControl(Client.ResolveDependency<IResourceCache>(), Client.CfgMan);
+            ui.StateRoot.AddChild(menu);
+            var code = Guid.NewGuid();
+            var actions = new List<string>();
+            var panel = new DiscordLinkPanel(code, actions.Add, actions.Add);
+            ui.StateRoot.AddChild(panel);
+            try
+            {
+                menu.ShowConnecting(true);
+                var community = menu.FindControl<DiscordCommunityPanel>("Community");
+                Assert.That(community.VisibleInTree, Is.True);
+                var invite = Descendants(community).OfType<Button>().Single();
+                Assert.That(invite.Text, Is.EqualTo("Discord"));
+                Assert.That(invite.ToolTip, Is.EqualTo("https://discord.gg/bC4xFz8p8n"));
+                menu.ShowConnecting(false);
+                Assert.That(community.Visible, Is.False);
+                var size = new Vector2(560, 600);
+                panel.Measure(size);
+                panel.Arrange(new UIBox2(Vector2.Zero, size));
+                var buttons = Descendants(panel).OfType<Button>().ToArray();
+                Assert.That(buttons.Length, Is.EqualTo(4));
+                Assert.That(buttons.All(b => b.Width > 1 && b.Height > 1), Is.True);
+                Assert.That(actions, Is.Empty);
+                Click(buttons[0]);
+                Click(buttons[2]);
+                Assert.That(actions, Is.EqualTo(new[]
+                {
+                    code.ToString("D"),
+                    "https://discord.com/channels/1374886206579408927/1563896614769131552/1564779316913373194",
+                    "https://discord.gg/bC4xFz8p8n",
+                }));
+            }
+            finally
+            {
+                menu.Orphan();
+                panel.Orphan();
+            }
+        });
+    }
+
+    [Test]
+    public async Task DiscordAdmissionDisconnectsBeforeLobbyAndChecksDatabaseAgainOnRetry()
+    {
+        var client = Client.ResolveDependency<Robust.Client.IBaseClient>();
+        var players = Server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+        var network = Server.ResolveDependency<IServerNetManager>();
+        var database = Server.ResolveDependency<IServerDbManager>();
+        var admission = (ConnectionManager) Server.ResolveDependency<IConnectionManager>();
+        const string name = "DiscordAdmissionTest";
+        var user = Guid.Empty;
+        var enteredGame = false;
+
+        await Client.WaitPost(() =>
+        {
+            client.DisconnectFromServer("Start admission test");
+            client.PlayerNameOverride = name;
+        });
+        await Pair.RunTicksSync(5);
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(DiscordLinkingCVars.Required, true));
+        Client.SetConnectTarget(Server);
+        await Client.WaitPost(() => client.ConnectToServer("localhost", 1212));
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() => Assert.That(players.Sessions, Is.Empty, "Guests must be denied."));
+        await Client.WaitAssertion(() => Assert.That(client.RunLevel, Is.EqualTo(Robust.Client.ClientRunLevel.Initialize)));
+
+        // The integration transport only supports GuestAssigned. Feed its server-owned
+        // handshake into the post-authentication check, preserving the real channel and DB.
+        await Server.WaitPost(() =>
+        {
+            Server.CfgMan.SetCVar(DiscordLinkingCVars.Required, false);
+            network.Connecting += args =>
+            {
+                user = args.UserId.UserId;
+                return admission.CheckDiscordAdmission(new NetConnectingArgs(args.UserData, args.IP, LoginType.LoggedIn));
+            };
+            players.PlayerStatusChanged += (_, e) => enteredGame |= e.NewStatus == SessionStatus.InGame;
+        });
+        Client.SetConnectTarget(Server);
+        await Client.WaitPost(() => client.ConnectToServer("localhost", 1212));
+        await Pair.RunTicksSync(20);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enteredGame, Is.False);
+            Assert.That(players.Sessions, Is.Empty);
+        });
+        Assert.That(user, Is.Not.EqualTo(Guid.Empty));
+        var code = await database.GetLinkingCode(user);
+        Assert.That(code, Is.Not.Null.And.Not.EqualTo(Guid.Empty));
+        DiscordLinkPanel panel = default!;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Client.ResolveDependency<IClientNetManager>().IsConnected, Is.False);
+            Assert.That(Client.ResolveDependency<IStateManager>().CurrentState, Is.TypeOf<DiscordLinkState>());
+            var ui = Client.ResolveDependency<IUserInterfaceManager>();
+            panel = Descendants(ui.StateRoot).OfType<DiscordLinkPanel>().Single();
+            Assert.That(panel.VisibleInTree, Is.True);
+            Assert.That(Client.ResolveDependency<Content.Client._RMC14.LinkAccount.LinkAccountManager>().Admission, Is.Null);
+            Assert.That(client.LastDisconnectReason, Does.Not.Contain(code!.Value.ToString("D")));
+        });
+
+        var result = await database.CompleteDiscordLink(code!.Value, 12345, DateTime.UtcNow);
+        Assert.That(result.Status, Is.EqualTo(RMCDiscordLinkStatus.Success));
+        Client.SetConnectTarget(Server);
+        await Client.WaitPost(() => Click(panel.Retry));
+        await Pair.RunTicksSync(20);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enteredGame, Is.True);
+            Assert.That(players.Sessions.Single().UserId.UserId, Is.EqualTo(user));
+        });
+        await Client.WaitAssertion(() =>
+            Assert.That(Client.ResolveDependency<IUserInterfaceManager>().ActiveScreen, Is.TypeOf<LobbyGui>()));
     }
 
     [Test]
