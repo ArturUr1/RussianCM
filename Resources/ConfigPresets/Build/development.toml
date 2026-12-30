@@ -27,7 +27,7 @@ server_performance.log_enabled = false
 vote_start_delay = 0  # stops "Round start has been paused." on localhost
 
 [rmc]
-# RuMC edit: localhost uses guest accounts and no Discord bot.
+# CMU14 RuCM: localhost uses guest accounts and no Discord bot.
 discord_account_linking_required = false
 lobby_start_paused = true
 

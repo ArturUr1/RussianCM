@@ -22,7 +22,7 @@
                     <Label Name="ConnectStatus" StyleClasses="CmuLobbyBody" Align="Center" ClipText="True"/>
                     <Button Name="CancelConnect" MinHeight="34" Text="{Loc 'cmu-transit-cancel'}" Visible="False"/>
                 </BoxContainer>
-                <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- RuMC edit -->
+                <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- CMU14 RuCM -->
                 <BoxContainer Name="ConnectFail" Orientation="Vertical" Visible="False" SeparationOverride="9">
                     <ScrollContainer HScrollEnabled="False" ReturnMeasure="True" MaxHeight="195">
                         <RichTextLabel Name="ConnectFailReason" StyleClasses="CmuLobbyProse"/>

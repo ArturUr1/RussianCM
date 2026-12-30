@@ -5,6 +5,8 @@ namespace Content.Client._RMC14.LinkAccount;
 
 public sealed partial class LinkAccountManager : IPostInjectInit
 {
+    // CMU14 RuCM: the admission message must belong to the current server channel.
+    // [Dependency] private INetManager _net = default!;
     [Dependency] private IClientNetManager _net = default!;
 
     private readonly List<SharedRMCPatron> _allPatrons = [];
@@ -52,7 +54,7 @@ public sealed partial class LinkAccountManager : IPostInjectInit
     void IPostInjectInit.PostInject()
     {
         _net.RegisterNetMessage<LinkAccountCodeMsg>(OnCode);
-        _net.RegisterNetMessage<Content.Shared._RuCM.Discord.DiscordAdmissionMsg>(OnDiscordAdmission); // RuMC edit
+        _net.RegisterNetMessage<Content.Shared._RuCM.Discord.DiscordAdmissionMsg>(OnDiscordAdmission); // CMU14 RuCM
         _net.RegisterNetMessage<LinkAccountRequestMsg>();
         _net.RegisterNetMessage<LinkAccountStatusMsg>(OnStatus);
         _net.RegisterNetMessage<RMCPatronListMsg>(OnPatronList);

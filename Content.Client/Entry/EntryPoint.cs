@@ -215,7 +215,7 @@ namespace Content.Client.Entry
                 _playbackMan.LastLoad = (null, ReplayConstants.ReplayZipFolder.ToRootedPath());
                 _replayLoad.LoadAndStartReplay(reader);
             }
-            // RuMC edit: an account challenge survives only the disconnect that delivered it.
+            // CMU14 RuCM: an account challenge survives only the disconnect that delivered it.
             else if (IoCManager.Resolve<Content.Client._RMC14.LinkAccount.LinkAccountManager>().Admission != null)
             {
                 _stateManager.RequestStateChange<Content.Client._RuCM.Discord.DiscordLinkState>();

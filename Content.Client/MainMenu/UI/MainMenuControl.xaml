@@ -27,7 +27,7 @@
                     <LineEdit Name="AddressBox" Access="Public" Text="localhost" PlaceHolder="{Loc 'cmu-transit-address'}"
                               StyleClasses="CmuLobbyCode" MinHeight="31"/>
                     <Label Name="ConnectStatus" StyleClasses="CmuLobbyCode" Visible="False" ClipText="True"/>
-                    <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- RuMC edit -->
+                    <rucm:DiscordCommunityPanel Name="Community" Visible="False"/> <!-- CMU14 RuCM -->
                     <ScrollContainer Name="Failure" Visible="False" HScrollEnabled="False" ReturnMeasure="True" MaxHeight="126">
                         <RichTextLabel Name="Reason" StyleClasses="CmuLobbyProse"/>
                     </ScrollContainer>

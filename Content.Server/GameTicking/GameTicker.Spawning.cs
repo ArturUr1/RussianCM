@@ -670,7 +670,7 @@ namespace Content.Server.GameTicking
             bool lateJoin = true,
             bool silent = false)
         {
-            if (_admission.IsDiscordLinkPending(player)) // RuMC edit
+            if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
                 return;
 
             // Can't spawn players with a dummy ticker!
@@ -1019,7 +1019,7 @@ namespace Content.Server.GameTicking
         /// </summary>
         public void JoinAsObserver(ICommonSession player)
         {
-            if (_admission.IsDiscordLinkPending(player)) // RuMC edit
+            if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
                 return;
 
             // Can't spawn players with a dummy ticker!
@@ -1036,7 +1036,7 @@ namespace Content.Server.GameTicking
         /// </summary>
         public void SpawnObserver(ICommonSession player)
         {
-            if (_admission.IsDiscordLinkPending(player)) // RuMC edit
+            if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
                 return;
 
             if (DummyTicker)

@@ -29,7 +29,7 @@ namespace Content.Server.Connection
     {
         void Initialize();
         void PostInit();
-        bool IsDiscordLinkPending(ICommonSession session); // RuMC edit
+        bool IsDiscordLinkPending(ICommonSession session); // CMU14 RuCM
 
         /// <summary>
         /// Temporarily allow a user to bypass regular connection requirements.
@@ -82,7 +82,7 @@ namespace Content.Server.Connection
 
             _ipintel = new IPIntel.IPIntel(new IPIntelApi(_http, _cfg), _db, _cfg, _logManager, _chatManager, _gameTiming);
 
-            InitializeDiscordAdmission(); // RuMC edit
+            InitializeDiscordAdmission(); // CMU14 RuCM
             _netMgr.Connecting += NetMgrOnConnecting;
             _netMgr.AssignUserIdCallback = AssignUserIdCallback;
             _plyMgr.PlayerStatusChanged += PlayerStatusChanged;
@@ -135,7 +135,7 @@ namespace Content.Server.Connection
         private async Task NetMgrOnConnecting(NetConnectingArgs e)
         {
             var deny = await ShouldDeny(e);
-            // RuMC edit: a guest cannot prove ownership of a persistent SS14 account.
+            // CMU14 RuCM: a guest cannot prove ownership of a persistent SS14 account.
             var requireDiscord = DiscordRequired;
             if (deny == null && requireDiscord && e.AuthType != LoginType.LoggedIn)
                 deny = (ConnectionDenyReason.Discord, _loc.GetString("rucm-discord-sign-in"), null);
@@ -164,7 +164,7 @@ namespace Content.Server.Connection
             }
             else
             {
-                // RuMC edit: record a Discord challenge as a denied game admission.
+                // CMU14 RuCM: record a Discord challenge as a denied game admission.
                 ConnectionDenyReason? reason = null;
                 if (ServerPreferencesManager.ShouldStorePrefs(e.AuthType))
                 {

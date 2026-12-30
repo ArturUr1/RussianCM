@@ -1158,7 +1158,7 @@ namespace Content.Server.Database
         IPChecks = 5,
         /// Results from rejected connections who are authenticated but have no modern hwid associated with them.
         NoHwid = 6,
-        Discord = 7 // RuMC edit
+        Discord = 7 // CMU14 RuCM
     }
 
     public class ServerBanHit
