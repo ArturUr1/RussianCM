@@ -116,6 +116,7 @@ public sealed partial class GunSystem : SharedGunSystem
                     {
                         var projectile = Spawn(cartridge.Prototype, fromEnt);
                         CreateAndFireProjectiles(projectile, cartridge);
+                        NotifyDischarge(cartridgeUid); // CMU14
 
                         RaiseLocalEvent(cartridgeUid, new AmmoShotEvent
                         {
@@ -147,6 +148,7 @@ public sealed partial class GunSystem : SharedGunSystem
                     {
                         MoveToShotLevel(ent.Value); // CMU14
                         CreateAndFireProjectiles(ent.Value, newAmmo);
+                        NotifyDischarge(ent.Value); // CMU14
                     }
                     break;
                 case HitscanAmmoComponent:
@@ -161,6 +163,7 @@ public sealed partial class GunSystem : SharedGunSystem
                         Shooter = user,
                         Target = gun.Comp.Target,
                     };
+                    NotifyDischarge(ent.Value); // CMU14: the trace itself can end the round.
                     RaiseLocalEvent(ent.Value, ref hitscanEvent);
 
                     Del(ent.Value);
@@ -192,6 +195,15 @@ public sealed partial class GunSystem : SharedGunSystem
         return shotProjectiles;
 
         // CMU14 Begin
+        void NotifyDischarge(EntityUid ammunition)
+        {
+            if (user is not { } shooter)
+                return;
+
+            var discharged = new CMUAmmunitionDischargedEvent(shooter, gun.Owner, ammunition);
+            RaiseLocalEvent(ref discharged);
+        }
+
         // grenades come out of the gun's container on the shooter's level, but a cross-z shot starts at the
         // opening on the other level. thrown from where they were, launchers just lobbed on your own floor
         void MoveToShotLevel(EntityUid ammoEnt)

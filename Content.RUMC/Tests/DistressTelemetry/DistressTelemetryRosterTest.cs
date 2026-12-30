@@ -7,6 +7,7 @@ using Content.Shared._RMC14.Rules;
 using Content.Shared._RMC14.Synth;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared.Mobs;
+using Content.Shared.NPC.Components;
 using Content.Shared.Preferences;
 
 namespace Content.IntegrationTests._RuCM.DistressTelemetry;
@@ -52,6 +53,9 @@ public sealed class DistressTelemetryRosterTest : GameTest
 
                 var otherHive = SSpawnAtPosition("CMXenoHive", map.GridCoords);
                 var queen = SSpawnAtPosition("CMXenoQueen", map.GridCoords);
+                // Combat observes DamageChangedEvent on this component before lethal transitions.
+                Assert.That(SEntMan.HasComponent<NpcFactionMemberComponent>(marine), Is.True);
+                Assert.That(SEntMan.HasComponent<NpcFactionMemberComponent>(queen), Is.True);
                 var larva = SSpawnAtPosition("CMXenoLarva", map.GridCoords);
                 var lesser = SSpawnAtPosition("CMXenoLesserDrone", map.GridCoords);
                 Assert.That(hives.GetHive(queen)?.Owner, Is.EqualTo(hive));
@@ -61,6 +65,12 @@ public sealed class DistressTelemetryRosterTest : GameTest
 
                 Server.PlayerMan.SetAttachedEntity(session, marine);
                 var first = telemetry.CaptureSnapshot(60);
+                telemetry.SampleField(60);
+                var field = telemetry.FreezeField();
+                Assert.That(field.Samples[0].GovforSectors, Is.EqualTo(1));
+                Assert.That(field.Samples[0].XenoSectors, Is.Zero);
+                Assert.That(field.Parameters.WarriorCritical, Is.Positive);
+                Assert.That(field.Parameters.WarriorDead, Is.GreaterThan(field.Parameters.WarriorCritical));
                 Assert.That(first.Govfor, Is.EqualTo(1), "OPFOR and the GOVFOR synthetic must be excluded.");
                 Assert.That(first.GovforActive, Is.EqualTo(1));
                 Assert.That(first.GovforGround, Is.EqualTo(1));
@@ -82,6 +92,9 @@ public sealed class DistressTelemetryRosterTest : GameTest
 
                 Server.PlayerMan.SetAttachedEntity(session, queen);
                 var last = telemetry.CaptureSnapshot(180);
+                telemetry.SampleField(180);
+                Assert.That(telemetry.FreezeField().Samples[^1].XenoSectors, Is.EqualTo(1));
+                Assert.That(field.Samples, Has.Length.EqualTo(1));
                 Assert.That(last.QueenActive, Is.True);
                 Assert.That(last.XenosActive, Is.EqualTo(1));
                 Assert.That(last.XenosGround, Is.EqualTo(1));

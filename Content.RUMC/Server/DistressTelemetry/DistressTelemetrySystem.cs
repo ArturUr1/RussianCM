@@ -5,6 +5,7 @@ using Content.Server.GameTicking;
 using Content.Shared.GameTicking;
 using Robust.Shared;
 using Robust.Shared.Configuration;
+using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -16,6 +17,13 @@ public static class DistressTelemetryCVars
 {
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("rucm.distress_telemetry", true, CVar.SERVERONLY | CVar.SERVER);
+
+    public static readonly CVarDef<bool> Ratings =
+        CVarDef.Create("rucm.distress_ratings", true, CVar.SERVERONLY | CVar.SERVER);
+    public static readonly CVarDef<string> Experiment =
+        CVarDef.Create("rucm.distress_experiment", "", CVar.SERVERONLY | CVar.SERVER);
+    public static readonly CVarDef<string> Arm =
+        CVarDef.Create("rucm.distress_arm", "", CVar.SERVERONLY | CVar.SERVER);
 }
 
 public sealed partial class DistressTelemetrySystem : EntitySystem
@@ -26,14 +34,19 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private IResourceManager _telemetryResources = default!;
 
     private static readonly EntProtoId GovforRule = "AddGovfor";
     private (int RoundId, int Players, bool Forced)? _assignment;
     private DistressSeries? _series;
+    private DistressRoster? _roster;
+    private DistressExperiment? _experiment;
+    private DateTime _startedAt;
     private TimeSpan _start;
     private TimeSpan _next;
     private Task _checkpoint = Task.CompletedTask;
-    private bool IsTracking => _series != null;
+    private bool IsTracking => _series != null && _ticker.RunLevel == GameRunLevel.InRound;
+    private bool _detailFailed;
     private int Seconds => Math.Max(0, (int) (_timing.CurTime - _start).TotalSeconds);
 
     public override void Initialize()
@@ -44,6 +57,8 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
         SubscribeLocalEvent<RoundEndMessageEvent>(OnEnd);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => ResetSeries());
         InitializeEvents();
+        InitializeCombat();
+        InitializeField();
     }
 
     private void OnAssigned(RulePlayerJobsAssignedEvent ev)
@@ -68,6 +83,25 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
         _series = new DistressSeries(_ticker.RoundId, matched ? assignment?.Players : null,
             matched && assignment?.Forced == true, string.IsNullOrWhiteSpace(build) ? null : build);
         _start = _timing.CurTime;
+        _startedAt = DateTime.UtcNow;
+        var name = _config.GetCVar(DistressTelemetryCVars.Experiment);
+        var arm = _config.GetCVar(DistressTelemetryCVars.Arm);
+        _experiment = DistressExperiment.Parse(name, arm);
+        if (_experiment == null && (name.Length != 0 || arm.Length != 0))
+            Log.Warning("Ignoring invalid Distress Signal experiment tags.");
+
+        if (_config.GetCVar(DistressTelemetryCVars.Ratings))
+        {
+            try
+            {
+                _roster = new DistressRoster(DistressRoster.LoadKey(_telemetryResources.UserData));
+            }
+            catch (Exception e)
+            {
+                Log.Warning($"Distress ratings unavailable for round {_ticker.RoundId} ({e.GetType().Name}).");
+            }
+        }
+
         _next = _start + TimeSpan.FromMinutes(1);
         Sample(false);
     }
@@ -76,8 +110,13 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
     {
         _checkpoint = Task.CompletedTask;
         _series = null;
+        _detailFailed = false;
+        _roster = null;
+        _experiment = null;
         _assignment = null;
         ResetEvents();
+        ResetCombat();
+        ResetField();
     }
 
     private void Mark(string kind) => _series?.Events.TryAdd(kind, Seconds);
@@ -115,14 +154,31 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
 
         try
         {
-            var snapshot = CaptureSnapshot(Seconds);
+            var seconds = Seconds;
+            // A final state can duplicate a minute or follow a death. It is not
+            // a new observation of participation or a second exposure interval.
+            var snapshot = CaptureSnapshot(seconds, complete ? null : _roster);
             series.Append(snapshot, complete);
-            if (!complete && !_checkpoint.IsCompleted)
-                return;
+            DistressDetail? detail = null;
+            try
+            {
+                if (!complete && !_detailFailed)
+                    SampleField(seconds);
+                if (!complete && !_checkpoint.IsCompleted)
+                    return;
+                if (!_detailFailed)
+                    detail = new DistressDetail(_startedAt, _experiment, _roster?.Freeze(), FreezeCombat(), FreezeField());
+            }
+            catch (Exception e)
+            {
+                _detailFailed = true;
+                _roster = null;
+                Log.Warning($"Saving basic telemetry for round {series.RoundId} ({e.GetType().Name}).");
+            }
 
             var record = series.Freeze(complete, _round.GetSelectedPlanetId(),
                 _ticker.IsGameRuleActive(GovforRule.Id) ? _platoons.SelectedGovforPlatoon?.ID : null,
-                _round.SelectedThreat?.ID);
+                _round.SelectedThreat?.ID, detail);
             _checkpoint = Persist(series.RoundId, series.Sequence, record);
         }
         catch (Exception e)
@@ -136,12 +192,11 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
     {
         try
         {
-            var payload = await Task.Run(record.Serialize);
-            await _db.UpsertDistressTelemetry(roundId, sequence, payload);
+            await record.SaveAsync(payload => _db.UpsertDistressTelemetry(roundId, sequence, payload));
         }
         catch (Exception e)
         {
-            Log.Error($"Failed to persist Distress telemetry for round {roundId}, sequence {sequence}: {e}");
+            Log.Error($"Failed to persist Distress telemetry for round {roundId}, sequence {sequence} ({e.GetType().Name}).");
         }
     }
 }

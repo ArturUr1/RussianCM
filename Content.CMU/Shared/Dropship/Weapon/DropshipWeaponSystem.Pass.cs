@@ -11,6 +11,10 @@ using System.Numerics;
 
 namespace Content.Shared._RMC14.Dropship.Weapon;
 
+// CMU14: one notification per accepted offensive pass, regardless of volleys and submunitions.
+[ByRefEvent]
+public readonly record struct CMUCasPassCommittedEvent(EntityUid Ship, EntityUid? Operator);
+
 public abstract partial class SharedDropshipWeaponSystem
 {
     private bool CMUCommitPass(EntityUid ship, EntityUid? mark, EntityUid? operatorUid)
@@ -38,6 +42,9 @@ public abstract partial class SharedDropshipWeaponSystem
         pass.ReadyAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         if (mark is { } target && !HasComp<CMUCasReportReferenceComponent>(target))
             EnsureComp<CMUCommittedCasMarkComponent>(target);
+
+        var committed = new CMUCasPassCommittedEvent(ship, operatorUid);
+        RaiseLocalEvent(ref committed);
         return true;
     }
 

@@ -46,7 +46,7 @@ public sealed partial class DistressTelemetrySystem
             && xeno.CountedInSlots
             && _snapHive.GetHive(uid)?.Owner == _snapDistress.TheHive;
 
-    internal DistressSnapshot CaptureSnapshot(int seconds)
+    internal DistressSnapshot CaptureSnapshot(int seconds, DistressRoster? roster = null)
     {
         var snapshot = new DistressSnapshot { Seconds = seconds };
         // GameTicker creates both the primary hive and the pathogen hive even on CMU presets.
@@ -83,6 +83,7 @@ public sealed partial class DistressTelemetrySystem
                     _snapJobs.MindTryGetJob(mind, out job);
 
                 var role = job?.RoundRole ?? job?.ID ?? "Unknown";
+                roster?.Observe(seconds, actor.PlayerSession.UserId.UserId, actor.PlayerSession.AuthType, "govfor", role);
                 snapshot.GovforRoles[role] = snapshot.GovforRoles.GetValueOrDefault(role) + 1;
                 CaptureExperience(snapshot, actor, job, "govfor", DistressSnapshot.GovforGroup(role));
             }
@@ -110,6 +111,7 @@ public sealed partial class DistressTelemetrySystem
                     snapshot.XenosGround++;
 
                 snapshot.XenoCastes[caste] = snapshot.XenoCastes.GetValueOrDefault(caste) + 1;
+                roster?.Observe(seconds, actor.PlayerSession.UserId.UserId, actor.PlayerSession.AuthType, "xenos", caste);
                 if (snapshot.CollectExperience)
                 {
                     ProtoMan.TryIndex(xeno.Role, out var job);
