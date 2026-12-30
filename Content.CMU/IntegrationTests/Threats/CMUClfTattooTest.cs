@@ -49,6 +49,7 @@ public sealed class CMUClfTattooTest : GameTest
                 "AU14JobGOVFORAuxSupportSynth", "AU14JobCivilianColonySynthetic",
                 "AU14JobGOVFOROfficerIntelCMBCIU", "AU14JobGOVFORPlatOpWYPMC",
                 "AU14JobOPFORPlatCo", "AU14JobOPFORAuxSupportSynth", "AU14JobGOVFORSquadRifleman",
+                "AU14JobOPFORSquadRifleman", "RuCMJobGOVFORRecruit", // RuMC edit
             })
             {
                 roles.MindAddJobRole(mind, silent: true, jobPrototype: job);

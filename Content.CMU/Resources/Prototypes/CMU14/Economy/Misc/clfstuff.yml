@@ -660,6 +660,27 @@
   description: Used to induct people into INSFOR.
   components:
   - type: TattooGun
+  # RuMC edit start: who cannot be recruited
+    blockedDepartments:
+    - AU14DepartmentGovernmentForces
+    - AU14DepartmentOpfor
+    blockedRoundRoles: # job blacklist
+    - PlatoonCommander
+    - ExecutiveOfficer
+    - JuniorOfficer
+    - Advisor
+    - IntelOfficer
+    - LogisticsOfficer
+    - CMO
+    - ChiefMP
+    - EngineeringOfficer
+    - AuxSupportSynth
+    - CivilianColonySynthetic
+    - Recruit
+    blockedAntags:
+    - CannibalRole
+    - SerialKillerRole
+  # RuMC edit end
   - type: Sprite
     sprite: CMU14/Objects/Misc/TattooGun/tattoogun.rsi
     layers:
