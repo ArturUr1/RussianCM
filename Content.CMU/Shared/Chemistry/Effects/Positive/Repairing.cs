@@ -19,7 +19,7 @@ public sealed partial class Repairing : RMCChemicalEffect
 
     protected override string ReagentEffectGuidebookText(IPrototypeManager prototype, IEntitySystemManager entSys)
         => $"Heals [color=green]{PotencyPerSecond * 2}[/color] brute and burn damage on synthetics. " +
-           "Repairs inorganic structures on contact.\n" +
+           "Gradually repairs inorganic structures and synthetics on contact.\n" + // RuMC edit
            $"Overdoses cause [color=red]{PotencyPerSecond}[/color] toxin damage.\n" +
            $"Critical overdoses cause [color=red]{PotencyPerSecond * 5}[/color] additional toxin damage.";
 

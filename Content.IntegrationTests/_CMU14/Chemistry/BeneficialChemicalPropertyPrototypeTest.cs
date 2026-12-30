@@ -29,6 +29,7 @@ using Content.Shared._RMC14.Chemistry.Effects.Negative;
 using Content.Shared._RMC14.Chemistry.Effects.Positive;
 using Content.Shared._RMC14.Medical.Defibrillator;
 using Content.Shared._RMC14.Xenonids.Parasite;
+using Content.Shared._RuMC14.Chemistry; // RuMC edit
 using Content.Shared.Body.Part;
 using Content.Shared.Botany.Components;
 using Content.Shared.Botany.Systems;
@@ -736,7 +737,13 @@ public sealed class BeneficialChemicalPropertyPrototypeTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(GetDamage(entities, inorganic, "Structural"), Is.EqualTo((FixedPoint2)20));
+            // RuMC edit start
+            // Assert.That(GetDamage(entities, inorganic, "Structural"), Is.EqualTo((FixedPoint2)20));
+            Assert.That(GetDamage(entities, inorganic, "Structural"), Is.EqualTo((FixedPoint2)30));
+            Assert.That(entities.GetComponent<RuMCGradualRepairComponent>(inorganic).Remaining, Is.EqualTo((FixedPoint2)2));
+            Assert.That(entities.HasComponent<RuMCGradualRepairComponent>(organic), Is.False);
+            Assert.That(entities.HasComponent<RuMCGradualRepairComponent>(xeno), Is.False);
+            // RuMC edit end
             Assert.That(GetDamage(entities, organic, "Blunt"), Is.EqualTo((FixedPoint2)30));
             Assert.That(GetDamage(entities, xeno, "Structural"), Is.EqualTo((FixedPoint2)30));
         });

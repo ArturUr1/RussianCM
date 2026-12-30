@@ -162,11 +162,12 @@ public sealed class CMUChemMixingTest : GameTest
             () => SComp<CMUChemMixingCollideProbeComponent>(barricade).Collisions > 0,
             maxTicks: 10);
         await Server.WaitRunTicks(2);
+        await RunSeconds(3); // RuMC edit
 
         await Server.WaitAssertion(() =>
         {
-            Assert.That(Server.System<DamageableSystem>().GetTotalDamage(barricade), Is.EqualTo(before - FixedPoint2.New(20)),
-                "one unit of Repairing (potency 2) should repair ten brute and ten burn on touch");
+            Assert.That(Server.System<DamageableSystem>().GetTotalDamage(barricade), Is.EqualTo(before - FixedPoint2.New(4)), // RuMC edit 20 -> 4
+                "one unit of Repairing (potency 2) should repair two brute and two burn over time"); // RuMC edit
 
             // what a throw landing or stopping does: drop and rebuild the vapor's contacts
             Server.System<SharedBroadphaseSystem>().RegenerateContacts(vapor);
@@ -176,13 +177,14 @@ public sealed class CMUChemMixingTest : GameTest
             () => SComp<CMUChemMixingCollideProbeComponent>(barricade).Collisions > 1,
             maxTicks: 10);
         await Server.WaitRunTicks(2);
+        await RunSeconds(3); // RuMC edit
 
         await Server.WaitAssertion(() =>
         {
             Assert.Multiple(() =>
             {
                 Assert.That(SComp<VaporComponent>(vapor).ReactedEntities, Does.Contain(barricade));
-                Assert.That(Server.System<DamageableSystem>().GetTotalDamage(barricade), Is.EqualTo(before - FixedPoint2.New(20)),
+                Assert.That(Server.System<DamageableSystem>().GetTotalDamage(barricade), Is.EqualTo(before - FixedPoint2.New(4)), // RuMC edit 20 -> 4
                     "the same puff repaired the barricade again after re-contact");
             });
         });

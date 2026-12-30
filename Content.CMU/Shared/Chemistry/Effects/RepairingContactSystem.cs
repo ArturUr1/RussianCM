@@ -4,6 +4,7 @@ using Content.Shared._RMC14.Entrenching;
 using Content.Shared._RMC14.Repairable;
 using Content.Shared._RMC14.Synth;
 using Content.Shared._RMC14.Xenonids.Construction;
+using Content.Shared._RuMC14.Chemistry; // RuMC edit
 using Content.Shared.CMU14.DroneOperator;
 using Content.Shared.Chemistry;
 using Content.Shared.Damage;
@@ -18,11 +19,16 @@ namespace Content.Shared.CMU14.Chemistry.Effects;
 public sealed partial class RepairingContactSystem : EntitySystem
 {
     private static readonly ProtoId<DamageTypePrototype> StructuralType = "Structural";
-    private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
-    private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
+    // RuMC edit start
+    // private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
+    // private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
+    // RuMC edit end
 
     [Dependency] private DamageableSystem _damageable = default!;
-    [Dependency] private SharedRMCDamageableSystem _rmcDamageable = default!;
+    // RuMC edit start
+    // [Dependency] private SharedRMCDamageableSystem _rmcDamageable = default!;
+    [Dependency] private RuMCGradualRepairSystem _gradualRepair = default!;
+    // RuMC edit end
 
     public override void Initialize()
     {
@@ -64,22 +70,25 @@ public sealed partial class RepairingContactSystem : EntitySystem
         if (repairing == null)
             return;
 
-        var amount = (FixedPoint2)(repairing.ActualPotency * 10f) * args.ReagentQuantity.Quantity;
-        if (amount <= FixedPoint2.Zero)
-            return;
-
-        DamageSpecifier healing;
-        if (repairsBruteBurn)
-        {
-            healing = _rmcDamageable.DistributeHealingCached(ent.Owner, BruteGroup, amount);
-            healing = _rmcDamageable.DistributeHealingCached(ent.Owner, BurnGroup, amount, healing);
-        }
-        else
-        {
-            healing = new DamageSpecifier();
-            healing.DamageDict[StructuralType] = -amount;
-        }
-
-        _damageable.TryChangeDamage(ent, healing, true, interruptsDoAfters: false);
+        // RuMC edit start
+        // var amount = (FixedPoint2)(repairing.ActualPotency * 10f) * args.ReagentQuantity.Quantity;
+        // if (amount <= FixedPoint2.Zero)
+        //     return;
+        //
+        // DamageSpecifier healing;
+        // if (repairsBruteBurn)
+        // {
+        //     healing = _rmcDamageable.DistributeHealingCached(ent.Owner, BruteGroup, amount);
+        //     healing = _rmcDamageable.DistributeHealingCached(ent.Owner, BurnGroup, amount, healing);
+        // }
+        // else
+        // {
+        //     healing = new DamageSpecifier();
+        //     healing.DamageDict[StructuralType] = -amount;
+        // }
+        //
+        // _damageable.TryChangeDamage(ent, healing, true, interruptsDoAfters: false);
+        _gradualRepair.AddRepair(ent, repairing.LinearLevel, args.ReagentQuantity.Quantity, !repairsBruteBurn);
+        // RuMC edit end
     }
 }
