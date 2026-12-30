@@ -487,6 +487,6 @@
                   MouseFilter="Ignore" />
     <!-- CMU14 Window and display layers. -->
     <lineup:CmuDesktopWorkspace Name="DesktopWindows" MouseFilter="Ignore" Visible="False" />
-    <lineup:CmuDesktopBoot Name="DesktopBoot" Visible="False" />
+    <lineup:CmuDesktopBoot Name="DesktopBoot" Visible="False" Access="Internal" />
     <lineup:CmuDesktopGlass Name="Glass" MouseFilter="Ignore" Visible="False" />
 </lobbyUi:LobbyGui>

@@ -27,12 +27,17 @@ public sealed partial class InfoUIController : UIController, IOnStateExited<Game
 
     public event Action? Accepted;
 
+    // CMU14: an exempt player receives a rules response but never presses Accept.
+    internal bool ReadyForLobbyPrompts { get; private set; }
+    internal event Action? RulesResolved;
+
     public override void Initialize()
     {
         base.Initialize();
 
         _netManager.RegisterNetMessage<RulesAcceptedMessage>();
         _netManager.RegisterNetMessage<SendRulesInformationMessage>(OnRulesInformationMessage);
+        _netManager.Disconnect += OnDisconnected; // CMU14
 
         _consoleHost.RegisterCommand("fuckrules",
             "",
@@ -49,6 +54,23 @@ public sealed partial class InfoUIController : UIController, IOnStateExited<Game
 
         if (message.ShouldShowRules)
             ShowRules(message.PopupTime);
+
+        UpdateRulesState(); // CMU14
+    }
+
+    // CMU14: keep the connection's rules gate separate from actual acceptance.
+    private void UpdateRulesState()
+    {
+        ReadyForLobbyPrompts = RulesPopup == null;
+        if (ReadyForLobbyPrompts)
+            RulesResolved?.Invoke();
+    }
+
+    private void OnDisconnected(object? sender, NetDisconnectedArgs args)
+    {
+        ReadyForLobbyPrompts = false;
+        RulesPopup?.Orphan();
+        RulesPopup = null;
     }
 
     public void OnStateExited(GameplayState state)
@@ -89,6 +111,7 @@ public sealed partial class InfoUIController : UIController, IOnStateExited<Game
         RulesPopup?.Orphan();
         RulesPopup = null;
         Accepted?.Invoke();
+        UpdateRulesState(); // CMU14
     }
 
     public GuideEntryPrototype GetCoreRuleEntry()

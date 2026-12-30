@@ -87,6 +87,10 @@ public sealed class RMCOnboardingOfferEvent(RMCOnboardingTrackStatus[] tracks, b
     public bool Ready { get; } = ready;
 }
 
+/// <summary>Sent once on login, after the server has checked overall playtime.</summary>
+[Serializable, NetSerializable]
+public sealed class RMCOnboardingInvitationEvent : EntityEventArgs;
+
 [Serializable, NetSerializable]
 public sealed class RMCOnboardingRequestMenuEvent : EntityEventArgs;
 

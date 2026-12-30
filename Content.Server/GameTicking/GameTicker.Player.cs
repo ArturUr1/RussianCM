@@ -1,6 +1,8 @@
 using Content.Server.Administration.Managers; // cmu edit
 using System.Threading.Tasks;
 using Content.Shared.Administration;
+using Content.Shared._RMC14.CCVar; // CMU14
+using Content.Shared._RMC14.Onboarding; // CMU14
 using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
@@ -97,6 +99,10 @@ namespace Content.Server.GameTicking
                     _chatManager.SendAdminAnnouncement(join);
 
                     RaiseNetworkEvent(GetConnectionStatusMsg(), session.Channel);
+
+                    // CMU14: use the same Overall snapshot as the join alert, only for a fresh lobby entry.
+                    if (lowPlaytime && LobbyEnabled && mind == null && _cfg.GetCVar(RMCCVars.RMCOnboardingEnabled))
+                        RaiseNetworkEvent(new RMCOnboardingInvitationEvent(), session.Channel);
 
                     // CMU14: include returning players under five hours.
                     // if (firstConnection && _cfg.GetCVar(CCVars.AdminNewPlayerJoinSound))

@@ -1,6 +1,7 @@
 // CMU14: RuCM A.R.E.S. training.
 using Content.Client.CMU14.Onboarding;
 using Content.Client.Corvax.TTS;
+using Content.Client.Lobby.UI;
 using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Character;
 using Content.Shared._RMC14.CCVar;
@@ -24,6 +25,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     [Dependency] private IOverlayManager _overlays = default!;
 
     private RMCOnboardingWindow? _menu;
+    private RMCOnboardingInvitationWindow? _invitation;
+    private bool _lobbyReady;
+    private bool _invitationHandled;
     private RMCOnboardingTaskPanel? _task;
     private RMCOnboardingOverlay? _highlight;
     private uint _token;
@@ -32,11 +36,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeNetworkEvent<RMCOnboardingInvitationEvent>(OnInvitation);
         SubscribeNetworkEvent<RMCOnboardingOfferEvent>(OnOffer);
         SubscribeNetworkEvent<RMCOnboardingTaskEvent>(OnTask);
         SubscribeNetworkEvent<RMCOnboardingNarrationEvent>(OnNarration);
         SubscribeNetworkEvent<RMCOnboardingClosedEvent>(_ => CloseLocalWindows());
-        SubscribeNetworkEvent<TickerJoinGameEvent>(_ => _menu?.Close());
+        SubscribeNetworkEvent<TickerJoinGameEvent>(_ => CloseLobbyWindows());
         _client.RunLevelChanged += OnRunLevelChanged;
         _ui.OnPostDrawUIRoot += DrawHint;
         _ui.OnScreenChanged += OnScreenChanged;
@@ -55,14 +60,18 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
     private void OnRunLevelChanged(object? sender, RunLevelChangedEventArgs args)
     {
-        if (args.NewLevel == ClientRunLevel.Initialize)
-            CloseLocalWindows();
+        if (args.NewLevel != ClientRunLevel.Initialize)
+            return;
+
+        CloseLocalWindows();
+        _lobbyReady = false;
+        _invitationHandled = false;
     }
 
     private void OnEnabledChanged(bool enabled)
     {
         if (!enabled)
-            _menu?.Close();
+            CloseLobbyWindows();
     }
 
     private void CloseLocalWindows()
@@ -75,7 +84,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             _task.Dock(null);
             _task = null;
         }
-        _menu?.Close();
+        CloseLobbyWindows();
         RemoveHighlight();
         StopVoice();
     }
@@ -101,8 +110,41 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _highlight = null;
     }
 
+    // The server's playtime lookup can finish before or after the lobby and first-run UI.
+    private void OnInvitation(RMCOnboardingInvitationEvent ev)
+    {
+        if (_invitationHandled || !_cfg.GetCVar(RMCCVars.RMCOnboardingEnabled))
+            return;
+
+        _invitationHandled = true;
+        _invitation = new RMCOnboardingInvitationWindow(RequestMenu);
+        _invitation.OnClose += () => _invitation = null;
+        if (_lobbyReady)
+            _invitation.OpenCentered();
+    }
+
+    internal void LobbyReady()
+    {
+        _lobbyReady = true;
+        _invitation?.OpenCentered();
+    }
+
+    private void DismissInvitation()
+    {
+        _invitationHandled = true;
+        _invitation?.Close();
+        _invitation = null;
+    }
+
+    private void CloseLobbyWindows()
+    {
+        DismissInvitation();
+        _menu?.Close();
+    }
+
     public void RequestMenu()
     {
+        DismissInvitation();
         if (_cfg.GetCVar(RMCCVars.RMCOnboardingEnabled) && _token == 0)
             RaiseNetworkEvent(new RMCOnboardingRequestMenuEvent());
     }
@@ -114,7 +156,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         if (!_cfg.GetCVar(RMCCVars.RMCOnboardingEnabled) || _token != 0)
             return;
 
-        _menu?.Close();
+        CloseLobbyWindows();
         _menu = new RMCOnboardingWindow(ev, _cfg.GetCVar(RMCCVars.RMCOnboardingVoice), _category);
         _menu.TrackSelected += OnTrackSelected;
         _menu.OnClose += OnMenuClosed;
@@ -156,7 +198,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
         _token = ev.Token;
         _voice = ev.Voice;
-        _menu?.Close();
+        CloseLobbyWindows();
         if (_task == null)
         {
             _task = new RMCOnboardingTaskPanel();
@@ -233,6 +275,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
     private void OnScreenChanged((UIScreen? Old, UIScreen? New) ev)
     {
+        if (ev.Old is LobbyGui)
+        {
+            _lobbyReady = false;
+            CloseLobbyWindows();
+        }
+
         _task?.Dock((ev.New as InGameScreen)?.ChatBox);
         _placedWindow = null;
     }

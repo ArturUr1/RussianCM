@@ -1,0 +1,18 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'rmc-onboarding-window-title'}" SetWidth="510" Resizable="False">
+    <BoxContainer Orientation="Vertical" Margin="16 14" SeparationOverride="12">
+        <BoxContainer SeparationOverride="14">
+            <AnimatedTextureRect Name="Instructor" VerticalAlignment="Center" MouseFilter="Ignore"/>
+            <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="5">
+                <Label Text="{Loc 'rmc-onboarding-invite-title'}" StyleClasses="LabelHeading"/>
+                <RichTextLabel Name="Introduction"/>
+            </BoxContainer>
+        </BoxContainer>
+        <RichTextLabel Name="Reminder" StyleClasses="LabelSubText"/>
+        <BoxContainer SeparationOverride="8">
+            <Button Name="LaterButton" Text="{Loc 'rmc-onboarding-invite-later'}" MinWidth="140" MinHeight="36"/>
+            <Button Name="CoursesButton" Text="{Loc 'rmc-onboarding-invite-choose'}" HorizontalExpand="True"/>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>
