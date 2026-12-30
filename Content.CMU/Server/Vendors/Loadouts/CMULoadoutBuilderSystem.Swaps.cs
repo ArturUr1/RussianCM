@@ -584,14 +584,15 @@ public sealed partial class CMULoadoutBuilderSystem
         return !Has<GunComponent>(id) && (Has<BallisticAmmoProviderComponent>(id) || Has<CartridgeAmmoComponent>(id));
     }
 
-    /// <summary>What is stocked and passes <paramref name="allowed"/>, the most alike in name to <paramref name="wanted"/> first.</summary>
-    private List<Match> Rank(Seller seller, string wanted, Func<string, bool> allowed)
+    /// <summary>Prefer the same cartridge when available, then rank compatible stock by name and cost.</summary>
+    private List<Match> Rank(Seller seller, string wanted, Func<string, bool> allowed, EntProtoId? cartridge = null)
     {
         var words = NameWords(wanted);
         return seller.Sold
             .Where(s => s.Key != wanted && allowed(s.Key))
             .Select(s => new Match(s.Key, Overlap(words, NameWords(s.Key)) - s.Value, false))
-            .OrderByDescending(m => m.Score)
+            .OrderByDescending(m => cartridge != null && MagazineCartridge(m.Proto) == cartridge)
+            .ThenByDescending(m => m.Score)
             .ThenBy(m => m.Proto, StringComparer.Ordinal)
             .ToList();
     }
@@ -651,7 +652,16 @@ public sealed partial class CMULoadoutBuilderSystem
     /// <summary>The stocked ammo for <paramref name="gun"/>, most like <paramref name="wanted"/> first: armor-piercing for armor-piercing.</summary>
     private List<Match> FindAmmo(Seller seller, string gun, string wanted)
     {
-        return Rank(seller, wanted, id => Takes(gun, id) && !IsEmpty(id));
+        return Rank(seller, wanted, id => Takes(gun, id) && !IsEmpty(id), MagazineCartridge(wanted));
+    }
+
+    private EntProtoId? MagazineCartridge(string magazine)
+    {
+        if (_prototypes.TryIndex<EntityPrototype>(magazine, out var prototype) &&
+            prototype.TryComp(out BallisticAmmoProviderComponent? provider, EntityManager.ComponentFactory))
+            return provider.Proto;
+
+        return null;
     }
 
     private bool IsEmpty(string magazine)

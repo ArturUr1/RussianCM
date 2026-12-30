@@ -44,6 +44,8 @@ public sealed class CMUAntagGearRecoverySystem : EntitySystem
         var required = gear.Equipment.Values.AsEnumerable();
         if (gear.ID is "AU14GearCLFVeteran" or "CMUGearCLFSaboteur")
             required = required.Concat(gear.Storage.Values.SelectMany(items => items));
+        else if (gear.ID == "AU14GearCorporateSpy" && gear.Storage.TryGetValue("back", out var backpack))
+            required = required.Concat(backpack.Where(item => item.Id == "RuMCCaseSpyKit"));
 
         foreach (var item in required)
         {

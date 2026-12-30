@@ -146,10 +146,16 @@ public sealed class CMUInboxFollowupTest : GameTest
             var selection = SEntMan.AddComponent<AntagSelectionComponent>(rule);
             var ev = new AfterAntagEntitySelectedEvent(null, mob, (rule, selection), def);
             SEntMan.EventBus.RaiseLocalEvent(rule, ref ev, true);
+            // The same case must not be issued again if it is already inside the job's bag.
+            if (role == "CorporateSpy")
+                SEntMan.EventBus.RaiseLocalEvent(rule, ref ev, true);
+
             var items = Server.System<InventorySystem>().GetHandOrInventoryEntities(mob)
                 .SelectMany(Contents).ToList();
             var prototypes = items.Select(i => SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype?.ID).ToList();
             Assert.That(prototypes, Does.Contain(first));
+            if (role == "CorporateSpy")
+                Assert.That(prototypes.Count(id => id == "RuMCCaseSpyKit"), Is.EqualTo(1));
             Assert.That(prototypes, Does.Contain("CMUMobilePhone"));
             Assert.That(prototypes, Does.Contain("AU14BriefcaseLawBundle"));
             if (role == "BountyHunter")

@@ -23,6 +23,7 @@ using Robust.UnitTesting;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
 using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
 using CMULoadoutAdminEui = Content.Server.CMU14.Vendors.Loadouts.CMULoadoutAdminEui;
 
 namespace Content.IntegrationTests.CMU14.Vendors;
@@ -153,13 +154,16 @@ public sealed class CMULoadoutUiTest : InteractionTest
             Assert.That(held, Has.Count.EqualTo(2));
             var list = held.Single(SEntMan.HasComponent<PaperComponent>);
             var lines = SEntMan.GetComponent<PaperComponent>(list).Content.Split('\n').Where(l => l.StartsWith('•')).ToList();
-            Assert.That(SEntMan.GetComponent<MetaDataComponent>(list).EntityName, Is.EqualTo("Breacher shortage list"));
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(list).EntityName,
+                Is.EqualTo(Loc.GetString("cmu-loadout-shortage-list-name", ("name", kit.Name))));
             Assert.That(lines, Has.Count.EqualTo(2));
             var content = SEntMan.GetComponent<PaperComponent>(list).Content;
             Assert.That(Robust.Shared.Utility.FormattedMessage.ValidMarkup(content), Is.True, content);
             TestContext.Out.WriteLine(content);
-            Assert.That(lines[0], Does.EndWith(" x1"));
-            Assert.That(lines[1], Does.EndWith("crowbar x2"));
+            var bag = SProtoMan.Index<EntityPrototype>("CMBackpackMarine").Name;
+            var crowbar = SProtoMan.Index<EntityPrototype>("CMCrowbar").Name;
+            Assert.That(lines[0], Is.EqualTo(Loc.GetString("cmu-loadout-shortage-list-line", ("item", bag), ("count", 1))));
+            Assert.That(lines[1], Is.EqualTo(Loc.GetString("cmu-loadout-shortage-list-line", ("item", crowbar), ("count", 2))));
             SEntMan.DeleteEntity(stock);
         });
         await Send(new CMULoadoutVendorSetPublicMsg(Category, "Breacher", true));

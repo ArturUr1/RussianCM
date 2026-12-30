@@ -118,7 +118,7 @@
     head: AU14ArmorHelmetCovert
     mask: CMUMaskGasLasalle
     ears: CMUHeadsetDistressLasalleHIG
-    pocket1: AU14PouchPoliceEquipmentMP
+    pocket1: AU14PouchToolsFilledComtech
     pocket2: RMCPouchMagazineLargePMC
     belt: CMUBeltHolsterPistolLasalleB92FS
     suitstorage: CMU14WeaponSMGMP5SD
@@ -126,7 +126,6 @@
   storage:
     back:
     - AU14GrenadeNeuroRMC
-    - AU14PouchToolsFilledComtech
     head:
     - RMCAttachmentRailFlashlight
     - CMUFieldOxygenTankHAZOPSFilled
@@ -149,7 +148,7 @@
     head: AU14ArmorHelmetCovert
     mask: CMUMaskGasLasalle
     ears: CMUHeadsetDistressLasalleHIG
-    pocket1: AU14PouchPoliceEquipmentMP
+    pocket1: AU14PouchToolsFilledComtech
     pocket2: RMCPouchMagazineLargePMC
     belt: CMUBeltHolsterPistolLasalleB92FS
     suitstorage: CMU14WeaponSMGMP5SD
@@ -157,7 +156,6 @@
   storage:
     back:
     - AU14GrenadeNeuroRMC
-    - AU14PouchToolsFilledComtech
     head:
     - RMCAttachmentRailFlashlight
     - CMUFieldOxygenTankHAZOPSFilled

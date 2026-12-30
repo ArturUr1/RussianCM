@@ -407,6 +407,7 @@ public static partial class CMUVendorLocalization
         ["Support Equipment"] = "cmu-vendor-category-support-equipment",
         ["Support Equipment (CHOOSE 2)"] = "cmu-vendor-category-support-equipment-choose-2",
         ["Support Weapon"] = "cmu-vendor-category-support-weapon",
+        ["Surgical Webbing"] = "cmu-loadout-group-surgical-webbing",
         ["Synthetic"] = "cmu-vendor-category-synthetic",
         ["Synthetic Supplies"] = "cmu-vendor-category-synthetic-supplies",
         ["Tents"] = "cmu-vendor-category-tents",
