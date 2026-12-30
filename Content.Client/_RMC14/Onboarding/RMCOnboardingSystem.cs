@@ -1,5 +1,7 @@
 // CMU14: RuCM A.R.E.S. training.
+using Content.Client.CMU14.Onboarding;
 using Content.Client.Corvax.TTS;
+using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Character;
 using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Onboarding;
@@ -8,6 +10,7 @@ using Robust.Client;
 using Robust.Client.Animations;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Client.UserInterface;
 using Robust.Shared.Animations;
 using Robust.Shared.Configuration;
 
@@ -21,7 +24,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     [Dependency] private IOverlayManager _overlays = default!;
 
     private RMCOnboardingWindow? _menu;
-    private RMCOnboardingTaskWindow? _task;
+    private RMCOnboardingTaskPanel? _task;
     private RMCOnboardingOverlay? _highlight;
     private uint _token;
     private bool _voice;
@@ -36,6 +39,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         SubscribeNetworkEvent<TickerJoinGameEvent>(_ => _menu?.Close());
         _client.RunLevelChanged += OnRunLevelChanged;
         _ui.OnPostDrawUIRoot += DrawHint;
+        _ui.OnScreenChanged += OnScreenChanged;
         _cfg.OnValueChanged(RMCCVars.RMCOnboardingEnabled, OnEnabledChanged);
     }
 
@@ -44,6 +48,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _cfg.UnsubValueChanged(RMCCVars.RMCOnboardingEnabled, OnEnabledChanged);
         _client.RunLevelChanged -= OnRunLevelChanged;
         _ui.OnPostDrawUIRoot -= DrawHint;
+        _ui.OnScreenChanged -= OnScreenChanged;
         CloseLocalWindows();
         base.Shutdown();
     }
@@ -64,7 +69,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     {
         _token = 0;
         ClearCue();
-        _task?.Close();
+        if (_task != null)
+        {
+            _task.Requested -= OnAction;
+            _task.Dock(null);
+            _task = null;
+        }
         _menu?.Close();
         RemoveHighlight();
         StopVoice();
@@ -72,7 +82,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
     private void OnNarration(RMCOnboardingNarrationEvent ev)
     {
-        if (_task?.IsOpen == true && _voice && ev.Token == _token)
+        if (_task != null && _voice && ev.Token == _token)
             EntityManager.System<TTSSystem>().PlayInstructor(ev.PlaybackId, ev.Data);
     }
 
@@ -146,28 +156,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         _menu?.Close();
         if (_task == null)
         {
-            _task = new RMCOnboardingTaskWindow();
+            _task = new RMCOnboardingTaskPanel();
             _task.Requested += OnAction;
-            _task.OnClose += OnTaskClosed;
+            _task.Dock((_ui.ActiveScreen as InGameScreen)?.ChatBox);
         }
 
         _task.SetTask(ev);
-        if (!_task.IsOpen)
-        {
-            // The two shifts display a live order or a patient assessment alongside the usual hints.
-            if (ev.Practice || ev.Key == "req-desk")
-                _task.SetHeight = 580;
-
-            // Leave room for the chat input and inventory even with a large UI scale.
-            var area = _ui.WindowRoot.Size;
-            if (area.X > 0 && area.Y > 0)
-            {
-                _task.SetWidth = Math.Clamp(area.X * 0.35f, 360, _task.SetWidth);
-                _task.SetHeight = Math.Clamp(area.Y - 96, 320, _task.SetHeight);
-            }
-            _task.OpenToRight();
-        }
-
         SetCue(ev);
         if (ev.Key == "military-finish")
         {
@@ -234,18 +228,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         RaiseNetworkEvent(new RMCOnboardingActionEvent(_token, action));
     }
 
-    private void OnTaskClosed()
+    private void OnScreenChanged((UIScreen? Old, UIScreen? New) ev)
     {
-        if (_task == null)
-            return;
-
-        _task.Requested -= OnAction;
-        _task.OnClose -= OnTaskClosed;
-        _task = null;
-        ClearCue();
-        RemoveHighlight();
-        StopVoice();
-        OnAction(RMCOnboardingAction.Exit);
-        _token = 0;
+        _task?.Dock((ev.New as InGameScreen)?.ChatBox);
+        _placedVendor = null;
     }
 }

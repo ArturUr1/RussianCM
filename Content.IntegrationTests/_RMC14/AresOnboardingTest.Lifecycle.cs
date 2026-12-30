@@ -4,6 +4,7 @@ using Content.Client.Lobby.UI;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.GameTicking;
+using Content.Server.GameTicking.Presets;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared._RMC14.CCVar;
@@ -22,7 +23,10 @@ namespace Content.IntegrationTests._RMC14;
 public sealed partial class AresOnboardingTest
 {
     [TestCase(RMCOnboardingTrack.FullNewbie)]
+    [TestCase(RMCOnboardingTrack.MilitaryEquipment)]
     [TestCase(RMCOnboardingTrack.Medical)]
+    [TestCase(RMCOnboardingTrack.Requisitions)]
+    [TestCase(RMCOnboardingTrack.Corpsman)]
     public async Task PrivateDeckRemainsBreathableAndOutOfRound(RMCOnboardingTrack track)
     {
         var player = ServerSession!;
@@ -88,15 +92,15 @@ public sealed partial class AresOnboardingTest
         var student = Student;
         await Server.WaitPost(() =>
         {
-            // Use the pool's Empty map. Random lobby presets can also load full-sized planets
-            // and ships, which are unrelated to whether a trainee survives round start.
-            ticker.SetGamePreset("Sandbox");
+            // CMU ignores Sandbox. Clear the random lobby preset so only the pool's Empty map loads.
+            ticker.SetGamePreset((GamePresetPrototype?) null);
             ticker.StartRound();
         });
         await Pair.RunTicksSync(30);
         await Server.WaitAssertion(() =>
         {
             Assert.That(ticker.RunLevel, Is.EqualTo(GameRunLevel.InRound));
+            Assert.That(ticker.CurrentPreset, Is.Null);
             Assert.That(ticker.PlayerGameStatuses[player.UserId], Is.EqualTo(PlayerGameStatus.NotReadyToPlay));
             Assert.That(player.AttachedEntity, Is.EqualTo(student));
             Assert.That(Xform(student).MapID, Is.EqualTo(room));
@@ -135,7 +139,7 @@ public sealed partial class AresOnboardingTest
         await Task.Delay(TimeSpan.FromSeconds(1));
         await CheckStep("switch-hands", 3, 12);
         var token = Probe.Current!.Token;
-        await Click(TaskWindow.FindControl<Button>("RestartButton"));
+        await Click(TaskPanel.FindControl<Button>("RestartButton"));
         await Pair.RunTicksSync(24);
         await CheckStep("welcome", 1, 12, true);
         var next = MapId.Nullspace;
@@ -146,6 +150,7 @@ public sealed partial class AresOnboardingTest
             Assert.That(Server.System<SharedMapSystem>().MapExists(first), Is.False);
         });
         Assert.That(Probe.Current!.Token, Is.Not.EqualTo(token));
+        var panel = TaskPanel;
         await Server.WaitPost(() => Server.CfgMan.SetCVar(RMCCVars.RMCOnboardingEnabled, false));
         await Pair.RunTicksSync(30);
         await Server.WaitAssertion(() =>
@@ -157,7 +162,7 @@ public sealed partial class AresOnboardingTest
         {
             Assert.That(Ui.ActiveScreen, Is.InstanceOf<LobbyGui>());
             Assert.That(((LobbyGui) Ui.ActiveScreen!).OnboardingButton.VisibleInTree, Is.False);
-            Assert.That(Ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>(), Is.Empty);
+            Assert.That(panel.Parent, Is.Null);
         });
     }
 }

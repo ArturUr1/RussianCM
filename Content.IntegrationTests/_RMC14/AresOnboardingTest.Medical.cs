@@ -12,6 +12,7 @@ using Content.Shared.CMU14.Medical.Injuries.Shrapnel;
 using Content.Shared.CMU14.Medical.Injuries.Wounds;
 using Content.Shared.Input;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Systems;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -37,6 +38,7 @@ public sealed partial class AresOnboardingTest
         await CheckCue<HandButton>();
         await Press(EngineKeyFunctions.Use);
         await CheckStep("medical-bicaridine", 4, 13);
+        await Walk(MoveButtons.Up, 1.58f);
         var pen = await PickUp("CMUOnboardingBicaridine");
         await CheckStep("medical-bicaridine", 4, 13);
         await CheckCue<HandButton>();

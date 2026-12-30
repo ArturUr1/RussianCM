@@ -26,14 +26,21 @@ public sealed partial class RMCOnboardingSystem
     [Dependency] private SkillsSystem _skills = default!;
     [Dependency] private TransformSystem _transform = default!;
 
-    private static readonly ResPath FirstLevelMap = new("/Maps/_RUCM/Guides/FirstLevel.yml");
-    private static readonly ResPath MedicalLevelMap = new("/Maps/_RUCM/Guides/MedicalLevel.yml");
     private static readonly EntProtoId<SkillPresetComponent> RiflemanSkillPreset = "AU14SkillPresetPlatoonRifleman";
 
     private void SpawnRoom(Lesson lesson)
     {
-        var medical = lesson.Track == RMCOnboardingTrack.Medical;
-        var path = medical ? MedicalLevelMap : FirstLevelMap;
+        var path = new ResPath(lesson.Track switch
+        {
+            RMCOnboardingTrack.FullNewbie => "/Maps/CMU14/Onboarding/Basics.yml",
+            RMCOnboardingTrack.MilitaryEquipment => "/Maps/CMU14/Onboarding/Rifleman.yml",
+            RMCOnboardingTrack.Medical => "/Maps/CMU14/Onboarding/FirstAid.yml",
+            RMCOnboardingTrack.Requisitions => "/Maps/CMU14/Onboarding/Requisitions.yml",
+            RMCOnboardingTrack.Corpsman => "/Maps/CMU14/Onboarding/Corpsman.yml",
+            RMCOnboardingTrack.Drone => "/Maps/CMU14/Onboarding/Drone.yml",
+            RMCOnboardingTrack.Predalien => "/Maps/CMU14/Onboarding/Predalien.yml",
+            _ => throw new ArgumentOutOfRangeException(nameof(lesson.Track)),
+        });
         var options = DeserializationOptions.Default with { InitializeMaps = true };
         if (!_mapLoader.TryLoadMap(path, out var loadedMap, out var grids, options))
             throw new InvalidOperationException($"Could not load {path}.");
@@ -56,8 +63,6 @@ public sealed partial class RMCOnboardingSystem
             ApplyRiflemanSkills(mob);
         else if (lesson.Track == RMCOnboardingTrack.Medical)
             PrepareMedicine(lesson);
-        else if (lesson.Track == RMCOnboardingTrack.Requisitions)
-            _transform.SetCoordinates(mob, Deck(lesson, -3, 0));
 
         RemoveRadio(mob);
         lesson.Mind = _mind.CreateMind(lesson.Player.UserId, profile.Name);
@@ -93,10 +98,14 @@ public sealed partial class RMCOnboardingSystem
         {
             var needed = lesson.Track switch
             {
-                RMCOnboardingTrack.FullNewbie => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice,
+                RMCOnboardingTrack.FullNewbie => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice or RMCTrainingPoint.Target,
                 RMCOnboardingTrack.MilitaryEquipment => point is not (RMCTrainingPoint.Supplies or RMCTrainingPoint.Practice),
                 RMCOnboardingTrack.Medical => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Supplies,
-                _ => point == RMCTrainingPoint.Entry,
+                RMCOnboardingTrack.Corpsman => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice or
+                    RMCTrainingPoint.Gear or RMCTrainingPoint.Supplies or RMCTrainingPoint.Target,
+                RMCOnboardingTrack.Drone => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice or
+                    RMCTrainingPoint.Supplies or RMCTrainingPoint.Target,
+                _ => point is RMCTrainingPoint.Entry or RMCTrainingPoint.Practice,
             };
             if (needed && !lesson.Points.ContainsKey(point))
                 throw new InvalidOperationException($"Missing A.R.E.S. marker: {point}.");

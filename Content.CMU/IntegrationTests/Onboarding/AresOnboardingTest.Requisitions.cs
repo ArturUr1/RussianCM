@@ -19,7 +19,7 @@ public sealed partial class AresOnboardingTest
         var track = RMCOnboardingTrack.Requisitions;
         var room = await StartAssessedCourse(track, true);
         await CheckStep("req-desk", 1, 5);
-        await Walk(MoveButtons.Right, 0.23f);
+        await Walk(MoveButtons.Up, 0.27f);
         await CheckStep("req-first", 2, 5);
         await AdvanceTime(3.2);
         Assert.That(Probe.Current?.Element, Is.EqualTo("RMCAttachmentMagneticHarness"));
@@ -29,7 +29,8 @@ public sealed partial class AresOnboardingTest
         {
             var parcel = FindItem("CMUOnboardingParcel");
             Assert.That(SEntMan.GetComponent<CMUTrainingParcelComponent>(parcel).Product.ToString(), Is.EqualTo("RMCM5Bayonet"));
-            Assert.That(Xform(parcel).Coordinates.Position.Y, Is.InRange(1f, 2f));
+            Assert.That(Xform(parcel).Coordinates.Position.X, Is.InRange(-1f, 0f));
+            Assert.That(Xform(parcel).Coordinates.Position.Y, Is.InRange(0f, 1f));
         });
         await ClickVend(attachments, "RMCAttachmentMagneticHarness");
         await ClickVend(attachments, "RMCAttachmentExtendedBarrel", expectClosed: true);

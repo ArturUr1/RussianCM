@@ -58,18 +58,19 @@ public sealed partial class AresOnboardingTest : GameTest
 
     private async Task Click(Control button)
     {
-        var position = new ScreenCoordinates(button.GlobalPixelPosition, button.Root!.Window!.Id);
-        foreach (var key in new[] { BoundKeyState.Down, BoundKeyState.Up })
-            await Client.DoGuiEvent(button, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
-                key, position, true, default, default));
+        await SendClick(Client, button);
         await Pair.RunTicksSync(12);
     }
 
-    private async Task ExitLesson()
+    private static async Task SendClick(Robust.UnitTesting.RobustIntegrationTest.ClientIntegrationInstance client, Control button)
     {
-        await Client.WaitPost(() => Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
-            .OfType<RMCOnboardingTaskWindow>().Single().Close());
+        var position = new ScreenCoordinates(button.GlobalPixelPosition, button.Root!.Window!.Id);
+        foreach (var key in new[] { BoundKeyState.Down, BoundKeyState.Up })
+            await client.DoGuiEvent(button, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick,
+                key, position, true, default, default));
     }
+
+    private Task ExitLesson() => SendClick(Client, TaskPanel.FindControl<Button>("ExitButton"));
 
     [Test]
     public async Task RequiredPrototypesResolve()
@@ -87,7 +88,7 @@ public sealed partial class AresOnboardingTest : GameTest
             "CMUOnboardingMedicalGear", "CMUOnboardingMedicalStock", "CMUOnboardingStretcher",
             "CMUOnboardingParcel", "AU14SkillPresetPlatoonHospitalCorpsman", "CMUYautjaBracer",
             "CMUMobYautja", "WallXenoResin", "XenoHiveWeedsSource", "RMCSurgicalTray",
-            "RMCLightFixtureDoubleAlwaysPoweredOffset", "RMCWallSPPGreyHull",
+            "RMCLightFixtureDoubleAlwaysPoweredOffset", "CMWallReinforcedHeavyAlmayer", "CMTableAlmayer",
             "RMCLightFixtureSmallRedAlwaysPoweredOffset", "RMCWindowReinforcedAIHullBlack",
         ];
         await Server.WaitAssertion(() =>
@@ -140,6 +141,7 @@ public sealed partial class AresOnboardingTest : GameTest
         await CheckCue<ActionButton>();
         await ToggleCombat(false);
         await CheckStep("help", 8, 12);
+        await Walk(MoveButtons.Up, 1.35f);
 
         EntityUid dummy = default;
         await Server.WaitAssertion(() =>
@@ -271,6 +273,7 @@ public sealed partial class AresOnboardingTest : GameTest
             Assert.That(maps.MapExists(map), Is.True);
         });
 
+        var panel = TaskPanel;
         switch (reason)
         {
             case "disconnect":
@@ -310,7 +313,7 @@ public sealed partial class AresOnboardingTest : GameTest
         {
             var ui = Client.ResolveDependency<IUserInterfaceManager>();
             Assert.That(ui.ActiveScreen, Is.InstanceOf<LobbyGui>());
-            Assert.That(ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>().Any(), Is.False);
+            Assert.That(panel.Parent, Is.Null);
             Client.System<RMCOnboardingSystem>().RequestMenu();
         });
         await Pair.RunTicksSync(18);
@@ -357,7 +360,7 @@ public sealed partial class AresOnboardingTest : GameTest
 
         static string ReadTask(IUserInterfaceManager ui)
         {
-            return ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>().Single()
+            return PanelFor(ui)
                 .FindControl<Label>("TitleLabel").Text ?? "";
         }
         try
@@ -427,8 +430,8 @@ public sealed partial class AresOnboardingTest : GameTest
             await second.WaitAssertion(() =>
                 Assert.That(ReadTask(second.ResolveDependency<IUserInterfaceManager>()),
                     Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-welcome-title"))));
-            await second.WaitPost(() => second.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
-                .OfType<RMCOnboardingTaskWindow>().Single().Close());
+            var otherPanel = PanelFor(second.ResolveDependency<IUserInterfaceManager>());
+            await SendClick(second, otherPanel.FindControl<Button>("ExitButton"));
             await Advance(24);
             await Server.WaitAssertion(() => Assert.That(maps.GetAllMapIds(), Is.EquivalentTo(initial)));
         }
@@ -487,9 +490,9 @@ public sealed partial class AresOnboardingTest : GameTest
             Assert.That(initial, Does.Not.Contain(map));
             Assert.That(maps.GetAllMapIds().Except(initial).ToArray(), Is.EquivalentTo(new[] { map }));
         });
-        var task = ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>().Single();
-        Assert.That(task.FindControl<Label>("TitleLabel").Text, Is.Not.Empty);
-        await Click(task.FindControl<Button>("ExitButton"));
+        var panel = PanelFor(ui);
+        Assert.That(panel.FindControl<Label>("TitleLabel").Text, Is.Not.Empty);
+        await Click(panel.FindControl<Button>("ExitButton"));
         await Pair.RunTicksSync(20);
         await Server.WaitAssertion(() =>
         {
@@ -501,7 +504,7 @@ public sealed partial class AresOnboardingTest : GameTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(ui.ActiveScreen, Is.InstanceOf<LobbyGui>());
-            Assert.That(ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>().Any(), Is.False);
+            Assert.That(panel.Parent, Is.Null);
         });
     }
 }

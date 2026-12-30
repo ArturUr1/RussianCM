@@ -36,7 +36,6 @@ public sealed partial class RMCOnboardingSystem
     private Control? _voteMenu;
     private CMAutomatedVendorWindow? _placedVendor;
     private bool _revealTarget;
-    private UIBox2i? _avoidedBounds;
     private TimeSpan _nextLookup;
 
     private void SetCue(RMCOnboardingTaskEvent task)
@@ -94,11 +93,16 @@ public sealed partial class RMCOnboardingSystem
             _ => null,
         });
 
+        // The medical racks and free practice have no prescribed product to highlight.
+        if (_ui.WindowRoot.Children.OfType<CMAutomatedVendorWindow>().LastOrDefault() is { } vendor)
+            FitVendor(vendor);
+        else
+            _placedVendor = null;
+
         var next = ResolveCue();
         if (next != _highlighted)
         {
             _highlighted = next;
-            _avoidedBounds = null;
             _revealTarget = next is CMAutomatedVendorButton or AlertControl;
         }
 
@@ -108,33 +112,6 @@ public sealed partial class RMCOnboardingSystem
             RevealRow(next);
             _revealTarget = false;
         }
-
-        // The status rail can scroll for several frames. Keep the target visible while
-        // it settles without fighting manual drags when its bounds have not changed.
-        if (next is (AlertControl or BodyZoneTargetWidget or SlotControl or ActionButton) &&
-            next.PixelHeight > 0 && _task is { PixelHeight: > 0 } task &&
-            next.GlobalPixelRect != _avoidedBounds && task.GlobalPixelRect.Intersects(next.GlobalPixelRect))
-        {
-            _avoidedBounds = next.GlobalPixelRect;
-            MoveTaskAside(task, next);
-        }
-    }
-
-    private void MoveTaskAside(RMCOnboardingTaskWindow task, Control target)
-    {
-        const float gap = 10;
-        var area = _ui.WindowRoot.Size;
-        var topLeft = target.GlobalPosition - _ui.WindowRoot.GlobalPosition;
-        var bottom = topLeft.Y + target.Height;
-        var pos = task.Position;
-        if (topLeft.Y >= task.Height + gap)
-            pos.Y = 0;
-        else if (bottom + gap + task.Height <= area.Y)
-            pos.Y = area.Y - task.Height;
-        else
-            pos.X = topLeft.X > area.X / 2 ? 0 : MathF.Max(0, area.X - task.Width);
-
-        LayoutContainer.SetPosition(task, pos);
     }
 
     private static T? Find<T>(Control? root, Func<T, bool>? match = null) where T : Control
@@ -226,10 +203,7 @@ public sealed partial class RMCOnboardingSystem
                     continue;
 
                 if (section.Entries.GetChild(index) is CMAutomatedVendorEntry entry)
-                {
-                    FitVendor(window);
                     return entry.VisibleInTree ? entry.Panel.Button : window.Search;
-                }
             }
         }
 
@@ -256,10 +230,11 @@ public sealed partial class RMCOnboardingSystem
         _placedVendor = window;
         var pos = window.Position;
         pos.Y = Math.Clamp(pos.Y, 8, MathF.Max(8, _ui.WindowRoot.Height - window.Height - 8));
-        if (task.Position.X >= window.Width && pos.X + window.Width > task.Position.X)
-            pos.X = MathF.Max(0, task.Position.X - window.Width - 8);
-        else if (task.Position.X + task.Width + window.Width <= _ui.WindowRoot.Width && pos.X < task.Position.X + task.Width)
-            pos.X = MathF.Min(_ui.WindowRoot.Width - window.Width, task.Position.X + task.Width + 8);
+        var left = task.GlobalPosition.X - _ui.WindowRoot.GlobalPosition.X;
+        if (left >= window.Width && pos.X + window.Width > left)
+            pos.X = MathF.Max(0, left - window.Width - 8);
+        else if (left + task.Width + window.Width <= _ui.WindowRoot.Width && pos.X < left + task.Width)
+            pos.X = MathF.Min(_ui.WindowRoot.Width - window.Width, left + task.Width + 8);
 
         if (pos != window.Position)
             LayoutContainer.SetPosition(window, pos);
@@ -287,8 +262,8 @@ public sealed partial class RMCOnboardingSystem
             target.PixelWidth <= 0 || target.PixelHeight <= 0)
             return;
 
-        if (_task is { } task && target != task.Objective && target != task.ReadyControl &&
-            task.GlobalPixelRect.Intersects(target.GlobalPixelRect))
+        var inBriefing = target == _task?.Objective || target == _task?.ReadyControl;
+        if (!inBriefing && _task?.GlobalPixelRect.Intersects(target.GlobalPixelRect) == true)
             return;
 
         var rect = target is BodyZoneTargetWidget doll
@@ -302,10 +277,10 @@ public sealed partial class RMCOnboardingSystem
 
         var phase = (float) _time.RealTime.TotalSeconds * 4f;
         var pulse = (MathF.Sin(phase) + 1) * 0.5f;
-        DrawFrame(args.DrawingHandle, rect, target.UIScale, pulse);
+        DrawFrame(args.DrawingHandle, rect, target.UIScale, pulse, showArrow: !inBriefing);
     }
 
-    private static void DrawFrame(DrawingHandleScreen handle, UIBox2 bounds, float scale, float pulse)
+    private static void DrawFrame(DrawingHandleScreen handle, UIBox2 bounds, float scale, float pulse, bool showArrow)
     {
         var gap = MathF.Ceiling(2 * scale);
         var rect = new UIBox2(bounds.TopLeft - new Vector2(gap), bounds.BottomRight + new Vector2(gap));
@@ -315,6 +290,10 @@ public sealed partial class RMCOnboardingSystem
         handle.DrawRect(new UIBox2(rect.TopLeft - Vector2.One, rect.BottomRight + Vector2.One), shade, false);
         handle.DrawRect(rect, amber, false);
         handle.DrawRect(new UIBox2(rect.TopLeft + Vector2.One, rect.BottomRight - Vector2.One), amber, false);
+
+        // Inside the briefing a chevron would obscure the preceding line of text.
+        if (!showArrow)
+            return;
 
         // Put the chevron inside the screen even for slots along the top or bottom edge.
         var sign = rect.Top > 26 * scale ? -1 : 1;

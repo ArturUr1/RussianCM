@@ -25,4 +25,7 @@ public sealed partial class XenoDevourComponent : Component
 
     [DataField, AutoNetworkedField]
     public TimeSpan RegurgitationStun = TimeSpan.FromSeconds(4);
+
+    [DataField, AutoNetworkedField]
+    public bool ServerAuthoritativeRegurgitation; // CMU14: the A.R.E.S. drone carries a scripted host.
 }

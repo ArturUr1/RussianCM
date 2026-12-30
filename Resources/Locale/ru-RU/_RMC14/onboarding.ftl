@@ -13,11 +13,17 @@ rmc-onboarding-lobby-help = Вы будете одни на учебной па�
 rmc-onboarding-ready-warning = Вход на палубу снимет вашу готовность к раунду. После занятия отметьте её заново.
 rmc-onboarding-completed = { $track } · Пройдено
 rmc-onboarding-voice = Озвучивать задания
-rmc-onboarding-task-window-title = A.R.E.S. • Инструктаж
+rmc-onboarding-task-window-title = A.R.E.S.
+rmc-onboarding-hide = Свернуть
+rmc-onboarding-show = Развернуть
+rmc-onboarding-collapse = Свернуть инструктаж
+rmc-onboarding-expand = Развернуть инструктаж
+rmc-onboarding-repeat-short = Повтор
+rmc-onboarding-voice-short = Голос
 rmc-onboarding-task-progress = Шаг { $step } из { $count }
 rmc-onboarding-task-exit = В лобби
 rmc-onboarding-repeat = Повторить фразу
-rmc-onboarding-restart = Курс сначала
+rmc-onboarding-restart = Заново
 rmc-onboarding-restart-tooltip = Начать этот курс заново на чистой палубе. Весь инвентарь будет выдан заново.
 rmc-onboarding-voice-on = Голос включён
 rmc-onboarding-voice-off = Голос выключен
@@ -68,8 +74,8 @@ rmc-onboarding-restock = Оружейная пополнена. Возьмите
 rmc-onboarding-treat-chest = На силуэте выберите грудь и примените марлю к себе.
 
 rmc-onboarding-step-welcome-title = Основы · Задача
-rmc-onboarding-step-welcome-text = Я Арес, ваш инструктор. В этом окне будет ваша задача.
-rmc-onboarding-step-welcome-hint = Сначала освойте управление, затем потренируйтесь на манекене. Короткие пояснения сменяются автоматически.
+rmc-onboarding-step-welcome-text = Я Арес, ваш инструктор. Ваша задача появится на панели над чатом.
+rmc-onboarding-step-welcome-hint = Нажмите на заголовок A.R.E.S., чтобы свернуть или развернуть подсказку. Короткие пояснения сменяются автоматически.
 
 rmc-onboarding-step-move-title = Сделайте шаг
 rmc-onboarding-step-move-text = Пройдите в любую сторону.
@@ -121,7 +127,7 @@ rmc-onboarding-step-military-cryo-hint = Нажмите { $up } или { $right 
 
 rmc-onboarding-step-take-food-title = Получите паёк
 rmc-onboarding-step-take-food-text = Вы голодны. Возьмите протеиновый батончик в автомате с едой.
-rmc-onboarding-step-take-food-hint = Подойдите к автомату в золотом кольце. Откройте его пустой рукой и нажмите на батончик в списке.
+rmc-onboarding-step-take-food-hint = Идите вверх вдоль левой стены. Откройте подсвеченный автомат пустой рукой и выберите батончик.
 
 rmc-onboarding-step-finish-food-title = Съешьте батончик
 rmc-onboarding-step-finish-food-text = Выберите руку с батончиком и съешьте его целиком.
@@ -129,7 +135,7 @@ rmc-onboarding-step-finish-food-hint = Щёлкните по своему пер
 
 rmc-onboarding-step-military-vendors-title = Получите восемь предметов
 rmc-onboarding-step-military-vendors-text = Заберите все восемь предметов из стойки снаряжения.
-rmc-onboarding-step-military-vendors-hint = Выбирайте отмеченные строки. Если предмет попал в руку, щёлкните им по соответствующей ячейке. Форма нужна для пояса и подсумка.
+rmc-onboarding-step-military-vendors-hint = Подойдите к следующей стойке выше по стене. Выбирайте отмеченные строки. Сначала наденьте форму, чтобы закрепить пояс и подсумки.
 
 rmc-onboarding-step-military-flare-title = Зажгите фальшфейер
 rmc-onboarding-step-military-flare-text = Свет погаснет. Достаньте фальшфейер из подсумка и зажгите его.
@@ -141,7 +147,7 @@ rmc-onboarding-step-military-throw-flare-hint = Наведите курсор н
 
 rmc-onboarding-step-military-weapons-title = Винтовка и магазин
 rmc-onboarding-step-military-weapons-text = Свет возвращается. Получите импульсную винтовку и магазин в оружейной стойке.
-rmc-onboarding-step-military-weapons-hint = Возьмите M41A MK2 и магазин к ней. Держите их в разных руках. Если винтовка оказалась за спиной, возьмите её в руку.
+rmc-onboarding-step-military-weapons-hint = В верхней стойке слева возьмите M41A MK2 и магазин. Держите их в разных руках. Если винтовка за спиной, снимите её.
 
 rmc-onboarding-step-military-magazine-title = Вставьте магазин
 rmc-onboarding-step-military-magazine-text = Вставьте магазин в выданную винтовку.
@@ -153,7 +159,7 @@ rmc-onboarding-step-military-wield-hint = Освободите вторую ру
 
 rmc-onboarding-step-military-drone-title = Уничтожьте дрона
 rmc-onboarding-step-military-drone-text = Впереди ксеноморф. Стреляйте из выданной винтовки до его гибели.
-rmc-onboarding-step-military-drone-hint = Включите боевой режим. Наведите курсор на дрона в красном кольце и нажимайте { $click }. Если магазин опустеет, вернитесь к стойке.
+rmc-onboarding-step-military-drone-hint = Включите боевой режим. Стреляйте по дрону справа кнопкой { $click }. Если магазин опустеет, вернитесь к стойке.
 
 rmc-onboarding-step-military-finish-title = Дрон уничтожен
 rmc-onboarding-step-military-finish-text = Задача выполнена. Теперь вы готовы к курсу самопомощи.
@@ -173,7 +179,7 @@ rmc-onboarding-step-medical-examine-hint = Выйдите из боевого р
 
 rmc-onboarding-step-medical-bicaridine-title = Бикаридин
 rmc-onboarding-step-medical-bicaridine-text = Бикаридин в игре лечит механический урон. Возьмите автоинъектор со стола и примените к себе.
-rmc-onboarding-step-medical-bicaridine-hint = Щёлкните по отмеченному автоинъектору, затем нажмите { $use }. Дождитесь завершения инъекции.
+rmc-onboarding-step-medical-bicaridine-hint = Подойдите к столу слева вверху. Щёлкните по инъектору и нажмите { $use }. Дождитесь окончания инъекции.
 
 rmc-onboarding-step-medical-burn-title = Ожог
 rmc-onboarding-step-medical-burn-text = Препараты действуют постепенно. Теперь у персонажа ожог.
@@ -272,10 +278,10 @@ rmc-onboarding-req-customer = Боец у окна
 rmc-onboarding-req-outside = Опоздавший боец
 rmc-onboarding-req-wave = Волна { $wave } · В очереди { $count }
 rmc-onboarding-req-order = Заказ у окна — { $order }.
-rmc-onboarding-req-extra = Боец справа просит бросить ему увеличенный магазин МК2.
+rmc-onboarding-req-extra = Боец за очередью просит бросить ему увеличенный магазин МК2.
 rmc-onboarding-req-wrong = Это другой товар. Сверьтесь с заказом.
 rmc-onboarding-req-parcel = Учебная выдача · { $product }
-rmc-onboarding-req-throw = Подойдите к краю стойки. Бросьте упаковку бойцу справа.
+rmc-onboarding-req-throw = Бросьте упаковку опоздавшему бойцу слева, на оранжевой плитке.
 rmc-onboarding-req-place = Положите упаковку на отмеченную часть стойки.
 rmc-onboarding-req-take = Поднимите отмеченную упаковку.
 rmc-onboarding-req-search = В автомате ищите «{ $item }».
@@ -308,7 +314,7 @@ rmc-onboarding-ward-treat = Просканируйте отмеченного п
 
 rmc-onboarding-step-req-desk-title = К окну выдачи
 rmc-onboarding-step-req-desk-text = Займите место снабженца между автоматами и стойкой. Первый боец подойдёт к окну.
-rmc-onboarding-step-req-desk-hint = Пройдите к метке справа. Перед вами окно, за спиной слева направо стоят автоматы модулей, снаряжения и боеприпасов.
+rmc-onboarding-step-req-desk-hint = Идите вверх по стрелкам до метки. Слева окно выдачи. Над вами слева направо стоят автоматы модулей, снаряжения и боеприпасов.
 
 rmc-onboarding-step-req-first-title = Первый заказ
 rmc-onboarding-step-req-first-text = Выдайте бойцу магнитную подвеску и удлинённый ствол.
@@ -319,8 +325,8 @@ rmc-onboarding-step-req-second-text = Теперь нужны кейс тяжё�
 rmc-onboarding-step-req-second-hint = Откройте средний автомат. В поиске наберите M54CE2, затем HEDP. Перед второй покупкой очистите поиск. Боец заберёт только то, что просил.
 
 rmc-onboarding-step-req-pair-title = Два получателя
-rmc-onboarding-step-req-pair-text = Соберите смешанный заказ. Второй боец справа забыл магазин. Перебросьте его через стойку.
-rmc-onboarding-step-req-pair-hint = Начните с любого заказа. Получите магазин в правом автомате. Поднимите упаковку со стойки, наведите курсор на бойца справа и нажмите { $throw }.
+rmc-onboarding-step-req-pair-text = Соберите смешанный заказ. Опоздавший боец забыл магазин. Перебросьте его через стойку.
+rmc-onboarding-step-req-pair-hint = Начните с любого заказа. В правом автомате возьмите магазин, поднимите упаковку со стойки, наведите курсор на бойца за очередью и нажмите { $throw }.
 
 rmc-onboarding-step-req-success-title = Зачёт получен
 rmc-onboarding-step-req-success-text = Оба бойца получили снаряжение. Зачёт сохранён. Можно вернуться в лобби или остаться на смену.
@@ -332,7 +338,7 @@ rmc-onboarding-step-req-practice-hint = В каждой волне заказы 
 
 rmc-onboarding-step-ward-prep-title = Подготовка к смене
 rmc-onboarding-step-ward-prep-text = Соберите комплект санитара. Когда будете готовы, выйдите вправо в приёмное отделение и нажмите кнопку готовности.
-rmc-onboarding-step-ward-prep-hint = Возьмите сумку, бинты, лекарства и шины. Наверху лежат анализатор и дефибриллятор. Внизу слева операционный стол, справа носилки. На время приёма склад закроется.
+rmc-onboarding-step-ward-prep-hint = Возьмите сумку, бинты, лекарства и шины. Анализатор и дефибриллятор лежат у кабинета главврача. Внизу слева операционный стол, справа носилки. На время приёма склад закроется.
 
 rmc-onboarding-step-ward-active-title = Приём раненых
 rmc-onboarding-step-ward-active-text = Прибывают раненые. Проведите сортировку, осмотрите их анализатором и окажите помощь.
@@ -384,7 +390,7 @@ rmc-onboarding-step-drone-recover-hint = Оставайтесь на сорня�
 
 rmc-onboarding-step-drone-kill-title = Охота
 rmc-onboarding-step-drone-kill-text = Встаньте, включите боевой режим и убейте учебную цель когтями.
-rmc-onboarding-step-drone-kill-hint = Нажмите «Отдых» ещё раз, если лежите. Подойдите к человеку и атакуйте кнопкой { $click }. Продолжайте до смерти цели.
+rmc-onboarding-step-drone-kill-hint = Если лежите, нажмите «Отдых» ещё раз. Идите вверх и вправо к человеку. Атакуйте кнопкой { $click } до смерти цели.
 
 rmc-onboarding-step-drone-revive-title = Живая добыча
 rmc-onboarding-step-drone-revive-text = Мёртвый человек бесполезен для заражения. Я верну его к жизни, чтобы вы научились захвату.

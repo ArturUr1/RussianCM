@@ -20,6 +20,8 @@
     autoAssignHive: false
     contributesToVictory: false
     countedInSlots: false
+  - type: XenoDevour
+    serverAuthoritativeRegurgitation: true
   - type: XenoPlasma
     plasma: 0
     plasmaRegenOffWeeds: 0

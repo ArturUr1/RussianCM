@@ -9,11 +9,17 @@ rmc-onboarding-lobby-help = You have the training deck to yourself. Leave for th
 rmc-onboarding-ready-warning = Training will clear your ready status for the round. Ready up again when you return.
 rmc-onboarding-completed = { $track } · Completed
 rmc-onboarding-voice = Read instructions aloud
-rmc-onboarding-task-window-title = A.R.E.S. • Training
+rmc-onboarding-task-window-title = A.R.E.S.
+rmc-onboarding-hide = Collapse
+rmc-onboarding-show = Expand
+rmc-onboarding-collapse = Collapse instructions
+rmc-onboarding-expand = Expand instructions
+rmc-onboarding-repeat-short = Replay
+rmc-onboarding-voice-short = Voice
 rmc-onboarding-task-progress = Step { $step } of { $count }
 rmc-onboarding-task-exit = Leave for lobby
 rmc-onboarding-repeat = Repeat instruction
-rmc-onboarding-restart = Restart course
+rmc-onboarding-restart = Restart
 rmc-onboarding-restart-tooltip = Restart this course on a fresh deck with new supplies.
 rmc-onboarding-voice-on = Voice on
 rmc-onboarding-voice-off = Voice off
@@ -64,8 +70,8 @@ rmc-onboarding-restock = The rack is restocked. Take a fresh magazine, replace t
 rmc-onboarding-treat-chest = Select the chest on the silhouette and apply the gauze to yourself.
 
 rmc-onboarding-step-welcome-title = Basics · Objective
-rmc-onboarding-step-welcome-text = I am Ares, your instructor. Your objective appears here.
-rmc-onboarding-step-welcome-hint = Learn the controls, then practise on a dummy. Short explanations advance automatically.
+rmc-onboarding-step-welcome-text = I am Ares, your instructor. Your objective appears above the chat.
+rmc-onboarding-step-welcome-hint = Click the A.R.E.S. header to collapse or expand the instructions. Short explanations advance automatically.
 
 rmc-onboarding-step-move-title = Move
 rmc-onboarding-step-move-text = Walk in any direction.
@@ -117,7 +123,7 @@ rmc-onboarding-step-military-cryo-hint = Press { $up } or { $right }. Movement o
 
 rmc-onboarding-step-take-food-title = Vend food
 rmc-onboarding-step-take-food-text = You are hungry. Get a protein bar from the food dispenser.
-rmc-onboarding-step-take-food-hint = Approach the outlined machine. Click it with an empty hand, then select the protein bar.
+rmc-onboarding-step-take-food-hint = Follow the left wall up. Open the outlined dispenser with an empty hand and select the protein bar.
 
 rmc-onboarding-step-finish-food-title = Eat the bar
 rmc-onboarding-step-finish-food-text = Select the hand with the bar and finish eating it.
@@ -125,7 +131,7 @@ rmc-onboarding-step-finish-food-hint = Click yourself or press { $use }. Repeat 
 
 rmc-onboarding-step-military-vendors-title = Collect eight items
 rmc-onboarding-step-military-vendors-text = Take all eight items from the equipment rack.
-rmc-onboarding-step-military-vendors-hint = Select each outlined row. Equip anything left in your hand by clicking its slot. You need the uniform for the belt and pouch.
+rmc-onboarding-step-military-vendors-hint = Walk up to the next rack. Select each highlighted item. Put on the uniform before the belt and pouches.
 
 rmc-onboarding-step-military-flare-title = Light a flare
 rmc-onboarding-step-military-flare-text = The lights will go out. Take a flare from your pouch and light it.
@@ -137,7 +143,7 @@ rmc-onboarding-step-military-throw-flare-hint = Point at the floor and press { $
 
 rmc-onboarding-step-military-weapons-title = Rifle and magazine
 rmc-onboarding-step-military-weapons-text = The lights are coming back on. Get a pulse rifle and a magazine from the weapons rack.
-rmc-onboarding-step-military-weapons-hint = Take an M41A MK2 and its magazine. Hold them in separate hands. Take the rifle off your back if it went there.
+rmc-onboarding-step-military-weapons-hint = Take the M41A MK2 and its magazine from the upper left rack. Hold one in each hand. Take the rifle off your back if needed.
 
 rmc-onboarding-step-military-magazine-title = Load the rifle
 rmc-onboarding-step-military-magazine-text = Insert the magazine into your issued rifle.
@@ -149,7 +155,7 @@ rmc-onboarding-step-military-wield-hint = Free your other hand. Select the rifle
 
 rmc-onboarding-step-military-drone-title = Kill the drone
 rmc-onboarding-step-military-drone-text = Xenomorph ahead. Fire your issued rifle until it dies.
-rmc-onboarding-step-military-drone-hint = Turn combat mode on. Aim at the drone in the red ring and use { $click } to shoot. Return to the rack if you run out of ammunition.
+rmc-onboarding-step-military-drone-hint = Enter combat mode. Aim at the drone on the right and fire with { $click }. Return to the rack if you run out of ammo.
 
 rmc-onboarding-step-military-finish-title = Drone down
 rmc-onboarding-step-military-finish-text = Mission accomplished. You are ready for self-treatment training.
@@ -169,7 +175,7 @@ rmc-onboarding-step-medical-examine-hint = Leave combat mode. Point at your own 
 
 rmc-onboarding-step-medical-bicaridine-title = Bicaridine
 rmc-onboarding-step-medical-bicaridine-text = In the game, bicaridine heals brute damage. Pick up the injector and use it on yourself.
-rmc-onboarding-step-medical-bicaridine-hint = Click the outlined injector and press { $use }. Wait for the injection to finish.
+rmc-onboarding-step-medical-bicaridine-hint = Approach the table at the top left. Click the injector and press { $use }. Wait for the injection to finish.
 
 rmc-onboarding-step-medical-burn-title = Burn
 rmc-onboarding-step-medical-burn-text = Medicines work over time. Your character now has a burn.
@@ -268,10 +274,10 @@ rmc-onboarding-req-customer = Marine at the counter
 rmc-onboarding-req-outside = Late marine
 rmc-onboarding-req-wave = Wave { $wave } · In line { $count }
 rmc-onboarding-req-order = Counter order — { $order }.
-rmc-onboarding-req-extra = The marine on the right wants you to throw them an extended Mk2 magazine.
+rmc-onboarding-req-extra = The marine outside the queue wants an extended Mk2 magazine.
 rmc-onboarding-req-wrong = That is a different item. Check the order.
 rmc-onboarding-req-parcel = Training parcel · { $product }
-rmc-onboarding-req-throw = Approach the counter and throw the parcel to the late marine on the right.
+rmc-onboarding-req-throw = Toss the parcel to the late marine on the orange tile to your left.
 rmc-onboarding-req-place = Put the parcel on the highlighted section of the counter.
 rmc-onboarding-req-take = Pick up the highlighted parcel.
 rmc-onboarding-req-search = Search the vendor for “{ $item }”.
@@ -304,7 +310,7 @@ rmc-onboarding-ward-treat = Scan the marked patient. Reduce total damage to 30 o
 
 rmc-onboarding-step-req-desk-title = Staff the window
 rmc-onboarding-step-req-desk-text = Stand between the racks and the counter. Your first customer will arrive at the window.
-rmc-onboarding-step-req-desk-hint = Move to the marker on your right. The counter is in front of you. The three racks behind you hold attachments, equipment and ammunition, from left to right.
+rmc-onboarding-step-req-desk-hint = Follow the arrows up to the marker. The counter is on the left. The racks above you hold attachments, gear and ammunition from left to right.
 
 rmc-onboarding-step-req-first-title = First order
 rmc-onboarding-step-req-first-text = Issue a magnetic harness and an extended barrel to this marine.
@@ -316,7 +322,7 @@ rmc-onboarding-step-req-second-hint = Open the middle rack. Search for M41AE2, t
 
 rmc-onboarding-step-req-pair-title = Two customers
 rmc-onboarding-step-req-pair-text = Fill the mixed order. Another marine forgot a magazine. Toss it across the counter.
-rmc-onboarding-step-req-pair-hint = Serve either customer first. Vend the magazine at the right rack. Pick up the parcel from the counter, aim at the marine on the right and press { $throw }.
+rmc-onboarding-step-req-pair-hint = Serve either customer first. Vend the magazine at the right rack. Pick up the parcel, aim at the marine outside the queue and press { $throw }.
 
 rmc-onboarding-step-req-success-title = Qualified
 rmc-onboarding-step-req-success-text = Both marines received their orders. Your completion mark is saved. Leave now or stay on shift.
@@ -328,7 +334,7 @@ rmc-onboarding-step-req-practice-hint = Orders grow each wave. The marine will r
 
 rmc-onboarding-step-ward-prep-title = Prepare for duty
 rmc-onboarding-step-ward-prep-text = Choose your corpsman kit. Move right into the treatment area and press the ready button.
-rmc-onboarding-step-ward-prep-hint = Take a bag, dressings, medicines and splints. An analyzer and defibrillator are on the top tables. The operating table is at bottom left and the evacuation stretcher at bottom right. Supply access closes during waves.
+rmc-onboarding-step-ward-prep-hint = Take a bag, dressings, medicine and splints. The analyzer and defibrillator are by the chief’s office. Surgery is at bottom left and the stretcher at bottom right. The supply room closes during waves.
 
 rmc-onboarding-step-ward-active-title = Receiving casualties
 rmc-onboarding-step-ward-active-text = Patients are arriving. Triage them, use the health analyzer and treat their injuries.
@@ -380,7 +386,7 @@ rmc-onboarding-step-drone-recover-hint = Stay on your weeds. Recovery pheromones
 
 rmc-onboarding-step-drone-kill-title = Hunt
 rmc-onboarding-step-drone-kill-text = Get up, enter combat mode and kill the practice target with your claws.
-rmc-onboarding-step-drone-kill-hint = Press Rest again if lying down. Approach the human and attack with { $click } until the target dies.
+rmc-onboarding-step-drone-kill-hint = Press Rest again if lying down. Move up and right to the human and attack with { $click } until the target dies.
 
 rmc-onboarding-step-drone-revive-title = Live prey
 rmc-onboarding-step-drone-revive-text = A dead human cannot serve as a host. I will revive this one so you can practise capture.

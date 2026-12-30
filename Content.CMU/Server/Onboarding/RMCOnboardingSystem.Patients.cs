@@ -24,15 +24,25 @@ public sealed partial class RMCOnboardingSystem
     [Dependency] private RMCReagentSystem _reagents = default!;
     [Dependency] private SharedSolutionContainerSystem _solution = default!;
 
-    private static readonly int[] WardRows = [0, 1, -1, 2, -2, 4, 0];
+    private static readonly int[] WardRows = [0, 1, -1, 2, -2, 3, 0];
     private static readonly ProtoId<ReagentPrototype>[] Premedication =
         ["CMBicaridine", "CMKelotane", "CMUTramadol", "CMUOxycodone"];
 
     private void Admit(Lesson lesson, int index, float severity)
     {
         var row = WardRows[index];
-        var mob = StudentDummy(lesson, 4, row, "rmc-onboarding-patient");
-        var patient = new Patient(mob, index == 6 ? 3 : _random.Next(0, 3), row, _timing.CurTime);
+        var entry = Transform(lesson.Points[RMCTrainingPoint.Target]).Coordinates;
+        var start = (int) MathF.Round(entry.X - Deck(lesson, 0, 0).X);
+        var mob = StudentDummy(lesson, start, row, "rmc-onboarding-patient");
+        // Keep the ready marker free. Stop the upper lane before the chief's office.
+        var destination = index switch
+        {
+            0 => 1,
+            5 => 4,
+            6 => 3,
+            _ => _random.Next(0, 3),
+        };
+        var patient = new Patient(mob, start, destination, row, _timing.CurTime);
         lesson.Triage.Patients.Add(patient);
         Dress(lesson, mob, "AU14CamoUSCMFatigues", "jumpsuit");
         Dress(lesson, mob, "AU14CamoM10Helmet", "head");

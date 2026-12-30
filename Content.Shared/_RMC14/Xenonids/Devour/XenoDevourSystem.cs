@@ -426,7 +426,12 @@ public sealed partial class XenoDevourSystem : EntitySystem
         }
 
         args.Handled = true;
-        var ents = _container.EmptyContainer(container);
+        // CMU14 A.R.E.S. Begin: do not predict reparenting a host and its parasite during the lesson.
+        // var ents = _container.EmptyContainer(container);
+        IReadOnlyList<EntityUid> ents = _net.IsClient && xeno.Comp.ServerAuthoritativeRegurgitation
+            ? []
+            : _container.EmptyContainer(container);
+        // CMU14 End
         _popup.PopupEntity(Loc.GetString("cm-xeno-devour-hurl-out"), xeno, xeno, PopupType.MediumCaution);
         _audio.PlayPredicted(xeno.Comp.RegurgitateSound, xeno, xeno);
         foreach (var ent in ents)

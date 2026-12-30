@@ -7,9 +7,9 @@ namespace Content.Server._RMC14.Onboarding;
 
 public sealed partial class RMCOnboardingSystem
 {
-    // The first deck has a 9x9 interior. Offsets are measured from the entry marker, never world axes.
+    // The work area stays fixed when a mapper moves the student entrance.
     private EntityCoordinates Deck(Lesson lesson, int east, int north) =>
-        Transform(lesson.Points[RMCTrainingPoint.Entry]).Coordinates
+        Transform(lesson.Points[RMCTrainingPoint.Practice]).Coordinates
             .Offset(new Vector2(east, north));
 
     private EntityUid Place(Lesson lesson, string prototype, int east, int north)

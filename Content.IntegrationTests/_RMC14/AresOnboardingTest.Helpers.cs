@@ -1,7 +1,9 @@
 // CMU14: RuCM A.R.E.S. training.
 using Content.Client._RMC14.Onboarding;
 using Content.Client._RMC14.Vendors;
+using Content.Client.CMU14.Onboarding;
 using Content.Client.Lobby.UI;
+using Content.Client.UserInterface.Screens;
 using Content.Client.UserInterface.Systems.Character.Windows;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Vendors;
@@ -23,7 +25,9 @@ namespace Content.IntegrationTests._RMC14;
 public sealed partial class AresOnboardingTest
 {
     private IUserInterfaceManager Ui => Client.ResolveDependency<IUserInterfaceManager>();
-    private RMCOnboardingTaskWindow TaskWindow => Ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>().Single();
+    private RMCOnboardingTaskPanel TaskPanel => PanelFor(Ui);
+    private static RMCOnboardingTaskPanel PanelFor(IUserInterfaceManager ui) =>
+        ((InGameScreen) ui.ActiveScreen!).ChatBox.HudRows.Children.OfType<RMCOnboardingTaskPanel>().Single();
     private SharedHandsSystem Hands => Server.System<SharedHandsSystem>();
     private SharedInteractionSystem Interact => Server.System<SharedInteractionSystem>();
     private InventorySystem Inventory => Server.System<InventorySystem>();
@@ -93,9 +97,9 @@ public sealed partial class AresOnboardingTest
             Assert.That(Ui.WindowRoot.Children.OfType<CharacterWindow>().Any(), Is.False,
                 "The automatic character introduction must not cover the training HUD.");
             var title = Loc.GetString($"rmc-onboarding-step-{key}-title");
-            Assert.That(TaskWindow.FindControl<Label>("TitleLabel").Text, Is.EqualTo(title), key);
-            Assert.That(TaskWindow.FindControl<ProgressBar>("Progress").Value, Is.EqualTo(index), key);
-            Assert.That(TaskWindow.FindControl<ProgressBar>("Progress").MaxValue, Is.EqualTo(total), key);
+            Assert.That(TaskPanel.FindControl<Label>("TitleLabel").Text, Is.EqualTo(title), key);
+            Assert.That(TaskPanel.FindControl<ProgressBar>("Progress").Value, Is.EqualTo(index), key);
+            Assert.That(TaskPanel.FindControl<ProgressBar>("Progress").MaxValue, Is.EqualTo(total), key);
             Assert.That(Probe.Current!.Timed, Is.EqualTo(timed), key);
             if (Probe.Current!.Target is { } target)
                 Assert.That(CEntMan.TryGetEntity(target, out _), Is.True, $"Unresolved highlight for {key}");
@@ -168,7 +172,6 @@ public sealed partial class AresOnboardingTest
         });
         await Client.WaitAssertion(() => Assert.That(Client.System<RMCOnboardingSystem>().ResolveCue(), Is.Null));
         Assert.That(Ui.ActiveScreen, Is.InstanceOf<LobbyGui>());
-        Assert.That(Ui.WindowRoot.Children.OfType<RMCOnboardingTaskWindow>(), Is.Empty);
         await Click(((LobbyGui) Ui.ActiveScreen!).OnboardingButton);
         await Client.WaitAssertion(() =>
         {

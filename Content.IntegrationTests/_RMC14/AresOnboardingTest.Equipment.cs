@@ -61,8 +61,8 @@ public sealed partial class AresOnboardingTest
             await AdvanceTime(0.5);
             await CheckCue<AlertControl>();
         }
-        await Walk(MoveButtons.Up, -1.45f);
-        await Walk(MoveButtons.Right, 0.35f);
+        await Walk(MoveButtons.Right, -1.63f);
+        await Walk(MoveButtons.Up, -0.75f);
         var bar = await Vend("CMUOnboardingFood", "CMMarineProteinBar");
         await CheckStep("finish-food", 3, 11);
         // Two bites. With automatic ingestion the second one is already in progress.
@@ -73,6 +73,7 @@ public sealed partial class AresOnboardingTest
             await Server.WaitAssertion(() => UseItem(bar));
 
         await CheckStep("military-vendors", 4, 11);
+        await Walk(MoveButtons.Up, 1.29f);
         string[] outfit =
         [
             "AU14CamoUSCMFatigues", "CMBootsBlackFilled", "CMHandsBlackMarine", "AU14CamoM10Helmet",
@@ -125,6 +126,7 @@ public sealed partial class AresOnboardingTest
         await AdvanceTime(2);
         await Server.WaitAssertion(() => AssertLights(true));
         // Exercise both orders. A new player may click the magazine first.
+        await Walk(MoveButtons.Up, 2.1f);
         const string rack = "CMUOnboardingWeapons";
         const string gunId = "RMCWeaponRifleM54C";
         const string magId = "CMMagazineRifleM54C";

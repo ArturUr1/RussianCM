@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Client.CMU14.Medical.Presentation.HUD;
 using Content.Server._RMC14.Onboarding;
 using Content.Shared._RMC14.Onboarding;
@@ -28,9 +29,10 @@ public sealed partial class AresOnboardingTest
         var track = RMCOnboardingTrack.Corpsman;
         var room = await StartCourse(track);
         await CheckStep("ward-prep", 1, 4);
+        var entrance = await Objective();
         var gauze = await Vend("CMUOnboardingMedicalStock", "AU14HemostaticGauze");
         await Walk(MoveButtons.Right, 0.15f);
-        await Click(TaskWindow.FindControl<Button>("ReadyButton"));
+        await Click(TaskPanel.FindControl<Button>("ReadyButton"));
         await CheckStep("ward-active", 2, 4);
         var firstWave = Probe.Current!.Token;
         await AdvanceTime(9);
@@ -50,6 +52,12 @@ public sealed partial class AresOnboardingTest
             Assert.That(casualties, Does.Contain(patient));
             Assert.That(Server.System<DamageableSystem>().GetTotalDamage(patient).Int(), Is.Positive);
 
+            // The first delivery must be reachable from the ready marker without covering the medic.
+            var spot = Xform(entrance).LocalPosition;
+            Assert.That(casualties.All(c => (Xform(c).LocalPosition - spot).Length() > 0.6f), Is.True);
+            var firstArrival = spot + Vector2.UnitX;
+            patient = casualties.Single(c => (Xform(c).LocalPosition - firstArrival).Length() < 0.5f);
+
             // Replace the random first wave with one reproducible wound before the next ward tick.
             // The actual discharge and wave transition must still follow an ordinary player action.
             foreach (var casualty in casualties)
@@ -60,7 +68,6 @@ public sealed partial class AresOnboardingTest
             Assert.That(Server.System<SharedBodyPartHealthSystem>().TryApplyPartDamage(patient, arm, injury,
                 mechanism: CMUTraumaMechanism.Generic, impact: DamageImpact.MeleeSlash, ignoreResistance: true), Is.True);
             Assert.That(Server.System<SharedCMUWoundsSystem>().HasActiveSurfaceBleeding(arm), Is.True);
-            Server.System<SharedTransformSystem>().SetCoordinates(patient, At(1.5f, 0.5f));
         });
         await AdvanceTime(1);
         Assert.That(await Objective(), Is.EqualTo(patient));

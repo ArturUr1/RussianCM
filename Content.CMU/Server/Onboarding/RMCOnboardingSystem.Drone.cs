@@ -55,7 +55,7 @@ public sealed partial class RMCOnboardingSystem
                 GiveAbility(lesson, PheromonesId);
                 break;
             case Stage.DroneKill:
-                drone.Human = StudentDummy(lesson, 0, 2, "rmc-onboarding-host");
+                drone.Human = SpawnHost(lesson);
                 break;
             case Stage.Tackle:
                 ReviveHost(lesson);
@@ -66,7 +66,7 @@ public sealed partial class RMCOnboardingSystem
                 break;
             case Stage.Parasite:
                 if (!drone.Morpher.Valid || TerminatingOrDeleted(drone.Morpher))
-                    drone.Morpher = Place(lesson, "CMUOnboardingMorpher", -3, -3);
+                    drone.Morpher = Place(lesson, "CMUOnboardingMorpher", RMCTrainingPoint.Supplies);
                 break;
             case Stage.Host:
                 QueueDel(drone.Morpher);
@@ -107,6 +107,13 @@ public sealed partial class RMCOnboardingSystem
         return wall;
     }
 
+    private EntityUid SpawnHost(Lesson lesson)
+    {
+        var host = Place(lesson, "CMMobHuman", RMCTrainingPoint.Target);
+        PrepareDummy(host, "rmc-onboarding-host");
+        return host;
+    }
+
     private void ReviveHost(Lesson lesson)
     {
         var drone = lesson.Xeno;
@@ -118,7 +125,7 @@ public sealed partial class RMCOnboardingSystem
         if (Defeated(drone.Human))
         {
             QueueDel(drone.Human);
-            drone.Human = StudentDummy(lesson, 0, 2, "rmc-onboarding-host");
+            drone.Human = SpawnHost(lesson);
         }
 
         drone.Revived = true;

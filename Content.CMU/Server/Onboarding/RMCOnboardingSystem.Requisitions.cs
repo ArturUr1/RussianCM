@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._RMC14.Vendors;
 using Content.Shared.Popups;
 using Content.Shared.Throwing;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Focus = Content.Shared._RMC14.Onboarding.RMCOnboardingFocus;
@@ -52,13 +53,7 @@ public sealed partial class RMCOnboardingSystem
         {
             case Stage.SupplyDesk:
                 line.Spot = Place(lesson, "CMUOnboardingCounter", 0, 0);
-                line.Counter = Place(lesson, "CMTable", 0, 1);
-                for (var x = -4; x <= 4; x++)
-                {
-                    if (x != 0)
-                        Place(lesson, "CMTable", x, 1);
-                }
-
+                line.Counter = Place(lesson, "CMTableAlmayer", -1, 0);
                 AddRack(lesson, "CMUOnboardingReqAttachments", -1);
                 AddRack(lesson, "CMUOnboardingReqGear", 0);
                 AddRack(lesson, "CMUOnboardingReqAmmo", 1);
@@ -73,7 +68,7 @@ public sealed partial class RMCOnboardingSystem
                 break;
             case Stage.SupplyPair:
                 AddCustomers(lesson, 1);
-                line.Outside = Customer(lesson, 3, "rmc-onboarding-req-outside");
+                line.Outside = Customer(lesson, -3, 1, "rmc-onboarding-req-outside");
                 TakeOrder(lesson, ["RMCAttachmentGyroscopicStabilizer", "RMCM54CMK1Case", HighExplosive]);
                 break;
             case Stage.SupplyPractice:
@@ -84,7 +79,7 @@ public sealed partial class RMCOnboardingSystem
 
     private void AddRack(Lesson lesson, string prototype, int x)
     {
-        var rack = Place(lesson, prototype, x, -1);
+        var rack = Place(lesson, prototype, x, 1);
         foreach (var section in Comp<CMAutomatedVendorComponent>(rack).Sections)
         {
             foreach (var entry in section.Entries)
@@ -92,9 +87,10 @@ public sealed partial class RMCOnboardingSystem
         }
     }
 
-    private EntityUid Customer(Lesson lesson, int x, string name)
+    private EntityUid Customer(Lesson lesson, int x, int y, string name)
     {
-        var customer = StudentDummy(lesson, x, 2, name);
+        var customer = StudentDummy(lesson, x, y, name);
+        _transform.SetLocalRotation(customer, (y < 0 ? Direction.North : Direction.East).ToAngle());
         Dress(lesson, customer, "AU14CamoUSCMFatigues", "jumpsuit");
         Dress(lesson, customer, "AU14CamoM10Helmet", "head");
         return customer;
@@ -103,7 +99,7 @@ public sealed partial class RMCOnboardingSystem
     private void AddCustomers(Lesson lesson, int count)
     {
         for (var i = 0; i < count; i++)
-            lesson.Supply.Queue.Add(Customer(lesson, -i, "rmc-onboarding-req-customer"));
+            lesson.Supply.Queue.Add(Customer(lesson, -2, -i, "rmc-onboarding-req-customer"));
     }
 
     private void NextOrder(Lesson lesson)
@@ -116,7 +112,8 @@ public sealed partial class RMCOnboardingSystem
         }
 
         for (var i = 0; i < line.Queue.Count; i++)
-            _transform.SetCoordinates(line.Queue[i], Deck(lesson, -i, 2));
+            _transform.SetCoordinates(line.Queue[i], Deck(lesson, -2, -i));
+        _transform.SetLocalRotation(line.Queue[0], Direction.East.ToAngle());
 
         // Weight early picks more heavily so the trainee has to read quantities as well as names.
         var pool = line.Sources.Keys.ToList();

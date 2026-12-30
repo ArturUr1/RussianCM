@@ -20,7 +20,7 @@
   - type: Transform
     anchored: true
   - type: RMCRequisitionsChair
-    offsetItem: 0,1
+    offsetItem: -1,0
 
 - type: entity
   parent: ColMarTechBase

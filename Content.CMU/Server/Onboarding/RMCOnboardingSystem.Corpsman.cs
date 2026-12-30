@@ -43,7 +43,7 @@ public sealed partial class RMCOnboardingSystem
         public bool Ready;
     }
 
-    private sealed class Patient(EntityUid mob, int x, int y, TimeSpan now)
+    private sealed class Patient(EntityUid mob, int startColumn, int x, int y, TimeSpan now)
     {
         public readonly EntityUid Mob = mob;
         public readonly int Destination = x;
@@ -51,7 +51,7 @@ public sealed partial class RMCOnboardingSystem
         public readonly TimeSpan Start = now + TimeSpan.FromSeconds(3);
         public readonly TimeSpan Timeout = now + TimeSpan.FromSeconds(13);
         public EntityUid Orderly;
-        public int Column = 4;
+        public int Column = startColumn;
         public bool Delivered;
         public TimeSpan? EvacuationAt;
         public bool Arriving => !Delivered && EvacuationAt == null;
@@ -63,21 +63,15 @@ public sealed partial class RMCOnboardingSystem
         if (!CorpsmanSkills.TryGet(out var preset, _prototypes, _componentFactory))
             throw new InvalidOperationException("No hospital corpsman preset.");
         _skills.SetSkills(lesson.Mob, new Dictionary<EntProtoId<SkillDefinitionComponent>, int>(preset.Skills));
-        _transform.SetCoordinates(lesson.Mob, Deck(lesson, -3, 0));
         Dress(lesson, lesson.Mob, "AU14CamoUSCMFatigues", "jumpsuit");
         Dress(lesson, lesson.Mob, "CMBootsBlack", "shoes");
         Dress(lesson, lesson.Mob, "CMHandsBlackMarine", "gloves");
 
         var ward = lesson.Triage;
-        ward.Chief = StudentDummy(lesson, 1, 3, "rmc-onboarding-chief");
+        ward.Chief = StudentDummy(lesson, 1, 4, "rmc-onboarding-chief");
         Dress(lesson, ward.Chief, "CMJumpsuitMarineMedic", "jumpsuit");
-        ward.Entrance = lesson.Points[RMCTrainingPoint.Entry];
+        ward.Entrance = lesson.Points[RMCTrainingPoint.Practice];
         ward.Stretcher = Place(lesson, "CMUOnboardingStretcher", 3, -3);
-        for (var y = -4; y <= 4; y++)
-        {
-            if (y != 0)
-                Place(lesson, "RMCWallSPPGreyHull", -2, y);
-        }
 
         Place(lesson, "CMOperatingTable", 0, -3);
         Place(lesson, "CMTable", 1, -3);
@@ -129,8 +123,8 @@ public sealed partial class RMCOnboardingSystem
                 QueueDel(ward.Supplies);
                 QueueDel(ward.Equipment);
             }
-            ward.Equipment = Place(lesson, "CMUOnboardingMedicalGear", -4, 1);
-            ward.Supplies = Place(lesson, "CMUOnboardingMedicalStock", -4, -1);
+            ward.Equipment = Place(lesson, "CMUOnboardingMedicalGear", RMCTrainingPoint.Gear);
+            ward.Supplies = Place(lesson, "CMUOnboardingMedicalStock", RMCTrainingPoint.Supplies);
             ward.Status = WardScore(ward);
             return;
         }
@@ -139,7 +133,7 @@ public sealed partial class RMCOnboardingSystem
         {
             _ui.CloseUis(ward.Supplies);
             _ui.CloseUis(ward.Equipment);
-            ward.Gate = Place(lesson, "RMCWallSPPGreyHull", -2, 0);
+            ward.Gate = Place(lesson, "CMWindowReinforcedWhiteHull", -2, 0);
         }
 
         ward.Arrival = _timing.CurTime + TimeSpan.FromSeconds(2);
@@ -344,7 +338,7 @@ public sealed partial class RMCOnboardingSystem
         if (lesson.CanReady)
             return InWard(lesson)
                 ? new(ward.Chief, Focus: Focus.Ready, Status: ward.Status)
-                : new(ward.Entrance, "rmc-onboarding-ward-leave", Status: ward.Status);
+                : new(ward.Entrance, Status: ward.Status);
 
         return new(ward.Focus.Valid ? ward.Focus : ward.Chief, ward.Assessment,
             Focus: ward.Zone.HasValue ? Focus.BodyZone : Focus.None, Status: ward.Status, Zone: ward.Zone);

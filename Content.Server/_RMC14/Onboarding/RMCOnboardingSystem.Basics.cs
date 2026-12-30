@@ -64,7 +64,7 @@ public sealed partial class RMCOnboardingSystem
                 _combat.SetInCombatMode(lesson.Mob, true);
                 break;
             case Stage.Help:
-                basics.Dummy = Place(lesson, "CMMobHuman", RMCTrainingPoint.Practice);
+                basics.Dummy = Place(lesson, "CMMobHuman", RMCTrainingPoint.Target);
                 PrepareDummy(basics.Dummy, "rmc-onboarding-dummy");
                 break;
             case Stage.Grab:

@@ -1,6 +1,14 @@
-using Content.Client._RMC14.Onboarding;
+using Content.Client.Actions;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Actions.Controls;
 using Content.Client.UserInterface.Systems.Alerts.Controls;
+using Content.Client._RMC14.Onboarding;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Input;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Standing;
+using Content.Shared.Weapons.Melee;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Xenonids.Construction.Nest;
 using Content.Shared._RMC14.Xenonids.Devour;
@@ -8,14 +16,10 @@ using Content.Shared._RMC14.Xenonids.Parasite;
 using Content.Shared._RMC14.Xenonids.Plasma;
 using Content.Shared._RMC14.Xenonids.Rest;
 using Content.Shared._RMC14.Xenonids.Weeds;
-using Content.Shared.Movement.Pulling.Systems;
-using Content.Shared.Standing;
-using Robust.Shared.Map.Components;
-using Content.Shared.Damage.Systems;
-using Content.Shared.Input;
-using Content.Shared.Mobs.Systems;
-using Content.Shared.Weapons.Melee;
+using Robust.Client.Player;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Map.Components;
 
 namespace Content.IntegrationTests._RMC14;
 
@@ -61,7 +65,7 @@ public sealed partial class AresOnboardingTest
         await CheckStep("drone-tackle", 12, 23);
         host = await Objective();
         await Server.WaitAssertion(() => Assert.That(Server.System<MobStateSystem>().IsAlive(host), Is.True));
-        await MoveTo(0.5f, 1.5f);
+        await MoveTo(2.5f, 2.5f);
         await EnsureCombat(true);
         for (var retry = 0; retry < 32 && Probe.Current?.Key == "drone-tackle"; retry++)
         {
@@ -79,7 +83,7 @@ public sealed partial class AresOnboardingTest
         await Press(EngineKeyFunctions.Use, await Objective());
         await CheckStep("drone-infect", 15, 23);
         var parasite = await PickUp("CMUOnboardingParasite");
-        await MoveTo(0.5f, 1.5f);
+        await MoveTo(2.5f, 2.5f);
         await Server.WaitAssertion(() => UseOn(parasite, host));
         await CheckStep("drone-host", 16, 23, true);
         await Server.WaitAssertion(() => Assert.That(SEntMan.HasComponent<VictimInfectedComponent>(host), Is.True));
@@ -91,13 +95,35 @@ public sealed partial class AresOnboardingTest
         await CheckCue<AlertControl>();
         await Press(ContentKeyFunctions.ActivateItemInWorld);
         await CheckStep("drone-release", 20, 23, true);
-        await Server.WaitAssertion(() => Assert.That(SEntMan.HasComponent<DevouredComponent>(host), Is.True));
+        NetEntity netHost = default;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<DevouredComponent>(host), Is.True);
+            netHost = SEntMan.GetNetEntity(host);
+        });
         if (takeTime)
             await MoveTo(2.28f, -2.36f);
         else
             await MoveTo(2.5f, -2.5f);
-        await Ability("ActionXenoRegurgitate");
+        Assert.That(Probe.Current?.Element, Is.EqualTo("ActionXenoRegurgitate"));
+        await CheckCue<ActionButton>();
+        await Client.WaitAssertion(() =>
+        {
+            // The real button predicts feedback, but must not detach the infected host before the server replies.
+            var button = (ActionButton) Client.System<RMCOnboardingSystem>().ResolveCue()!;
+            var student = Client.ResolveDependency<IPlayerManager>().LocalEntity!.Value;
+            var carried = CEntMan.GetComponent<TransformComponent>(CEntMan.GetEntity(netHost));
+            Assert.That(carried.ParentUid, Is.EqualTo(student));
+            Client.System<ActionsSystem>().TriggerAction(button.Action!.Value);
+            Assert.That(carried.ParentUid, Is.EqualTo(student), "Predicted a host release during training");
+        });
+        await Pair.RunTicksSync(16);
         await Server.WaitAssertion(() => Assert.That(SEntMan.HasComponent<DevouredComponent>(host), Is.False));
+        await Client.WaitAssertion(() =>
+        {
+            var student = Client.ResolveDependency<IPlayerManager>().LocalEntity!.Value;
+            Assert.That(CEntMan.GetComponent<TransformComponent>(CEntMan.GetEntity(netHost)).ParentUid, Is.Not.EqualTo(student));
+        });
         await CheckStep("drone-wall", 21, 23, true);
         await CheckStep("drone-nest", 22, 23);
         if (takeTime)

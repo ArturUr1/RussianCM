@@ -27,7 +27,7 @@ public sealed partial class AresOnboardingTest
         var track = RMCOnboardingTrack.Corpsman;
         var room = await StartAssessedCourse(track, true);
         await CheckStep("ward-prep", 1, 4);
-        var ready = TaskWindow.FindControl<Button>("ReadyButton");
+        var ready = TaskPanel.FindControl<Button>("ReadyButton");
         Assert.That(ready.VisibleInTree, Is.True);
         await Click(ready);
         await AdvanceTime(2.5);
@@ -45,11 +45,15 @@ public sealed partial class AresOnboardingTest
             await PickUp(drug);
         await Walk(MoveButtons.Right, 0.15f);
         await CheckCue<Button>();
+        var fold = TaskPanel.FindControl<ContainerButton>("FoldButton");
+        await Click(fold);
+        Assert.That(ready.VisibleInTree, Is.True, "Folding the briefing must not hide the ready button");
         await Click(ready);
+        await Click(fold);
         await CheckStep("ward-active", 2, 4);
         Assert.That(Probe.Current?.Practice, Is.True);
         Assert.That(ready.VisibleInTree, Is.False);
-        Assert.That(TaskWindow.FindControl<ProgressBar>("Progress").VisibleInTree, Is.False);
+        Assert.That(TaskPanel.FindControl<ProgressBar>("Progress").VisibleInTree, Is.False);
         await AdvanceTime(8);
         var patient = await Objective();
         EntityUid stretcher = default;

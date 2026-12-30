@@ -132,14 +132,14 @@ public sealed partial class AresOnboardingTest
             Assert.That(Probe.Audio[0].Data, Is.EqualTo(SilentWav()));
             Assert.That(Probe.SawDecodedAudio, Is.True, "WAV never reached the client audio stream");
         });
-        await Click(TaskWindow.FindControl<Button>("RepeatButton"));
+        await Click(TaskPanel.FindControl<Button>("RepeatButton"));
         await AdvanceTime(0.2);
         await CheckNarration(first, 2);
         await Client.WaitAssertion(() =>
             Assert.That(Probe.Audio[1].PlaybackId, Is.Not.EqualTo(Probe.Audio[0].PlaybackId)));
-        await Click(TaskWindow.FindControl<Button>("VoiceButton"));
+        await Click(TaskPanel.FindControl<Button>("VoiceButton"));
         await AdvanceTime(0.25);
-        await Click(TaskWindow.FindControl<Button>("RepeatButton"));
+        await Click(TaskPanel.FindControl<Button>("RepeatButton"));
         await Client.WaitAssertion(() =>
         {
             Assert.That(Probe.Current!.Voice, Is.False);
