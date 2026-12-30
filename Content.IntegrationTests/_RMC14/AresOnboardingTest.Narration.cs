@@ -122,6 +122,7 @@ public sealed partial class AresOnboardingTest
     [TestCase(RMCOnboardingTrack.Corpsman, "ward-prep")]
     [TestCase(RMCOnboardingTrack.Deployment, "landing-roster")]
     [TestCase(RMCOnboardingTrack.Tactics, "tactics-kit")]
+    [TestCase(RMCOnboardingTrack.ZLevels, "z-brief")]
     [TestCase(RMCOnboardingTrack.Engineering, "engineer-kit")]
     [TestCase(RMCOnboardingTrack.HiveLife, "hive-birth")]
     [TestCase(RMCOnboardingTrack.CombatCastes, "castes-intro")]

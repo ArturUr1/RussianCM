@@ -15,6 +15,7 @@ using Content.Client.UserInterface.Systems.Actions.Controls;
 using Content.Client.UserInterface.Systems.Alerts.Controls;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Hands.Controls;
+using Content.Client.Verbs.UI;
 using Content.Client.Voting.UI;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared.Chat;
@@ -145,6 +146,13 @@ public sealed partial class RMCOnboardingSystem
         switch (cue.Focus)
         {
             case Focus.Objective:
+                if (cue.Element is { } verb)
+                {
+                    var text = Loc.GetString(verb);
+                    if (Find<VerbMenuElement>(_ui.RootControl, row => row.Verb?.Text == text) is { } option)
+                        return option;
+                }
+
                 return _task.Objective;
             case Focus.ActiveHand:
             case Focus.OtherHand:

@@ -989,3 +989,78 @@ rmc-onboarding-step-engineer-hold-hint = Follow the marker. Turn on the welder a
 rmc-onboarding-step-engineer-finish-title = Perimeter restored
 rmc-onboarding-step-engineer-finish-text = The line holds. Check the gate, reserve and barricades before handing over.
 rmc-onboarding-step-engineer-finish-hint = Coordinate activation with your leader. Check welder fuel and keep the landing zone clear.
+
+# CMU14: multi-deck training hangar.
+rmc-onboarding-track-z-levels = Z-levels
+rmc-onboarding-track-z-levels-desc = Look between floors, climb, shoot through a gap and descend.
+rmc-onboarding-z-upper = { $name } · Gallery
+rmc-onboarding-z-wheel-up = Hold { $key } and scroll up
+rmc-onboarding-z-wheel-down = Hold { $key } and scroll down
+rmc-onboarding-z-center = Return to the ring under the opening. Stop on the blue mark.
+rmc-onboarding-z-go-down = You are already upstairs. Use the marked ladder ({ $activate }) to return to the exercise.
+rmc-onboarding-z-go-up = You are downstairs. Walk back up the stairs on the left. Your progress is saved.
+rmc-onboarding-z-line = Return to the yellow mark on the gallery.
+rmc-onboarding-z-manual = Automatic vertical aim is off. Toggle downward fire ({ $aimDown }) and shoot the drone ({ $click }).
+rmc-onboarding-z-render = Adjacent decks are hidden. Enter cvar cmu.zlevels.render_enabled true in the game console.
+rmc-onboarding-z-faint = Outlines are hidden. Enter cvar cmu.zlevels.faint_upper_enabled true in the game console.
+rmc-onboarding-z-landing = Take another step north ({ $up }) to reach solid floor at the top of the stairs.
+rmc-onboarding-z-bind-wheel = Bind the view level wheel modifier in the controls settings
+rmc-onboarding-z-walk = Hold { $walk } and take a short step along the strip.
+rmc-onboarding-z-two-hands = Press { $use } with the rifle selected and your other hand free.
+rmc-onboarding-z-pacify = Leave combat mode to open the ladder menu.
+
+rmc-onboarding-step-z-brief-title = Two decks
+rmc-onboarding-step-z-brief-text = This training hangar has a gallery overhead. Each floor in the game is called a Z-level.
+rmc-onboarding-step-z-brief-hint = Notice the arrows on the floor. First look up at the gallery, then climb onto it.
+
+rmc-onboarding-step-z-opening-title = Under the opening
+rmc-onboarding-step-z-opening-text = Follow the arrows to the blue mark. The ceiling is open here.
+rmc-onboarding-step-z-opening-hint = Head north ({ $up }) to the gold ring. A solid ceiling blocks your view of the deck above.
+
+rmc-onboarding-step-z-glance-title = Glance up
+rmc-onboarding-step-z-glance-text = Press the eye icon. You can see the outline of the gallery while still aiming on your own floor.
+rmc-onboarding-step-z-glance-hint = Choose Look up on the action bar. Stay on the blue mark.
+
+rmc-onboarding-step-z-focus-title = Look one level up
+rmc-onboarding-step-z-focus-text = Look up one floor. Find the yellow markings on the gallery edge. Your aim now follows your view upward.
+rmc-onboarding-step-z-focus-hint = Move the pointer over the play area. { $lookUp }. Each step reveals the next visible level.
+
+rmc-onboarding-step-z-lower-title = Return to your floor
+rmc-onboarding-step-z-lower-text = Bring your view back to your floor and turn off the outline of the gallery.
+rmc-onboarding-step-z-lower-hint = { $lookDown }. Then press the eye icon again to clear the outline.
+
+rmc-onboarding-step-z-stairs-title = Take the stairs
+rmc-onboarding-step-z-stairs-text = Find the stairs on the left and walk up to the gallery.
+rmc-onboarding-step-z-stairs-hint = Go west ({ $left }), then north ({ $up }) along the arrows. Walk straight up the stairs without clicking.
+
+rmc-onboarding-step-z-edge-title = At the edge
+rmc-onboarding-step-z-edge-text = Walk slowly to the yellow mark on the gallery. You can fall if you cross the striped edge.
+rmc-onboarding-step-z-edge-hint = Hold { $walk } and move right ({ $right }) along the blue strip. Stop inside the ring.
+
+rmc-onboarding-step-z-wield-title = Firing position
+rmc-onboarding-step-z-wield-text = You have a loaded rifle. Wield it in both hands and enter combat mode.
+rmc-onboarding-step-z-wield-hint = Stay on the yellow mark. Check the hand slots at the bottom to see that both hands are in use.
+
+rmc-onboarding-step-z-fire-title = Fire down
+rmc-onboarding-step-z-fire-text = A training drone is on the lower floor. Hit it through the opening from the gallery edge.
+rmc-onboarding-step-z-fire-hint = Aim at the drone in the red ring and press { $click }. Your aim drops to the lower floor automatically.
+
+rmc-onboarding-step-z-safe-title = Cease fire
+rmc-onboarding-step-z-safe-text = Target hit. Leave combat mode. I will collect the training rifle before you descend.
+rmc-onboarding-step-z-safe-hint = Press the highlighted combat mode button on the action bar.
+
+rmc-onboarding-step-z-peek-title = Check the landing
+rmc-onboarding-step-z-peek-text = Check the landing below the ladder on the right. You can look down the ladder without leaving this floor.
+rmc-onboarding-step-z-peek-hint = Stand beside the ladder. Press { $secondary } on it and select Look down.
+
+rmc-onboarding-step-z-return-title = Back to your character
+rmc-onboarding-step-z-return-text = You can see the landing, but your marine is still on the gallery. Take a step to bring the camera back.
+rmc-onboarding-step-z-return-hint = Tap { $left } to return the view to your marine.
+
+rmc-onboarding-step-z-descend-title = Climb down
+rmc-onboarding-step-z-descend-text = Use the vertical ladder to descend. Wait until the climb is complete.
+rmc-onboarding-step-z-descend-hint = Point at the ladder and press { $activate } once. Stay beside it until the action finishes.
+
+rmc-onboarding-step-z-finish-title = Course complete
+rmc-onboarding-step-z-finish-text = You are back on the lower deck. Check the landing and warn your squad before changing floors.
+rmc-onboarding-step-z-finish-hint = Course credited. Use the eye and the wheel to look around. Use stairs or a ladder to change floors.

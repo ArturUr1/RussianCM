@@ -68,6 +68,8 @@ public sealed partial class RMCOnboardingSystem
         return lesson.Track switch
         {
             RMCOnboardingTrack.Deployment => true,
+            RMCOnboardingTrack.ZLevels => lesson.Stage != Stage.ZFire || target != lesson.Gear.Target ||
+                !OnTowerLine(lesson) || !Wielded(lesson) || !IsRifleShot(lesson, args.Origin, args.Source),
             RMCOnboardingTrack.Engineering => !lesson.Works.ApplyingDamage && args.Damage.AnyPositive(),
             RMCOnboardingTrack.CombatCastes => lesson.Sortie.Target == target,
             RMCOnboardingTrack.Tactics => !lesson.Range.Targets.Contains(target) ||

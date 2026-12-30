@@ -45,6 +45,8 @@ public sealed partial class RMCOnboardingSystem
         HiveOrder, HiveGather, HiveReturn, HiveFinish,
         CasteIntro, CastePick, CasteLurk, CasteFirst, CasteSecond,
         CasteBreak, CasteRecover, CasteFinish,
+        ZBrief, ZOpening, ZGlance, ZFocus, ZLower, ZStairs, ZEdge,
+        ZWield, ZFire, ZSafe, ZPeek, ZReturn, ZDescend, ZFinish,
     }
 
     private static readonly Dictionary<RMCOnboardingTrack, Course> Courses = new()
@@ -192,6 +194,23 @@ public sealed partial class RMCOnboardingSystem
             new(Stage.TacticGroup, "tactics-group"),
             new(Stage.TacticDefend, "tactics-defense"),
             new(Stage.TacticFinish, "tactics-finish", 9f),
+        ]),
+        [RMCOnboardingTrack.ZLevels] = new(1,
+        [
+            new(Stage.ZBrief, "z-brief", 7f),
+            new(Stage.ZOpening, "z-opening"),
+            new(Stage.ZGlance, "z-glance"),
+            new(Stage.ZFocus, "z-focus"),
+            new(Stage.ZLower, "z-lower"),
+            new(Stage.ZStairs, "z-stairs"),
+            new(Stage.ZEdge, "z-edge"),
+            new(Stage.ZWield, "z-wield"),
+            new(Stage.ZFire, "z-fire"),
+            new(Stage.ZSafe, "z-safe"),
+            new(Stage.ZPeek, "z-peek"),
+            new(Stage.ZReturn, "z-return"),
+            new(Stage.ZDescend, "z-descend"),
+            new(Stage.ZFinish, "z-finish", 9f),
         ]),
         [RMCOnboardingTrack.Engineering] = new(1,
         [

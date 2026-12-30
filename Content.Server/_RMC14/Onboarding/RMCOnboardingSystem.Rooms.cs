@@ -41,21 +41,16 @@ public sealed partial class RMCOnboardingSystem
             RMCOnboardingTrack.Predalien => "/Maps/CMU14/Onboarding/Predalien.yml",
             RMCOnboardingTrack.Deployment => "/Maps/CMU14/Onboarding/Deployment.yml",
             RMCOnboardingTrack.Tactics => "/Maps/CMU14/Onboarding/Tactics.yml",
+            RMCOnboardingTrack.ZLevels => "/Maps/CMU14/Onboarding/ZLevels.yml",
             RMCOnboardingTrack.Engineering => "/Maps/CMU14/Onboarding/Engineering.yml",
             RMCOnboardingTrack.HiveLife => "/Maps/CMU14/Onboarding/HiveLife.yml",
             RMCOnboardingTrack.CombatCastes => "/Maps/CMU14/Onboarding/CombatCastes.yml",
             _ => throw new ArgumentOutOfRangeException(nameof(lesson.Track)),
         });
-        var options = DeserializationOptions.Default with { InitializeMaps = true };
-        if (!_mapLoader.TryLoadMap(path, out var loadedMap, out var grids, options))
-            throw new InvalidOperationException($"Could not load {path}.");
-
-        lesson.Map = loadedMap.Value.Comp.MapId;
-        EnsureComp<RMCTrainingRoomComponent>(loadedMap.Value.Owner);
-        lesson.Grid = grids.Single().Owner;
         var name = Loc.GetString("rmc-onboarding-map-name", ("track", Loc.GetString(lesson.Track.LocName())));
-        _meta.SetEntityName(loadedMap.Value.Owner, name);
-        _meta.SetEntityName(lesson.Grid, name);
+        lesson.Grid = LoadDeck(path, name, out lesson.Map);
+        if (lesson.Track == RMCOnboardingTrack.ZLevels)
+            LinkUpperDeck(lesson, name);
 
         CollectPoints(lesson);
         var coords = Transform(lesson.Points[RMCTrainingPoint.Entry]).Coordinates;
@@ -65,7 +60,7 @@ public sealed partial class RMCOnboardingSystem
             : _stationSpawning.SpawnPlayerMob(coords, null, profile, null);
         EnsureComp<RMCTrainingActorComponent>(mob).User = lesson.Player.UserId;
         if (lesson.Track is RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Deployment or
-            RMCOnboardingTrack.Tactics or RMCOnboardingTrack.Engineering)
+            RMCOnboardingTrack.Tactics or RMCOnboardingTrack.Engineering or RMCOnboardingTrack.ZLevels)
             ApplyRiflemanSkills(mob);
         else if (lesson.Track == RMCOnboardingTrack.Medical)
             PrepareMedicine(lesson);
@@ -73,6 +68,22 @@ public sealed partial class RMCOnboardingSystem
         RemoveRadio(mob);
         lesson.Mind = _mind.CreateMind(lesson.Player.UserId, profile.Name);
         _mind.TransferTo(lesson.Mind, mob);
+    }
+
+    private EntityUid LoadDeck(ResPath path, string name, out MapId mapId)
+    {
+        var options = DeserializationOptions.Default with { InitializeMaps = true };
+        if (!_mapLoader.TryLoadMap(path, out var loadedMap, out var grids, options))
+            throw new InvalidOperationException($"Could not load {path}.");
+
+        mapId = loadedMap.Value.Comp.MapId;
+        EnsureComp<RMCTrainingRoomComponent>(loadedMap.Value.Owner);
+        var grid = grids.Single().Owner;
+        _meta.SetEntityName(loadedMap.Value.Owner, name);
+        if (grid != loadedMap.Value.Owner)
+            _meta.SetEntityName(grid, name);
+
+        return grid;
     }
 
     private void RemoveRadio(EntityUid mob)

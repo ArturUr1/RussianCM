@@ -993,3 +993,78 @@ rmc-onboarding-step-engineer-hold-hint = Следите за отметкой. �
 rmc-onboarding-step-engineer-finish-title = Рубеж восстановлен
 rmc-onboarding-step-engineer-finish-text = Оборона восстановлена. Перед передачей поста проверьте проход, резерв и состояние секций.
 rmc-onboarding-step-engineer-finish-hint = В бою согласуйте включение поддержки с командиром. Следите за топливом и держите посадочную площадку свободной.
+
+# CMU14: multi-deck training hangar.
+rmc-onboarding-track-z-levels = Z-уровни
+rmc-onboarding-track-z-levels-desc = Обзор этажей, подъём, стрельба через проём и спуск.
+rmc-onboarding-z-upper = { $name } · Галерея
+rmc-onboarding-z-wheel-up = Зажмите { $key } и прокрутите колесо вверх
+rmc-onboarding-z-wheel-down = Зажмите { $key } и прокрутите колесо вниз
+rmc-onboarding-z-center = Вернитесь в кольцо под проёмом. Остановитесь на синей метке.
+rmc-onboarding-z-go-down = Вы уже наверху. Спуститесь по отмеченной лестнице ({ $activate }) и вернитесь к заданию.
+rmc-onboarding-z-go-up = Вы внизу. Снова поднимитесь по ступеням слева. Задание сохранено.
+rmc-onboarding-z-line = Вернитесь к жёлтой метке на галерее.
+rmc-onboarding-z-manual = Автовыбор этажа выключен. Включите стрельбу вниз ({ $aimDown }) и выстрелите в дрона ({ $click }).
+rmc-onboarding-z-render = Соседние этажи скрыты. Введите в консоли игры cvar cmu.zlevels.render_enabled true
+rmc-onboarding-z-faint = Силуэты отключены. Введите в консоли игры cvar cmu.zlevels.faint_upper_enabled true
+rmc-onboarding-z-landing = Пройдите чуть дальше на север ({ $up }), чтобы сойти со ступеней на твёрдый пол.
+rmc-onboarding-z-bind-wheel = В настройках управления назначьте клавишу смены уровня взгляда колесом
+rmc-onboarding-z-walk = Сделайте короткий шаг вдоль полосы, удерживая { $walk }.
+rmc-onboarding-z-two-hands = Нажмите { $use }, когда винтовка в активной руке, а вторая свободна.
+rmc-onboarding-z-pacify = Для вызова меню лестницы выключите боевой режим.
+
+rmc-onboarding-step-z-brief-title = Два яруса
+rmc-onboarding-step-z-brief-text = Вы в учебном ангаре. Над вами галерея. Каждый этаж в игре называется зет-уровнем.
+rmc-onboarding-step-z-brief-hint = Посмотрите на стрелки у ног. Сначала осмотрим галерею снизу, затем поднимемся на неё.
+
+rmc-onboarding-step-z-opening-title = Под проёмом
+rmc-onboarding-step-z-opening-text = Пройдите по стрелкам на синюю метку. Здесь над вами открытый проём.
+rmc-onboarding-step-z-opening-hint = Идите на север ({ $up }) в золотое кольцо. Сквозь сплошной потолок верхний этаж не виден.
+
+rmc-onboarding-step-z-glance-title = Быстрый взгляд
+rmc-onboarding-step-z-glance-text = Нажмите на глаз. Появятся полупрозрачные очертания галереи. Вы всё ещё целитесь на своём этаже.
+rmc-onboarding-step-z-glance-hint = На панели действий выберите «Посмотреть вверх». Оставайтесь на синей метке.
+
+rmc-onboarding-step-z-focus-title = Обзор верхнего этажа
+rmc-onboarding-step-z-focus-text = Теперь посмотрите на этаж выше. Найдите край галереи с жёлтой разметкой. Вместе со взглядом вверх смещается и прицел.
+rmc-onboarding-step-z-focus-hint = Наведите курсор на игровое поле. { $lookUp }. На высоких картах каждый шаг открывает следующий видимый этаж.
+
+rmc-onboarding-step-z-lower-title = Верните обзор
+rmc-onboarding-step-z-lower-text = Опустите взгляд на свой этаж и выключите силуэт галереи.
+rmc-onboarding-step-z-lower-hint = { $lookDown }. Затем ещё раз нажмите на глаз, чтобы убрать силуэт.
+
+rmc-onboarding-step-z-stairs-title = Подъём по ступеням
+rmc-onboarding-step-z-stairs-text = Пройдите к ступеням слева и поднимитесь по ним на галерею.
+rmc-onboarding-step-z-stairs-hint = Идите на запад ({ $left }), затем на север ({ $up }) по стрелкам. По ступеням проходят без клика.
+
+rmc-onboarding-step-z-edge-title = У края проёма
+rmc-onboarding-step-z-edge-text = Подойдите шагом к жёлтой метке на краю галереи. За полосой можно сорваться вниз.
+rmc-onboarding-step-z-edge-hint = Удерживайте { $walk } и двигайтесь вправо ({ $right }) вдоль синей полосы. Остановитесь в кольце.
+
+rmc-onboarding-step-z-wield-title = Огневая позиция
+rmc-onboarding-step-z-wield-text = Я выдал вам заряженную винтовку. Возьмите её обеими руками и включите боевой режим.
+rmc-onboarding-step-z-wield-hint = Оставайтесь у жёлтой метки. Проверьте на панели внизу, что обе руки заняты.
+
+rmc-onboarding-step-z-fire-title = Огонь вниз
+rmc-onboarding-step-z-fire-text = Внизу учебный дрон. Попадите в него через проём с края галереи.
+rmc-onboarding-step-z-fire-hint = Наведите прицел на дрона в красном кольце и нажмите { $click }. Прицел сам опустится на этаж ниже.
+
+rmc-onboarding-step-z-safe-title = Прекратите огонь
+rmc-onboarding-step-z-safe-text = Попадание. Выключите боевой режим. Я заберу учебную винтовку перед спуском.
+rmc-onboarding-step-z-safe-hint = Нажмите подсвеченную кнопку боевого режима на панели действий.
+
+rmc-onboarding-step-z-peek-title = Проверьте спуск
+rmc-onboarding-step-z-peek-text = Проверьте площадку под лестницей справа. Это можно сделать, оставаясь на галерее.
+rmc-onboarding-step-z-peek-hint = Подойдите вплотную. Нажмите { $secondary } на лестнице и выберите «Посмотреть вниз».
+
+rmc-onboarding-step-z-return-title = Вернитесь к персонажу
+rmc-onboarding-step-z-return-text = Сейчас вы видите нижнюю площадку, а ваш боец остался на галерее. Сделайте шаг, чтобы вернуть камеру.
+rmc-onboarding-step-z-return-hint = Нажмите { $left } и отпустите. Камера вернётся к бойцу.
+
+rmc-onboarding-step-z-descend-title = Спуск по лестнице
+rmc-onboarding-step-z-descend-text = Спуститесь по вертикальной лестнице. Дождитесь окончания спуска.
+rmc-onboarding-step-z-descend-hint = Наведите курсор на лестницу и нажмите { $activate } один раз. Оставайтесь рядом до конца действия.
+
+rmc-onboarding-step-z-finish-title = Маршрут пройден
+rmc-onboarding-step-z-finish-text = Вы снова на нижней палубе. Перед выходом на другой этаж проверьте площадку и предупредите отделение.
+rmc-onboarding-step-z-finish-hint = Зачёт получен. Для обзора используйте глаз и колесо. Для перехода между этажами ищите ступени или лестницу.

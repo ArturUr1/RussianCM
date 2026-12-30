@@ -225,8 +225,8 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             }
 
             _highlight.Target = target;
-            _highlight.Hostile = ev.Key == "military-drone" && ev.Focus != RMCOnboardingFocus.Item &&
-                                ev.Focus != RMCOnboardingFocus.Vendor;
+            _highlight.Hostile = ev.Key == "military-drone" && ev.Focus is not (RMCOnboardingFocus.Item or RMCOnboardingFocus.Vendor)
+                                 || ev.Key == "z-fire" && ev.Focus == RMCOnboardingFocus.None;
         }
         else
             RemoveHighlight();

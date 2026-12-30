@@ -27,6 +27,7 @@ public sealed partial class AresOnboardingTest
     [TestCase(RMCOnboardingTrack.Medical)]
     [TestCase(RMCOnboardingTrack.Requisitions)]
     [TestCase(RMCOnboardingTrack.Corpsman)]
+    [TestCase(RMCOnboardingTrack.ZLevels)]
     public async Task PrivateDeckRemainsBreathableAndOutOfRound(RMCOnboardingTrack track)
     {
         var player = ServerSession!;

@@ -92,7 +92,7 @@ public sealed partial class RMCOnboardingSystem
         keys.Channels.Contains(AlphaRadio);
 
     private bool Near(Lesson lesson, EntityUid target, float radius = 1.4f) =>
-        target.Valid && !TerminatingOrDeleted(target) && Transform(target).MapID == lesson.Map &&
+        target.Valid && !TerminatingOrDeleted(target) && Transform(target).MapID == Transform(lesson.Mob).MapID &&
         Vector2.DistanceSquared(_transform.GetWorldPosition(lesson.Mob), _transform.GetWorldPosition(target)) <= radius * radius;
 
     private bool At(Lesson lesson, int x, int y, float radius = 0.85f) =>

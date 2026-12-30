@@ -19,6 +19,7 @@ public enum RMCOnboardingTrack : byte
     Engineering,
     HiveLife,
     CombatCastes,
+    ZLevels,
 }
 
 public enum RMCOnboardingCategory : byte
@@ -37,6 +38,7 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.Medical,
         RMCOnboardingTrack.Deployment,
         RMCOnboardingTrack.Tactics,
+        RMCOnboardingTrack.ZLevels,
         RMCOnboardingTrack.Engineering,
         RMCOnboardingTrack.Requisitions,
         RMCOnboardingTrack.Corpsman,
@@ -49,7 +51,7 @@ public static class RMCOnboardingTracks
     public static RMCOnboardingCategory Category(this RMCOnboardingTrack track) => track switch
     {
         RMCOnboardingTrack.FullNewbie or RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Medical
-            or RMCOnboardingTrack.Deployment or RMCOnboardingTrack.Tactics => RMCOnboardingCategory.Basic,
+            or RMCOnboardingTrack.Deployment or RMCOnboardingTrack.Tactics or RMCOnboardingTrack.ZLevels => RMCOnboardingCategory.Basic,
         RMCOnboardingTrack.Engineering or RMCOnboardingTrack.Requisitions or RMCOnboardingTrack.Corpsman
             => RMCOnboardingCategory.Specialists,
         RMCOnboardingTrack.HiveLife or RMCOnboardingTrack.Drone or RMCOnboardingTrack.CombatCastes
@@ -68,6 +70,7 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.Predalien => "predalien",
         RMCOnboardingTrack.Deployment => "deployment",
         RMCOnboardingTrack.Tactics => "tactics",
+        RMCOnboardingTrack.ZLevels => "z-levels",
         RMCOnboardingTrack.Engineering => "engineering",
         RMCOnboardingTrack.HiveLife => "hive-life",
         RMCOnboardingTrack.CombatCastes => "combat-castes",

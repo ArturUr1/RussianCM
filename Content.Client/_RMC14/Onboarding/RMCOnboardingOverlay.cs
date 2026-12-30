@@ -1,5 +1,6 @@
 // CMU14: RuCM A.R.E.S. training.
 using System.Numerics;
+using Content.Client.CMU14.ZLevels.Core;
 using Robust.Client.Graphics;
 using Robust.Shared.Containers;
 using Robust.Shared.Enums;
@@ -17,11 +18,21 @@ public sealed class RMCOnboardingOverlay(IEntityManager entities) : Overlay
     {
         if (!entities.TryGetEntity(Target, out var uid)
             || !entities.TryGetComponent<TransformComponent>(uid, out var transform)
-            || transform.MapID != args.MapId
             || entities.System<SharedContainerSystem>().IsEntityInContainer(uid.Value))
             return;
 
         var position = entities.System<SharedTransformSystem>().GetWorldPosition(transform);
+        if (transform.MapID != args.MapId)
+        {
+            // Use the same camera rotation and depth as other world labels. Only the
+            // assigned target in the firing lane may be marked through the opening.
+            if (!Hostile || !entities.System<CMUClientZLevelsSystem>()
+                    .TryGetSpeechBubbleZOffset(uid.Value, out var offset, transform))
+                return;
+
+            position -= offset;
+        }
+
         var handle = args.WorldHandle;
         var amber = Hostile ? new Color(1f, 0.27f, 0.22f) : new Color(1f, 0.79f, 0.23f);
         handle.DrawCircle(position, 0.68f, Color.Black.WithAlpha(0.65f), false);

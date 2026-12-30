@@ -289,7 +289,7 @@ public sealed partial class AresOnboardingTest
             await Server.WaitPost(() =>
             {
                 var pos = Xform(Student).Coordinates.Position;
-                reached = direction switch
+                reached = (direction & MoveButtons.AnyDirection) switch
                 {
                     MoveButtons.Right => pos.X >= goal,
                     MoveButtons.Up => pos.Y >= goal,

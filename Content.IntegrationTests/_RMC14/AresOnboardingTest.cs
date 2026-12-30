@@ -326,6 +326,7 @@ public sealed partial class AresOnboardingTest : GameTest
 
     [TestCase(RMCOnboardingTrack.FullNewbie, "welcome", "medical-welcome")]
     [TestCase(RMCOnboardingTrack.Deployment, "landing-roster", "landing-roster")]
+    [TestCase(RMCOnboardingTrack.ZLevels, "z-brief", "z-brief")]
     [TestCase(RMCOnboardingTrack.HiveLife, "hive-birth", "hive-birth")]
     public async Task TwoStudentsUseSeparateRoomsAndRespectServerCapacity(RMCOnboardingTrack course, string first, string otherKey)
     {
@@ -387,7 +388,7 @@ public sealed partial class AresOnboardingTest : GameTest
                 var other = Server.PlayerMan.Sessions.Single(x => x.Name == "ares_second");
                 Assert.That(other.AttachedEntity, Is.Null, "limit ignored");
                 firstRoom = SEntMan.GetComponent<TransformComponent>(firstUser.AttachedEntity!.Value).MapID;
-                Assert.That(maps.GetAllMapIds().Except(initial), Is.EquivalentTo(new[] { firstRoom }));
+                Assert.That(maps.GetAllMapIds().Except(initial), Is.EquivalentTo(LessonMaps(Student, course)));
                 Server.CfgMan.SetCVar(RMCCVars.RMCOnboardingMaxSessions, 2);
             });
             await SecondRequest();
@@ -396,7 +397,8 @@ public sealed partial class AresOnboardingTest : GameTest
                 secondMob = Server.PlayerMan.Sessions.Single(x => x.Name == "ares_second").AttachedEntity!.Value;
                 secondRoom = SEntMan.GetComponent<TransformComponent>(secondMob).MapID;
                 Assert.That(secondRoom, Is.Not.EqualTo(firstRoom));
-                Assert.That(maps.GetAllMapIds().Except(initial), Is.EquivalentTo(new[] { firstRoom, secondRoom }));
+                Assert.That(maps.GetAllMapIds().Except(initial), Is.EquivalentTo(
+                    LessonMaps(Student, course).Concat(LessonMaps(secondMob, otherCourse))));
             });
             await Client.WaitAssertion(() =>
                 Assert.That(ReadTask(Client.ResolveDependency<IUserInterfaceManager>()),
@@ -456,6 +458,7 @@ public sealed partial class AresOnboardingTest : GameTest
             {
                 Assert.That(maps.MapExists(firstRoom), Is.False);
                 Assert.That(maps.MapExists(secondRoom), Is.True);
+                Assert.That(maps.GetAllMapIds().Except(initial), Is.EquivalentTo(LessonMaps(secondMob, otherCourse)));
                 Assert.That(SEntMan.EntityExists(secondMob), Is.True);
                 Assert.That(Server.PlayerMan.Sessions.Single(x => x.Name == "ares_second").AttachedEntity, Is.EqualTo(secondMob));
             });
@@ -485,6 +488,7 @@ public sealed partial class AresOnboardingTest : GameTest
     [TestCase(RMCOnboardingTrack.Predalien, false)]
     [TestCase(RMCOnboardingTrack.Deployment, false)]
     [TestCase(RMCOnboardingTrack.Tactics, false)]
+    [TestCase(RMCOnboardingTrack.ZLevels, true)]
     [TestCase(RMCOnboardingTrack.Engineering, true)]
     [TestCase(RMCOnboardingTrack.HiveLife, true)]
     [TestCase(RMCOnboardingTrack.CombatCastes, false)]
@@ -526,7 +530,7 @@ public sealed partial class AresOnboardingTest : GameTest
             map = SEntMan.GetComponent<TransformComponent>(mob).MapID;
             Assert.That(map, Is.Not.EqualTo(MapId.Nullspace));
             Assert.That(initial, Does.Not.Contain(map));
-            Assert.That(maps.GetAllMapIds().Except(initial).ToArray(), Is.EquivalentTo(new[] { map }));
+            Assert.That(maps.GetAllMapIds().Except(initial).ToArray(), Is.EquivalentTo(LessonMaps(mob, track)));
         });
         var panel = PanelFor(ui);
         Assert.That(panel.FindControl<Label>("TitleLabel").Text, Is.Not.Empty);
@@ -537,6 +541,7 @@ public sealed partial class AresOnboardingTest : GameTest
             Assert.That(session.AttachedEntity, Is.Null, "should detach student");
             Assert.That(SEntMan.EntityExists(mob), Is.False, "character leaked");
             Assert.That(maps.MapExists(map), Is.False, "map leaked");
+            Assert.That(maps.GetAllMapIds(), Is.EquivalentTo(initial));
             Assert.That(ticker.PlayerGameStatuses[session.UserId], Is.EqualTo(PlayerGameStatus.NotReadyToPlay));
         });
         await Client.WaitAssertion(() =>

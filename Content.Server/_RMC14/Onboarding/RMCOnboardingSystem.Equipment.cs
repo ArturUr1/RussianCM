@@ -226,7 +226,7 @@ public sealed partial class RMCOnboardingSystem
             lesson.Range.Targets.Contains(target.Owner) && IsRifleShot(lesson, args.Origin, args.Tool))
             lesson.Range.Hits++;
 
-        if (target.Owner == lesson.Gear.Target && lesson.Stage == Stage.Drone &&
+        if (target.Owner == lesson.Gear.Target && lesson.Stage is Stage.Drone or Stage.ZFire &&
             IsRifleShot(lesson, args.Origin, args.Tool))
             lesson.Gear.Shot = true;
     }

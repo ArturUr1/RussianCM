@@ -84,6 +84,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public bool Finished => !Practice && Index + 1 == Course.StepCount;
         public MapId Map = MapId.Nullspace;
         public EntityUid Grid;
+        public TrainingTower? Tower;
         public readonly Dictionary<RMCTrainingPoint, EntityUid> Points = new();
         public EntityUid Mob;
         public EntityUid Mind;
@@ -116,6 +117,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         InitializeXenoTraining();
         InitializeSupply();
         InitializeExercises();
+        InitializeTower();
     }
 
     public override void Shutdown()
@@ -141,7 +143,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             return;
 
         var completed = GetProgress(player.UserId);
-        var tracks = Array.ConvertAll(RMCOnboardingTracks.Default,
+        var tracks = Array.ConvertAll(Array.FindAll(RMCOnboardingTracks.Default, CourseEnabled),
             track => new RMCOnboardingTrackStatus(track, completed.Contains(track), Courses[track].StepCount));
         var ready = _gameTicker.PlayerGameStatuses[player.UserId] == PlayerGameStatus.ReadyToPlay;
         RaiseNetworkEvent(new RMCOnboardingOfferEvent(tracks, ready), player.Channel);
@@ -150,7 +152,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     private void OnSelectTrack(RMCOnboardingSelectTrackEvent ev, EntitySessionEventArgs args)
     {
         var player = args.SenderSession;
-        if (!CanStart(player) || !Courses.ContainsKey(ev.Track))
+        if (!CanStart(player) || !Courses.ContainsKey(ev.Track) || !CourseEnabled(ev.Track))
             return;
 
         if (_nextStart.TryGetValue(player.UserId, out var next) && _timing.RealTime < next)
@@ -211,7 +213,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 End(lesson, lesson.Finished ? "complete" : "exit");
                 break;
             case RMCOnboardingAction.Restart:
-                if (!_config.GetCVar(RMCCVars.RMCOnboardingEnabled) ||
+                if (!_config.GetCVar(RMCCVars.RMCOnboardingEnabled) || !CourseEnabled(lesson.Track) ||
                     _timing.RealTime < _nextStart.GetValueOrDefault(player.UserId))
                 {
                     _chat.DispatchServerMessage(player, Loc.GetString("rmc-onboarding-wait"));
@@ -252,7 +254,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         {
             if (lesson.ExitRequested || !_config.GetCVar(RMCCVars.RMCOnboardingEnabled) || !_map.MapExists(lesson.Map) ||
                 TerminatingOrDeleted(lesson.Mob) || lesson.Player.AttachedEntity != lesson.Mob ||
-                Transform(lesson.Mob).MapID != lesson.Map)
+                !IsInTrainingRoom(lesson))
             {
                 End(lesson, "interrupted");
                 continue;
@@ -297,6 +299,8 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             UpdateDeployment(lesson);
         if (lesson.Track == RMCOnboardingTrack.Tactics)
             UpdateTactics(lesson);
+        if (lesson.Track == RMCOnboardingTrack.ZLevels)
+            UpdateTower(lesson);
         if (lesson.Track == RMCOnboardingTrack.Engineering)
             UpdateEngineering(lesson);
 
@@ -329,6 +333,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             RMCOnboardingTrack.Requisitions => CheckSupply(lesson),
             RMCOnboardingTrack.Deployment => CheckDeployment(lesson),
             RMCOnboardingTrack.Tactics => CheckTactics(lesson),
+            RMCOnboardingTrack.ZLevels => CheckTower(lesson),
             RMCOnboardingTrack.Engineering => CheckEngineering(lesson),
             RMCOnboardingTrack.HiveLife => CheckHiveLife(lesson),
             RMCOnboardingTrack.CombatCastes => CheckCombatCastes(lesson),
@@ -347,6 +352,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         RMCOnboardingTrack.Corpsman => WardGuidance(lesson),
         RMCOnboardingTrack.Deployment => DeploymentGuidance(lesson),
         RMCOnboardingTrack.Tactics => TacticsGuidance(lesson),
+        RMCOnboardingTrack.ZLevels => TowerGuidance(lesson),
         RMCOnboardingTrack.Engineering => EngineeringGuidance(lesson),
         RMCOnboardingTrack.HiveLife => HiveLifeGuidance(lesson),
         RMCOnboardingTrack.CombatCastes => CombatCastesGuidance(lesson),
@@ -387,6 +393,9 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 break;
             case RMCOnboardingTrack.Tactics:
                 EnterTactics(lesson);
+                break;
+            case RMCOnboardingTrack.ZLevels:
+                EnterTower(lesson);
                 break;
             case RMCOnboardingTrack.Engineering:
                 EnterEngineering(lesson);
@@ -481,6 +490,8 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
         if (lesson.Map != MapId.Nullspace && _map.MapExists(lesson.Map))
             _map.QueueDeleteMap(lesson.Map);
+        if (lesson.Tower is { } tower)
+            DeleteTower(tower);
 
         if (returnToLobby && player.Status == SessionStatus.InGame && player.AttachedEntity == null)
             _gameTicker.ReturnPlayerToLobby(player);
