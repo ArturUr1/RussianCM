@@ -47,6 +47,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.Random;
 
@@ -1260,6 +1261,7 @@ public sealed partial class DropshipTacticalLandSystem
         {
             blockers = hover.CollisionBlockers;
             blockers.Clear();
+            hover.FlightCandidateBounds.Clear();
         }
         else
         {
@@ -1325,7 +1327,7 @@ public sealed partial class DropshipTacticalLandSystem
             {
                 var candidates = flightTerrainCandidates!;
                 var sampleBounds = Box2.UnitCentered.Scale(0.98f).Translated(sample);
-                var sampleWorldBounds = new Box2Rotated(sampleBounds, targetRotation, sample);
+                var sampleWorldBounds = new Box2Rotated(sampleBounds, targetRotation, sample).CalcBoundingBox();
 
                 // Thin anchored fixtures such as raised platform edges can be
                 // omitted by the swept overlap when their anchor tile is an
@@ -1373,10 +1375,14 @@ public sealed partial class DropshipTacticalLandSystem
                     if (!anchored && !HasComp<VehicleSmashableComponent>(candidate))
                         continue;
 
-                    var worldPosition = _transform.GetWorldPosition(candidateXform);
-                    var candidateBounds = _entityLookup.GetWorldAABB(candidate);
+                    if (!flightHover.FlightCandidateBounds.TryGetValue(candidate, out var candidateBounds))
+                    {
+                        candidateBounds = _entityLookup.GetWorldAABB(candidate, candidateXform);
+                        flightHover.FlightCandidateBounds.Add(candidate, candidateBounds);
+                    }
+
                     GunshipCollisionNarrowphaseChecksMetric.Inc();
-                    if (!candidateBounds.Intersects(sampleWorldBounds.CalcBoundingBox()))
+                    if (!candidateBounds.Intersects(sampleWorldBounds))
                     {
                         continue;
                     }
@@ -1385,6 +1391,7 @@ public sealed partial class DropshipTacticalLandSystem
                         candidateXform.GridUid == targetMap &&
                         !flightHover.FlightTerrainAnchors.ContainsKey(candidate))
                     {
+                        var worldPosition = _transform.GetWorldPosition(candidateXform);
                         var localPosition = Vector2.Transform(worldPosition, Transform(targetMap).InvLocalMatrix);
                         var localRotation = _transform.GetWorldRotation(candidateXform) - groundRotation;
                         flightHover.FlightTerrainAnchors.Add(candidate,
@@ -1402,12 +1409,8 @@ public sealed partial class DropshipTacticalLandSystem
                 // terrain-adoption cache, but still retain the tile blocker.
                 foreach (var anchored in _map.GetAnchoredEntities(targetMap, targetGrid, targetTile.GridIndices))
                 {
-                    if (!TryComp(anchored, out FixturesComponent? fixtures) ||
-                        !fixtures.Fixtures.Values.Any(fixture =>
-                            fixture.Hard && (fixture.CollisionLayer & (int) blockMask) != 0))
-                    {
+                    if (!IsHardFlightCandidate(anchored, blockMask))
                         continue;
-                    }
 
                     blockers.Add(anchored);
                     foundPhysicalBlocker = true;
@@ -1502,6 +1505,7 @@ public sealed partial class DropshipTacticalLandSystem
         if (TerminatingOrDeleted(candidate) ||
             !TryComp(candidate, out TransformComponent? xform) ||
             !xform.Anchored && !HasComp<VehicleSmashableComponent>(candidate) ||
+            !TryComp(candidate, out PhysicsComponent? body) || !body.CanCollide ||
             !TryComp(candidate, out FixturesComponent? fixtures))
         {
             return false;

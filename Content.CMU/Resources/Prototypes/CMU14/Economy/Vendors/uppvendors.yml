@@ -439,6 +439,12 @@
       - id: AU14BeltMedicBagUPP
         recommended: true
       - id: AU14BeltMedicalUPP
+    - name: Surgical Webbing
+      entries:
+      - id: CMWebbingSurgicalGreen
+        amount: 5
+      - id: CMWebbingSurgicalBlue
+        amount: 5
     - name: General Medical Supplies
       entries:
       - id: CMUSynthBloodPackFull
@@ -1154,12 +1160,16 @@
     sections:
     - name: Weapons
       entries:
+      - id: CMUWeaponRifleType317
+        amount: 2
       - id: RMCWeaponSMGType19
         amount: 2
       - id: RMCWeaponPistolT74
         amount: 2
     - name: Ammunition
       entries:
+      - id: CMUMagazineSMGLW317
+        amount: 12
       - id: RMCMagazineSMGType19
         amount: 12
       - id: RMCMagazinePistolT73
@@ -1423,22 +1433,18 @@
         amount: 10
     - name: special issue firearms
       entries:
-      # RuMC edit start
-      # - id: AU14KitUPPMarksmanType88
-      #   amount: 1
-      - id: RMCType88SniperRifle
+      - id: CMUKitWeaponType317
+        amount: 4
+      - id: AU14KitUPPMarksmanType88
         amount: 1
-      # RuMC edit end
       - id: RMCWeaponRifleType71
         amount: 6
       - id: RMCWeaponRifleType71C
-        amount: 2
+        amount: 3
       - id: RMCWeaponRifleAK4047
-        amount: 3 # RuMC edit: 6 -> 3
-      - id: RuMCWeaponRifleAK7074
-        amount: 2
+        amount: 10
       - id: RuMCRifleVAL
-        amount: 1 # RuMC edit: 2 -> 1
+        amount: 2
       - id: RMCWeaponPistolNP92Empty
         amount: 15
       - id: RMCWeaponPistolNPZ92
@@ -1448,7 +1454,7 @@
       - id: RMCWeaponSMGType19
         amount: 3
       - id: RMCWeaponShotgunType23
-        amount: 1 # RuMC edit: 3 -> 1
+        amount: 3
       - id: RuMCUTES-CCase
         amount: 1
     - name: primary ammunition
@@ -1499,10 +1505,6 @@
         amount: 25
       - id: RMCMagazineSMGType64
         amount: 200
-      # RuMC edit start
-      - id: RMCMagazineSniperType88
-        amount: 20
-      # RuMC edit end
     - name: secondary ammunition
       entries:
       - id: RMCMagazinePistolT73
@@ -1554,6 +1556,8 @@
       #RuMCBoxBulletsRifleAG80AP
       #RuMCBoxBulletsRifle10x24mmAP
       #RuMCBoxBulletsRifleType71AP
+      #
+      #
     - name: explosives
       entries:
       - id: CMUBoxGrenadeTraining
@@ -1658,12 +1662,12 @@
         amount: 5
       - id: RMCPouchShotgunLarge
         amount: 5
-    - name: Garment
+    - name: Helmet
       entries:
       - id: RuMCUPPNavalInfantryHeavyHelmet
         amount: 2
       - id: RuMCUPPNavalInfantryHeavyHelmet2
-        amount: 4
+        amount: 2
     - name: Devices
       entries:
       - id: AU14PowerCellSmartgunUPP
@@ -1690,7 +1694,7 @@
         amount: 15
     - name: Radio Equipment
       entries:
-      - id: RuMCANPRC117GRadioIssuedBare # RuMC edit
+      - id: ANPRC117GRadio
         amount: 3
       - id: ANPRCWhipAntenna
         amount: 3

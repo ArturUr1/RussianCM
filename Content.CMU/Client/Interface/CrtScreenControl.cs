@@ -63,6 +63,9 @@ public sealed partial class CrtScreenControl : Control
 
     public float? LocalIntensity { get; set; }
 
+    /// <summary>Scales the player's effect intensity, for a screen that should be quieter than the rest.</summary>
+    public float Strength { get; set; } = 1f;
+
     /// <summary>
     ///     Seconds between roll bars; null falls through to the cvar. Overridable for the same reason
     ///     as the two above: the shipped 19s is right for a surface being used and far too slow for
@@ -135,6 +138,7 @@ public sealed partial class CrtScreenControl : Control
         && Visible
         && PixelSize.X > 0 && PixelSize.Y > 0
         && (Force || StyleNano.CrtUiEnabled)
+        && Strength > 0f
         && (LocalIntensity ?? _cfg.GetCVar(CCVars.CMUCrtEffectIntensity)) > 0f
         && _cfg.GetCVar(CCVars.CMUCrtMenuEffect);
 
@@ -163,7 +167,7 @@ public sealed partial class CrtScreenControl : Control
     {
         if (Source == null || !Drawing)
             return;
-        LastError = _cmuCapture.Draw(Source, renderHandle, true, false, 1, LocalIntensity)
+        LastError = _cmuCapture.Draw(Source, renderHandle, true, false, Strength, LocalIntensity)
             ? null : "CRT capture unavailable";
     }
 

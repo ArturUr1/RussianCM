@@ -494,12 +494,19 @@ public sealed class CMUWorkingJoeHostileTest
             if (doubleDoor)
                 entMan.SpawnEntity(doorProto, map.GridCoords.Offset(new Vector2(0.5f, 1.5f)));
 
-            joe = entMan.SpawnEntity("CMUMobWorkingJoeHostile", map.GridCoords.Offset(new Vector2(-4.5f, 0.5f)));
+            // Test prying during a chase, independent of idle wandering at the nine-tile vision limit.
+            joe = entMan.SpawnEntity("CMUMobWorkingJoeHostile", map.GridCoords.Offset(new Vector2(-3.5f, 0.5f)));
+            human = entMan.SpawnEntity("CMMobHuman", map.GridCoords.Offset(new Vector2(3.5f, 0.5f)));
             // Allow one door refusal cooldown in addition to the approach, pry and crossing.
             var backoff = entMan.GetComponent<CMUHostileWorkingJoeComponent>(joe).DoorBackoff;
             timeoutTicks = (int) Math.Ceiling((backoff.TotalSeconds + 10) * server.Timing.TickRate);
-            human = entMan.SpawnEntity("CMMobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
             entMan.System<SharedTransformSystem>().AnchorEntity(human);
+            entMan.System<NpcFactionSystem>().AggroEntity(joe, human);
+            entMan.GetComponent<HTNComponent>(joe).Blackboard.SetValue("Target", human);
+
+            // The rare maintenance jack can force doors without using the ordinary crowbar.
+            entMan.GetComponent<CMUHostileWorkingJoeComponent>(joe).PendingWeapon = null;
+            Assert.That(entMan.System<NPCSteeringSystem>().FindPryingTool(joe), Is.Not.Null);
         });
 
         var through = false;

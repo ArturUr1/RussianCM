@@ -9,6 +9,8 @@ using Content.Shared.Alert;
 using Content.Shared.IgnitionSource;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
+using Content.Shared.PowerCell;
+using Content.Shared.PowerCell.Components;
 using Content.Shared.Popups;
 using Content.Shared.Rounding;
 using Content.Shared.Toggleable;
@@ -28,6 +30,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private PowerCellSystem _powerCell = default!;
     [Dependency] private SkillsSystem _skills = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private VisorSystem _visor = default!;
@@ -48,6 +51,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
         SubscribeLocalEvent<NightVisionItemComponent, ComponentRemove>(OnNightVisionItemRemove);
         SubscribeLocalEvent<NightVisionItemComponent, EntityTerminatingEvent>(OnNightVisionItemTerminating);
         SubscribeLocalEvent<NightVisionItemComponent, GetVerbsEvent<AlternativeVerb>>(OnNightVisionItemGetAltVerbs);
+        SubscribeLocalEvent<NightVisionItemComponent, PowerCellSlotEmptyEvent>(OnNightVisionPowerEmpty);
 
         SubscribeLocalEvent<NightVisionVisorComponent, ActivateVisorEvent>(OnNightVisionActivate);
         SubscribeLocalEvent<NightVisionVisorComponent, DeactivateVisorEvent>(OnNightVisionDeactivate);
@@ -279,6 +283,13 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
     {
         DisableNightVisionItem(item, item.Comp.User);
 
+        if (HasComp<PowerCellDrawComponent>(item) &&
+            HasComp<PowerCellSlotComponent>(item) &&
+            !_powerCell.HasDrawCharge(item.Owner, user))
+        {
+            return;
+        }
+
         if (item.Comp.Skills != null && !_skills.HasAllSkills(user, item.Comp.Skills))
         {
             _popup.PopupEntity(Loc.GetString("rmc-skills-hud-toggle"), user, user, PopupType.MediumCaution);
@@ -373,6 +384,8 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
 
         Dirty(item);
         _actions.SetToggled(item.Comp.Action, true);
+        if (HasComp<PowerCellDrawComponent>(item))
+            _powerCell.SetDrawEnabled(item.Owner, true);
     }
 
     /// <summary>
@@ -416,6 +429,9 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
 
     public void DisableNightVisionItem(Entity<NightVisionItemComponent> item, EntityUid? user)
     {
+        if (HasComp<PowerCellDrawComponent>(item))
+            _powerCell.SetDrawEnabled(item.Owner, false);
+
         _actions.SetToggled(item.Comp.Action, false);
 
         item.Comp.User = null;
@@ -466,6 +482,17 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
         item.Comp.PreviousNoiseStrength = 0.04f;
         item.Comp.PreviousVignetteStrength = 3.168f;
         Dirty(item);
+    }
+
+    private void OnNightVisionPowerEmpty(Entity<NightVisionItemComponent> item, ref PowerCellSlotEmptyEvent args)
+    {
+        if (!HasComp<PowerCellDrawComponent>(item) ||
+            item.Comp.User is not { } user)
+        {
+            return;
+        }
+
+        DisableNightVisionItem(item, user);
     }
 
     private void ToggleNightVisionItemMode(Entity<NightVisionItemComponent> item, EntityUid user)
