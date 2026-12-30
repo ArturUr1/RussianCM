@@ -14,6 +14,18 @@ public enum RMCOnboardingTrack : byte
     Corpsman,
     Drone,
     Predalien,
+    Deployment,
+    Tactics,
+    Engineering,
+    HiveLife,
+    CombatCastes,
+}
+
+public enum RMCOnboardingCategory : byte
+{
+    Basic,
+    Specialists,
+    Xenos,
 }
 
 public static class RMCOnboardingTracks
@@ -23,11 +35,27 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.FullNewbie,
         RMCOnboardingTrack.MilitaryEquipment,
         RMCOnboardingTrack.Medical,
+        RMCOnboardingTrack.Deployment,
+        RMCOnboardingTrack.Tactics,
+        RMCOnboardingTrack.Engineering,
         RMCOnboardingTrack.Requisitions,
         RMCOnboardingTrack.Corpsman,
+        RMCOnboardingTrack.HiveLife,
         RMCOnboardingTrack.Drone,
+        RMCOnboardingTrack.CombatCastes,
         RMCOnboardingTrack.Predalien,
     ];
+
+    public static RMCOnboardingCategory Category(this RMCOnboardingTrack track) => track switch
+    {
+        RMCOnboardingTrack.FullNewbie or RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Medical
+            or RMCOnboardingTrack.Deployment or RMCOnboardingTrack.Tactics => RMCOnboardingCategory.Basic,
+        RMCOnboardingTrack.Engineering or RMCOnboardingTrack.Requisitions or RMCOnboardingTrack.Corpsman
+            => RMCOnboardingCategory.Specialists,
+        RMCOnboardingTrack.HiveLife or RMCOnboardingTrack.Drone or RMCOnboardingTrack.CombatCastes
+            or RMCOnboardingTrack.Predalien => RMCOnboardingCategory.Xenos,
+        _ => throw new ArgumentOutOfRangeException(nameof(track)),
+    };
 
     public static string Key(this RMCOnboardingTrack track) => track switch
     {
@@ -38,6 +66,11 @@ public static class RMCOnboardingTracks
         RMCOnboardingTrack.Corpsman => "corpsman",
         RMCOnboardingTrack.Drone => "drone",
         RMCOnboardingTrack.Predalien => "predalien",
+        RMCOnboardingTrack.Deployment => "deployment",
+        RMCOnboardingTrack.Tactics => "tactics",
+        RMCOnboardingTrack.Engineering => "engineering",
+        RMCOnboardingTrack.HiveLife => "hive-life",
+        RMCOnboardingTrack.CombatCastes => "combat-castes",
         _ => throw new ArgumentOutOfRangeException(nameof(track)),
     };
 
@@ -101,6 +134,12 @@ public enum RMCOnboardingFocus : byte
     Action,
     Alert,
     Ready,
+    Radio,
+    Evolution,
+    Construction,
+    FireMode,
+    Ammunition,
+    Buckled,
 }
 
 /// <summary>One private instruction. The token invalidates controls from an old step or room.</summary>

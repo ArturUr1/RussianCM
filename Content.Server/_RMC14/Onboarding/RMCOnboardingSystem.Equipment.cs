@@ -201,6 +201,12 @@ public sealed partial class RMCOnboardingSystem
         if (!_sessions.TryGetValue(target.Comp.User, out var lesson))
             return;
 
+        if (ExerciseBlocksDamage(lesson, target.Owner, ref args))
+        {
+            args.Cancelled = true;
+            return;
+        }
+
         // A premature punch or the bayonet in the boots must not make a lesson impossible.
         if (target.Owner == lesson.Gear.Target && !IsRifleShot(lesson, args.Origin, args.Source) ||
             target.Owner == lesson.Basics.Dummy && lesson.Stage != Stage.Punch ||
@@ -213,8 +219,14 @@ public sealed partial class RMCOnboardingSystem
 
     private void OnTargetDamage(Entity<RMCTrainingAssetComponent> target, ref DamageChangedEvent args)
     {
-        if (args.DamageIncreased && _sessions.TryGetValue(target.Comp.User, out var lesson) &&
-            target.Owner == lesson.Gear.Target && lesson.Stage == Stage.Drone &&
+        if (!args.DamageIncreased || !_sessions.TryGetValue(target.Comp.User, out var lesson))
+            return;
+
+        if (lesson.Track == Content.Shared._RMC14.Onboarding.RMCOnboardingTrack.Tactics &&
+            lesson.Range.Targets.Contains(target.Owner) && IsRifleShot(lesson, args.Origin, args.Tool))
+            lesson.Range.Hits++;
+
+        if (target.Owner == lesson.Gear.Target && lesson.Stage == Stage.Drone &&
             IsRifleShot(lesson, args.Origin, args.Tool))
             lesson.Gear.Shot = true;
     }

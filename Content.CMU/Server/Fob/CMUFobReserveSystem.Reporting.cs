@@ -174,7 +174,7 @@ public sealed partial class CMUFobReserveSystem
 
     private void TrialLog(Entity<CMUFobNetworkComponent> network, string kind, object? detail = null)
     {
-        if (!TryComp<CMUFobTrialComponent>(network, out var trial))
+        if (!TryComp<CMUFobTrialComponent>(network, out var trial) || trial.Finalized)
             return;
         Log.Info("CMU_FOB " + JsonSerializer.Serialize(new
         {

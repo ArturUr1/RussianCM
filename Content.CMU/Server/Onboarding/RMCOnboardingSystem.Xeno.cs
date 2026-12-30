@@ -58,7 +58,13 @@ public sealed partial class RMCOnboardingSystem
     private EntityUid SpawnTrainingXeno(Lesson lesson, EntityCoordinates coords)
     {
         var hive = lesson.Xeno.Hive = Place(lesson, "CMUOnboardingHive", 0, 0);
-        var id = lesson.Track == RMCOnboardingTrack.Drone ? "CMUOnboardingPlayerDrone" : "CMUOnboardingPredalien";
+        var id = lesson.Track switch
+        {
+            RMCOnboardingTrack.Drone => "CMUOnboardingPlayerDrone",
+            RMCOnboardingTrack.Predalien => "CMUOnboardingPredalien",
+            RMCOnboardingTrack.HiveLife or RMCOnboardingTrack.CombatCastes => "CMUOnboardingLarva",
+            _ => throw new ArgumentOutOfRangeException(nameof(lesson.Track)),
+        };
         var mob = SpawnIsolatedXeno(lesson, id, coords, true);
         _hive.SetHive(mob, hive);
         return mob;

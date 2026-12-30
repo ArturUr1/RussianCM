@@ -578,3 +578,409 @@ rmc-onboarding-req-alias-CMMagazineRifleM54CExt = extended M54C magazine|long Mk
 rmc-onboarding-req-alias-RMCMagazineSmartGun = smartgun drum|smart gun magazine|SG drum
 rmc-onboarding-req-alias-CMMagazineRifleM54CE2 = heavy pulse rifle mag|M54CE2 box|HPR mag
 rmc-onboarding-req-alias-RMCRocketM5510Brute = Brute warhead|heavy rocket|Brute rocket
+
+# CMU14: Deployment, tactics, field engineering and hive exercises.
+rmc-onboarding-marks = Credits  { $done } / { $count }
+rmc-onboarding-category-basic = Basic training
+rmc-onboarding-category-specialists = Specialists
+rmc-onboarding-category-xenos = Xenomorphs
+rmc-onboarding-track-deployment = First landing
+rmc-onboarding-track-deployment-desc = Follow your leaders, use squad radio and regroup after landing.
+rmc-onboarding-track-tactics = Fire and movement
+rmc-onboarding-track-tactics-desc = Reload, shoot from cover, let a friendly cross and fall back.
+rmc-onboarding-track-engineering = Field engineering
+rmc-onboarding-track-engineering-desc = Build a defensive line with a gate and set up a forward base.
+rmc-onboarding-track-hive-life = Life in the hive
+rmc-onboarding-track-hive-life-desc = Start as a larva, answer the queen and evolve into one of four castes.
+rmc-onboarding-track-combat-castes = Combat castes
+rmc-onboarding-track-combat-castes-desc = Use two abilities as one of seven castes and retreat.
+rmc-onboarding-chat-alpha = [color=#F08773]Alpha · training channel[/color]  { $message }
+rmc-onboarding-chat-hive = [color=#CE94DF]Practice hive[/color]  { $message }
+rmc-onboarding-wrong-channel = Wrong channel. Start your message with :a and a space.
+rmc-onboarding-squad-lead = Alpha · squad leader
+rmc-onboarding-team-lead = Alpha · fireteam leader
+rmc-onboarding-headset-off = Switch the headset on and keep the Alpha key inside.
+rmc-onboarding-fit-headset = Equip your training headset in the ear slot.
+rmc-onboarding-fasten = Buckle into the marked seat. Standing up during the flight restarts the count.
+rmc-onboarding-hive-return-nursery = Return to the marked weeds and reopen evolution.
+rmc-onboarding-raise-crest = Toggle your crest back up first. You cannot sweep with it lowered.
+rmc-onboarding-tactics-ally = Alpha rifleman
+rmc-onboarding-tactics-score = Hits { $hits } of { $shots }. Shots during the friendly crossing — { $errors }.
+rmc-onboarding-tactics-retry = You fired. Wait for the marine to cross again.
+rmc-onboarding-tactics-eject = Select the rifle and press { $alt }. You can also eject the magazine from the context menu.
+rmc-onboarding-tactics-drop = Select the used magazine and drop it with { $drop }.
+rmc-onboarding-tactics-select = Select the rifle using { $swap }.
+rmc-onboarding-tactics-lost = Reattach the flashlight to the top rail.
+rmc-onboarding-tactics-light = Select the rifle. Press { $rail } or its flashlight action.
+rmc-onboarding-tactics-back = Return to the blue strip behind the barricade.
+rmc-onboarding-tactics-rejoin = Fall back to the fireteam leader. Fire from the leader's position.
+rmc-onboarding-tactics-count = Targets down — { $down } of { $total }.
+rmc-onboarding-engineer-place = Place the required section facing north on the marked tile. The misplaced plan was removed.
+rmc-onboarding-engineer-keep = Keep the defensive line in place. Dismantle only the separate section on the left when instructed.
+rmc-onboarding-engineer-steel = Pick up the metal sheets. Apply them to the outline.
+rmc-onboarding-engineer-select = Select the highlighted hand with { $swap }.
+rmc-onboarding-engineer-barbs = Free one hand and pick up the barbed wire.
+rmc-onboarding-engineer-weld = Pick up the welder and turn it on with { $use }.
+rmc-onboarding-engineer-wrench = Pick up the wrench.
+rmc-onboarding-engineer-crowbar = Put down the screwdriver and take the crowbar.
+rmc-onboarding-engineer-driver = Take the screwdriver.
+rmc-onboarding-engineer-shut = Close the gate with an empty hand.
+rmc-onboarding-engineer-approach = Target approaching. Get the welder ready.
+rmc-onboarding-castes-spreading = Wait until the weeds cover the marked tile. Then secrete the resin.
+rmc-onboarding-castes-contact = Return to the northern node and rest on your hive's weeds.
+rmc-onboarding-castes-foundation = Return to the center of the marked tile at the entrance and plant weeds there.
+rmc-onboarding-castes-one-node = You have a node here. Let the weeds spread.
+rmc-onboarding-castes-wall-position = Seal only the marked tile on the left. Keep your retreat clear.
+rmc-onboarding-report-nearby = Follow the tracker back to your fireteam leader. Report by radio once you are nearby.
+ent-CMUOnboardingAlphaKey = Alpha training key
+ent-CMUOnboardingHeadset = Alpha training headset
+ent-CMUOnboardingQueen = queen projection
+ent-CMUOnboardingScent = recovery pheromone source
+ent-CMUOnboardingLarva = training larva
+ent-CMUOnboardingDefender = training Defender
+ent-CMUOnboardingRunner = training Runner
+ent-CMUOnboardingSentinel = training Sentinel
+ent-CMUOnboardingWarrior = training Warrior
+ent-CMUOnboardingLurker = training Lurker
+ent-CMUOnboardingSpitter = training Spitter
+ent-CMUOnboardingHivelord = training Hivelord
+
+rmc-onboarding-step-landing-roster-title = Assigned to Alpha
+rmc-onboarding-step-landing-roster-text = You are in Alpha squad. Your fireteam is meeting by the north wall.
+rmc-onboarding-step-landing-roster-hint = You already have your kit. The squad leader commands several fireteams. Each has its own leader.
+
+rmc-onboarding-step-landing-headset-title = Headset
+rmc-onboarding-step-landing-headset-text = Pick up the headset and put it on.
+rmc-onboarding-step-landing-headset-hint = Use { $click } to pick it up, then click the ear slot. Open your inventory if needed.
+
+rmc-onboarding-step-landing-leader-title = Squad leader
+rmc-onboarding-step-landing-leader-text = Follow the highlighted arrow to your squad leader.
+rmc-onboarding-step-landing-leader-hint = The squad tracker sits above the fireteam tracker. Its arrow changes direction as you move.
+
+rmc-onboarding-step-landing-team-title = Fireteam leader
+rmc-onboarding-step-landing-team-text = The highlighted arrow now points to your fireteam leader. Find them.
+rmc-onboarding-step-landing-team-hint = The fireteam tracker sits below the squad tracker. Head north through the opening.
+
+rmc-onboarding-step-landing-channel-title = Squad channel
+rmc-onboarding-step-landing-channel-text = Answer by radio. Alpha has its own channel.
+rmc-onboarding-step-landing-channel-hint = Start with :a and a space. Only you hear the practice channel. Local speech does not count.
+
+rmc-onboarding-step-landing-ready-title = Radio check
+rmc-onboarding-step-landing-ready-text = Report ready on the Alpha channel.
+rmc-onboarding-step-landing-ready-hint = Open chat with { $say }. Type “:a Ready to deploy” without quotes and press Enter. Your own words also work.
+
+rmc-onboarding-step-landing-brief-title = Briefing
+rmc-onboarding-step-landing-brief-text = Loud and clear. Take your place in the blue zone by the terminal.
+rmc-onboarding-step-landing-brief-hint = Move right along the seats to the marked spot.
+
+rmc-onboarding-step-landing-orders-title = Landing orders
+rmc-onboarding-step-landing-orders-text = After landing, regroup with your fireteam in the clinic and report in.
+rmc-onboarding-step-landing-orders-hint = Remember the landmark. The clinic is northeast of the pad. Enter from the west.
+
+rmc-onboarding-step-landing-hangar-title = To the hangar
+rmc-onboarding-step-landing-hangar-text = Move down to the yellow mark beside the ramp.
+rmc-onboarding-step-landing-hangar-hint = Use the opening south of the briefing. The yellow tile marks the entrance.
+
+rmc-onboarding-step-landing-board-title = Board the ship
+rmc-onboarding-step-landing-board-text = Follow the floor arrows into the dropship.
+rmc-onboarding-step-landing-board-hint = Enter from the left and stand in the aisle by the marked seat.
+
+rmc-onboarding-step-landing-buckle-title = Take a seat
+rmc-onboarding-step-landing-buckle-text = Buckle into the highlighted seat.
+rmc-onboarding-step-landing-buckle-hint = Use { $click } on the seat with an empty hand or drag your character onto it.
+
+rmc-onboarding-step-landing-flight-title = Simulated flight
+rmc-onboarding-step-landing-flight-text = Taking off. Stay buckled until cleared to leave.
+rmc-onboarding-step-landing-flight-hint = The seat belt icon means you are secured. Wait for the ramp to open before using it.
+
+rmc-onboarding-step-landing-unbuckle-title = Touchdown
+rmc-onboarding-step-landing-unbuckle-text = We are on the ground. Unbuckle and stand up.
+rmc-onboarding-step-landing-unbuckle-hint = Click the highlighted seat belt alert. The exit is on your right.
+
+rmc-onboarding-step-landing-surface-title = Landing zone
+rmc-onboarding-step-landing-surface-text = Use the right ramp and move to the middle of the pad.
+rmc-onboarding-step-landing-surface-hint = Move right to the yellow markings. Leave the ramp clear for others.
+
+rmc-onboarding-step-landing-rally-title = Find your team
+rmc-onboarding-step-landing-rally-text = Find your fireteam leader without an instructor marker.
+rmc-onboarding-step-landing-rally-hint = Follow the highlighted arrow. Go around the west side of the clinic. The other arrow points to your squad leader.
+
+rmc-onboarding-step-landing-report-title = Check in
+rmc-onboarding-step-landing-report-text = Stay close to the fireteam leader and report your arrival to Alpha.
+rmc-onboarding-step-landing-report-hint = Use { $say } to open chat. Try “:a At the clinic with my team”.
+
+rmc-onboarding-step-landing-finish-title = Team accounted for
+rmc-onboarding-step-landing-finish-text = Report received. You found your team and completed the landing.
+rmc-onboarding-step-landing-finish-hint = Follow the latest orders. If separated, report your location and request a meeting point.
+
+rmc-onboarding-step-hive-birth-title = Newly hatched
+rmc-onboarding-step-hive-birth-text = You are a larva. Stay inside the hive until you grow.
+rmc-onboarding-step-hive-birth-hint = The hive has spread into a laboratory. Grow into your new body and join your sisters.
+
+rmc-onboarding-step-hive-queen-title = Find the queen
+rmc-onboarding-step-hive-queen-text = Approach the queen in the northwest chamber.
+rmc-onboarding-step-hive-queen-hint = Go north to the queen projection. If it is too dark, click the highlighted night vision icon to change modes.
+
+rmc-onboarding-step-hive-status-title = Larval health
+rmc-onboarding-step-hive-status-text = Watch your health. A larva is vulnerable in a fight.
+rmc-onboarding-step-hive-status-hint = Check the highlighted alert. Adult castes also use a separate plasma reserve for abilities.
+
+rmc-onboarding-step-hive-message-title = Hivemind
+rmc-onboarding-step-hive-message-text = Tell the hive that you have hatched.
+rmc-onboarding-step-hive-message-hint = Press { $radio }, type and send a message. You can also start a line with a semicolon in local chat. This hive is private.
+
+rmc-onboarding-step-hive-reply-title = The queen replies
+rmc-onboarding-step-hive-reply-text = The queen heard you. She sends you to the eastern chamber to choose your role.
+rmc-onboarding-step-hive-reply-hint = Drones build, Defenders guard passages, Sentinels slow enemies and Runners scout.
+
+rmc-onboarding-step-hive-nursery-title = Nursery
+rmc-onboarding-step-hive-nursery-text = Find the highlighted weed node and stand on it.
+rmc-onboarding-step-hive-nursery-hint = Move east between the rocks. Choose a caste while on friendly weeds.
+
+rmc-onboarding-step-hive-menu-title = Evolution menu
+rmc-onboarding-step-hive-menu-text = Open evolution. You have enough growth points for this exercise.
+rmc-onboarding-step-hive-menu-hint = Click the highlighted action on the left. If you close the picker, reopen it with the same action.
+
+rmc-onboarding-step-hive-choice-title = Caste selection
+rmc-onboarding-step-hive-choice-text = Pick one of the four castes and evolve.
+rmc-onboarding-step-hive-choice-hint = Click a row. All four choices can complete this course. Replay to try another.
+
+rmc-onboarding-step-hive-mature-title = Mature body
+rmc-onboarding-step-hive-mature-text = Your evolution is complete. Check your plasma reserve.
+rmc-onboarding-step-hive-mature-hint = In a round your caste determines your abilities. This drill focuses on navigating the hive.
+
+rmc-onboarding-step-hive-scent-title = Recovery pheromones
+rmc-onboarding-step-hive-scent-text = Approach the pheromone source and wait for the recovery effect.
+rmc-onboarding-step-hive-scent-hint = Find the source southeast of the nursery. Stay nearby until the effect reaches you.
+
+rmc-onboarding-step-hive-order-title = Queen’s order
+rmc-onboarding-step-hive-order-text = Gather in the south passage, then return to the queen.
+rmc-onboarding-step-hive-order-hint = First, find the green mark at the south end of the hive. Return around the north end of the rock ridge.
+
+rmc-onboarding-step-hive-gather-title = Rally point
+rmc-onboarding-step-hive-gather-text = Reach the meeting place at the south passage.
+rmc-onboarding-step-hive-gather-hint = Head south from the pheromone source to the marked area.
+
+rmc-onboarding-step-hive-return-title = Back to the queen
+rmc-onboarding-step-hive-return-text = Orders fulfilled. Return to the queen in the northwest chamber.
+rmc-onboarding-step-hive-return-hint = Pass through the middle of the hive to get around the ridge.
+
+rmc-onboarding-step-hive-finish-title = Part of the hive
+rmc-onboarding-step-hive-finish-text = You found your way, evolved and followed the queen’s order.
+rmc-onboarding-step-hive-finish-hint = Try the drone course or choose a combat specialization.
+
+rmc-onboarding-step-castes-intro-title = The clinic
+rmc-onboarding-step-castes-intro-text = Approach the clinic from the hive. Choose a caste, perform two exercises and return.
+rmc-onboarding-step-castes-intro-hint = Seven castes are available here. Normal round evolution paths and limits still apply outside this simulator.
+
+rmc-onboarding-step-castes-pick-title = Specialization
+rmc-onboarding-step-castes-pick-text = Open the evolution menu and select your training caste.
+rmc-onboarding-step-castes-pick-hint = Runners and Lurkers leap. Defenders and Warriors fight up close. Sentinels and Spitters attack from range. Hivelords build.
+
+rmc-onboarding-step-castes-scout-title = Scout the entrance
+rmc-onboarding-step-castes-scout-text = Approach the marked entrance to the clinic and look around.
+rmc-onboarding-step-castes-scout-hint = Stop in the middle of the marked tile. Remember the way back to shelter in the north.
+
+rmc-onboarding-step-castes-hide-title = Runner · hide
+rmc-onboarding-step-castes-hide-text = Use Hide to lower your profile.
+rmc-onboarding-step-castes-hide-hint = Use the highlighted action. Hiding does not make you invisible.
+
+rmc-onboarding-step-castes-leap-title = Runner · leap
+rmc-onboarding-step-castes-leap-text = Leap onto the marine. You need to make contact.
+rmc-onboarding-step-castes-leap-hint = Select Leap, aim at the marine and use { $click }. Keep a clear path. Back up and retry if you miss.
+
+rmc-onboarding-step-castes-crest-title = Defender · crest
+rmc-onboarding-step-castes-crest-text = Lower your crest for protection before closing in.
+rmc-onboarding-step-castes-crest-hint = Use the highlighted toggle. A lowered crest blocks some attacks.
+
+rmc-onboarding-step-castes-sweep-title = Defender · tail sweep
+rmc-onboarding-step-castes-sweep-text = Raise the crest, close in and sweep the marine with your tail.
+rmc-onboarding-step-castes-sweep-hint = Toggle the crest back up. Stand beside the target, then press Tail Sweep. Wait for the cooldown if needed.
+
+rmc-onboarding-step-castes-slow-title = Sentinel · slow
+rmc-onboarding-step-castes-slow-text = Hit the marine with Slowing Spit.
+rmc-onboarding-step-castes-slow-hint = Select the highlighted action and use { $click } on the target. Obstacles can intercept the projectile.
+
+rmc-onboarding-step-castes-scatter-title = Sentinel · scatter
+rmc-onboarding-step-castes-scatter-text = Now hit the target with Scattered Spit.
+rmc-onboarding-step-castes-scatter-hint = Stay a few steps away. Select the second action and aim at the center of the target.
+
+rmc-onboarding-step-castes-punch-title = Warrior · punch
+rmc-onboarding-step-castes-punch-text = Move next to the marine and use Punch.
+rmc-onboarding-step-castes-punch-hint = Stand on the adjacent tile. Select Punch and use { $click } on the marine.
+
+rmc-onboarding-step-castes-fling-title = Warrior · fling
+rmc-onboarding-step-castes-fling-text = Close the distance again and fling the marine.
+rmc-onboarding-step-castes-fling-hint = Approach the marked marine, select Fling and target them with { $click }.
+
+rmc-onboarding-step-castes-cloak-title = Lurker · cloak
+rmc-onboarding-step-castes-cloak-text = Activate the Lurker’s camouflage before pouncing.
+rmc-onboarding-step-castes-cloak-hint = Use Turn Invisible. Watch your plasma and distance to the target.
+
+rmc-onboarding-step-castes-pounce-title = Lurker · pounce
+rmc-onboarding-step-castes-pounce-text = Pounce on the marine from ambush.
+rmc-onboarding-step-castes-pounce-hint = Select Pounce and use { $click } on the marine. Keep a direct path and stand still during windup.
+
+rmc-onboarding-step-castes-charge-title = Spitter · charge
+rmc-onboarding-step-castes-charge-text = Charge your next spit.
+rmc-onboarding-step-castes-charge-hint = Use Charge Spit. Keep the marine in sight for the next step.
+
+rmc-onboarding-step-castes-acid-title = Spitter · hit
+rmc-onboarding-step-castes-acid-text = Fire acid and hit the marine.
+rmc-onboarding-step-castes-acid-hint = Select the marked spit action and use { $click } on the marine. Retry if you miss.
+
+rmc-onboarding-step-castes-weeds-title = Hivelord · foundation
+rmc-onboarding-step-castes-weeds-text = Plant weeds at the clinic entrance.
+rmc-onboarding-step-castes-weeds-hint = Stay on the marked tile. Plant weeds and wait for the node to appear.
+
+rmc-onboarding-step-castes-wall-title = Hivelord · wall
+rmc-onboarding-step-castes-wall-text = Build a thick resin wall on the left of the passage.
+rmc-onboarding-step-castes-wall-hint = Wait for weeds to reach the marked tile. Thick wall is preselected. Stand beside the tile, select Secrete Resin and target it.
+
+rmc-onboarding-step-castes-break-title = Disengage
+rmc-onboarding-step-castes-break-text = You are wounded. Retreat north to the hive weeds.
+rmc-onboarding-step-castes-break-hint = Return to the fresh node at the top. Do not stay in combat just to finish a target.
+
+rmc-onboarding-step-castes-recover-title = Recover
+rmc-onboarding-step-castes-recover-text = Rest on the weeds until fully healed.
+rmc-onboarding-step-castes-recover-hint = Use Rest on the marked weeds. If already lying down, wait for your health to recover.
+
+rmc-onboarding-step-castes-finish-title = Sortie complete
+rmc-onboarding-step-castes-finish-text = You used your caste’s abilities and made it back to shelter.
+rmc-onboarding-step-castes-finish-hint = Replay the course and pick another caste to practice another role.
+
+rmc-onboarding-step-tactics-kit-title = Clinic approach
+rmc-onboarding-step-tactics-kit-text = Protect the clinic. Your rifle has a rail light and a nearly empty magazine.
+rmc-onboarding-step-tactics-kit-hint = The weapon counter shows your remaining rounds. Friendlies are nearby. Check who is beyond the barricade.
+
+rmc-onboarding-step-tactics-inspect-title = Count your rounds
+rmc-onboarding-step-tactics-inspect-text = Examine your rifle to check how many rounds remain.
+rmc-onboarding-step-tactics-inspect-hint = Hover over the rifle in your hand and press { $examine }. Read the ammunition count.
+
+rmc-onboarding-step-tactics-eject-title = Nearly empty
+rmc-onboarding-step-tactics-eject-text = Remove the old magazine from the rifle.
+rmc-onboarding-step-tactics-eject-hint = Select the rifle. Use { $alt } or the rifle's context menu to eject the magazine.
+
+rmc-onboarding-step-tactics-load-title = Reload
+rmc-onboarding-step-tactics-load-text = Insert the full magazine from the floor.
+rmc-onboarding-step-tactics-load-hint = Free your other hand. Take the full magazine, select it with { $swap } and click the rifle in the opposite hand.
+
+rmc-onboarding-step-tactics-mode-title = Select fire
+rmc-onboarding-step-tactics-mode-text = Switch the rifle to semi-automatic fire.
+rmc-onboarding-step-tactics-mode-hint = Select the rifle and press { $cycle } until the weapon indicator shows single shots.
+
+rmc-onboarding-step-tactics-light-title = Lights out
+rmc-onboarding-step-tactics-light-text = Turn on the light on the rifle's top rail.
+rmc-onboarding-step-tactics-light-hint = Select your rifle and press { $rail }. You can also use its flashlight action.
+
+rmc-onboarding-step-tactics-spot-title = Identify the target
+rmc-onboarding-step-tactics-spot-text = Approach the blue line with your light on. Find the target to the north.
+rmc-onboarding-step-tactics-spot-hint = Approach the middle of the position from the yellow tile. Look for a xenonid beyond the barricade. Hold fire.
+
+rmc-onboarding-step-tactics-cover-title = Firing position
+rmc-onboarding-step-tactics-cover-text = Stand behind the barricade, wield your rifle and enable combat mode.
+rmc-onboarding-step-tactics-cover-hint = Stay on the blue strip south of the barricade. Free your other hand and press { $use } on the rifle. Enable combat mode.
+
+rmc-onboarding-step-tactics-moving-title = Moving target
+rmc-onboarding-step-tactics-moving-text = Eliminate the moving target from behind cover.
+rmc-onboarding-step-tactics-moving-hint = Stay in the middle of the blue line and fire with { $click }. Only hits with a two-handed rifle from cover count.
+
+rmc-onboarding-step-tactics-hold-title = Friendly crossing
+rmc-onboarding-step-tactics-hold-text = Cease fire. Let the marine cross your sector.
+rmc-onboarding-step-tactics-hold-hint = Release the fire button. A shot restarts the crossing.
+
+rmc-onboarding-step-tactics-retreat-title = Fallback
+rmc-onboarding-step-tactics-retreat-text = The squad is falling back. Move to the yellow tile behind you.
+rmc-onboarding-step-tactics-retreat-hint = Head south to the yellow mark. Leave a path for the rest of the squad.
+
+rmc-onboarding-step-tactics-group-title = Regroup
+rmc-onboarding-step-tactics-group-text = Join your fireteam leader at the second position.
+rmc-onboarding-step-tactics-group-hint = Find the highlighted marine to the right of the yellow tile. Stay together.
+
+rmc-onboarding-step-tactics-defense-title = Second line
+rmc-onboarding-step-tactics-defense-text = Cover the squad's withdrawal. Defeat both targets while staying near your leader.
+rmc-onboarding-step-tactics-defense-hint = Keep both hands on the rifle. Watch your ammunition. If you run dry, a full magazine will appear at your feet.
+
+rmc-onboarding-step-tactics-finish-title = Sector secured
+rmc-onboarding-step-tactics-finish-text = The squad is clear. Compare hits and shots. Remember to check for friendlies.
+rmc-onboarding-step-tactics-finish-hint = The breakdown counts shots at both firing positions. Cease-fire violations are reported separately.
+
+rmc-onboarding-step-engineer-kit-title = Perimeter post
+rmc-onboarding-step-engineer-kit-text = Secure the entrance to the forward base. Pick up the metal sheets.
+rmc-onboarding-step-engineer-kit-hint = Tools are near the passage to the left. The three yellow tiles mark the line. Leave an entrance in the middle.
+
+rmc-onboarding-step-engineer-menu-title = Barricade plan
+rmc-onboarding-step-engineer-menu-text = Choose a metal barricade in the construction menu. Begin assembly on the left mark.
+rmc-onboarding-step-engineer-menu-hint = Press { $craft }. Select the highlighted recipe, then place a ghost. Rotate north with { $rotate }. Place it on the left mark and click the outline with the metal.
+
+rmc-onboarding-step-engineer-line-title = Left flank
+rmc-onboarding-step-engineer-line-text = Finish assembling the first barricade.
+rmc-onboarding-step-engineer-line-hint = Stand still during construction. If interrupted, click the outline again with the metal. Replace the outline if it has vanished.
+
+rmc-onboarding-step-engineer-anchor-title = Right flank
+rmc-onboarding-step-engineer-anchor-text = Build a second metal barricade on the right. Leave the middle clear.
+rmc-onboarding-step-engineer-anchor-hint = Approach the right tile. Use { $craft } to place the same ghost, rotate it north and apply the metal. Save the middle for a gate.
+
+rmc-onboarding-step-engineer-wire-title = Barbed wire
+rmc-onboarding-step-engineer-wire-text = Fit barbed wire to the left barricade.
+rmc-onboarding-step-engineer-wire-hint = Keep the metal in one hand. Take the wire with your other hand and use it on the left section. Leave the entrance clear.
+
+rmc-onboarding-step-engineer-gate-title = Folding section
+rmc-onboarding-step-engineer-gate-text = Build a folding metal barricade in the middle.
+rmc-onboarding-step-engineer-gate-hint = Press { $craft }. Choose the folding model. Place the outline between the barricades and apply the remaining metal.
+
+rmc-onboarding-step-engineer-open-title = Let the squad through
+rmc-onboarding-step-engineer-open-text = Open the passage for your squad.
+rmc-onboarding-step-engineer-open-hint = Use { $drop } to put down the metal. Click the middle section with an empty hand.
+
+rmc-onboarding-step-engineer-close-title = Close the gap
+rmc-onboarding-step-engineer-close-text = Restore the line. Close the folding barricade.
+rmc-onboarding-step-engineer-close-hint = Click the middle section again. In a live round, make sure your squad is clear first.
+
+rmc-onboarding-step-engineer-repair-title = Weld a breach
+rmc-onboarding-step-engineer-repair-text = The right barricade is damaged. Repair it with the welder.
+rmc-onboarding-step-engineer-repair-hint = Take the welder and turn it on with { $use }. Use it on the damaged section. Turn it off afterwards and leave it nearby.
+
+rmc-onboarding-step-engineer-unbolt-title = Unbolt a section
+rmc-onboarding-step-engineer-unbolt-text = An extra barricade blocks access to the landing pad. Unbolt it with a wrench.
+rmc-onboarding-step-engineer-unbolt-hint = Use the wrench on the separate side section by the partition. You will need the wrench again for the equipment.
+
+rmc-onboarding-step-engineer-remove-title = Salvage
+rmc-onboarding-step-engineer-remove-text = Dismantle the loose section with a screwdriver and a crowbar.
+rmc-onboarding-step-engineer-remove-hint = Set the wrench down nearby. Use a screwdriver and then a crowbar. Wait for each action. Salvaged metal can be used again.
+
+rmc-onboarding-step-engineer-clear-title = Clear the landing pad
+rmc-onboarding-step-engineer-clear-text = Move the sensor off the yellow landing pad.
+rmc-onboarding-step-engineer-clear-hint = Pick up the sensor with a free hand. Leave through the passage on the right and put it on the floor with { $drop }. Equipment cannot deploy on the landing pad.
+
+rmc-onboarding-step-engineer-generator-title = Generator
+rmc-onboarding-step-engineer-generator-text = Wrench down the backup generator on the blue pad.
+rmc-onboarding-step-engineer-generator-hint = A power loader has delivered the heavy generator on the right, past the striped line. Use a wrench and stand still until assembly finishes.
+
+rmc-onboarding-step-engineer-charge-title = Backup charge
+rmc-onboarding-step-engineer-charge-text = Activate the generator and wait for it to transfer energy to the reserve.
+rmc-onboarding-step-engineer-charge-hint = Use { $activate } on the generator and stay still for ten seconds. Backup adds up to two minutes once per round. Replacing the generator does not restore this charge.
+
+rmc-onboarding-step-engineer-platform-title = Gun platform
+rmc-onboarding-step-engineer-platform-text = Secure the platform in the blue area on the right.
+rmc-onboarding-step-engineer-platform-hint = Use a wrench on the folded platform. A base supports up to three platforms. Fit a weapon module with a powerloader while support is off.
+
+rmc-onboarding-step-engineer-console-title = Base terminal
+rmc-onboarding-step-engineer-console-text = Install the control terminal near the platform.
+rmc-onboarding-step-engineer-console-hint = Use the wrench on the folded terminal. It connects to the base reserve. Replacing it does not refill the reserve.
+
+rmc-onboarding-step-engineer-reserve-title = Read the reserve
+rmc-onboarding-step-engineer-reserve-text = Open the terminal and check the remaining support time.
+rmc-onboarding-step-engineer-reserve-hint = Use { $activate } on the terminal. Check the reserve before startup. This exercise has a private bank.
+
+rmc-onboarding-step-engineer-power-title = Start support
+rmc-onboarding-step-engineer-power-text = Activate support at the terminal and wait for startup.
+rmc-onboarding-step-engineer-power-hint = Press the highlighted button. The ten-second startup already consumes reserve. An empty platform cannot fire.
+
+rmc-onboarding-step-engineer-hold-title = Hold the perimeter
+rmc-onboarding-step-engineer-hold-text = Two attacks are coming. Return to the line and restore each damaged section.
+rmc-onboarding-step-engineer-hold-hint = Follow the marker. Turn on the welder and repair each damaged section. Keep the gate closed.
+
+rmc-onboarding-step-engineer-finish-title = Perimeter restored
+rmc-onboarding-step-engineer-finish-text = The line holds. Check the gate, reserve and barricades before handing over.
+rmc-onboarding-step-engineer-finish-hint = Coordinate activation with your leader. Check welder fuel and keep the landing zone clear.

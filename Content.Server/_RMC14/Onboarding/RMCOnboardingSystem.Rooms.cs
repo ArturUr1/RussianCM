@@ -39,6 +39,11 @@ public sealed partial class RMCOnboardingSystem
             RMCOnboardingTrack.Corpsman => "/Maps/CMU14/Onboarding/Corpsman.yml",
             RMCOnboardingTrack.Drone => "/Maps/CMU14/Onboarding/Drone.yml",
             RMCOnboardingTrack.Predalien => "/Maps/CMU14/Onboarding/Predalien.yml",
+            RMCOnboardingTrack.Deployment => "/Maps/CMU14/Onboarding/Deployment.yml",
+            RMCOnboardingTrack.Tactics => "/Maps/CMU14/Onboarding/Tactics.yml",
+            RMCOnboardingTrack.Engineering => "/Maps/CMU14/Onboarding/Engineering.yml",
+            RMCOnboardingTrack.HiveLife => "/Maps/CMU14/Onboarding/HiveLife.yml",
+            RMCOnboardingTrack.CombatCastes => "/Maps/CMU14/Onboarding/CombatCastes.yml",
             _ => throw new ArgumentOutOfRangeException(nameof(lesson.Track)),
         });
         var options = DeserializationOptions.Default with { InitializeMaps = true };
@@ -55,11 +60,12 @@ public sealed partial class RMCOnboardingSystem
         CollectPoints(lesson);
         var coords = Transform(lesson.Points[RMCTrainingPoint.Entry]).Coordinates;
         var profile = _gameTicker.GetPlayerProfile(lesson.Player);
-        var mob = lesson.Mob = lesson.Track is RMCOnboardingTrack.Drone or RMCOnboardingTrack.Predalien
+        var mob = lesson.Mob = lesson.Track.Category() == RMCOnboardingCategory.Xenos
             ? SpawnTrainingXeno(lesson, coords)
             : _stationSpawning.SpawnPlayerMob(coords, null, profile, null);
         EnsureComp<RMCTrainingActorComponent>(mob).User = lesson.Player.UserId;
-        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment)
+        if (lesson.Track is RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Deployment or
+            RMCOnboardingTrack.Tactics or RMCOnboardingTrack.Engineering)
             ApplyRiflemanSkills(mob);
         else if (lesson.Track == RMCOnboardingTrack.Medical)
             PrepareMedicine(lesson);
@@ -83,14 +89,15 @@ public sealed partial class RMCOnboardingSystem
         var children = Transform(lesson.Grid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
-            if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment && _lights.TryGetLight(child, out var light) && light.Enabled)
+            if (lesson.Track is RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Tactics &&
+                _lights.TryGetLight(child, out var light) && light.Enabled)
                 lesson.Gear.Lights.Add(child);
 
             if (TryComp(child, out RMCTrainingPointComponent? point) && !lesson.Points.TryAdd(point.Kind, child))
                 throw new InvalidOperationException($"Duplicate A.R.E.S. marker: {point.Kind}.");
         }
 
-        if (lesson.Track == RMCOnboardingTrack.MilitaryEquipment && lesson.Gear.Lights.Count == 0)
+        if (lesson.Track is RMCOnboardingTrack.MilitaryEquipment or RMCOnboardingTrack.Tactics && lesson.Gear.Lights.Count == 0)
             throw new InvalidOperationException("The marine deck needs working light fixtures.");
 
         // Reject an incomplete deck before taking control of the player's mind.

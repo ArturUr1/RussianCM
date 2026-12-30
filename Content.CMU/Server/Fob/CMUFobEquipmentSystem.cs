@@ -101,8 +101,8 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
     private bool AtSite(Entity<CMUFobEquipmentComponent> ent, out Entity<CMUFobNetworkComponent> bank)
     {
         bank = default;
-        return _reserve.Enabled && !TerminatingOrDeleted(ent) && !MetaData(ent).EntityPaused
-            && !_containers.IsEntityInContainer(ent) && _reserve.TryGetNetwork("govfor", out bank)
+        return _reserve.EnabledFor(ent) && !TerminatingOrDeleted(ent) && !MetaData(ent).EntityPaused
+            && !_containers.IsEntityInContainer(ent) && _reserve.TryGetNetworkFor(ent, "govfor", out bank)
             && bank.Comp.State != CMUFobReserveState.Closed && !MetaData(bank).EntityPaused
             && Transform(ent).MapUid == bank.Comp.Map && Transform(ent).GridUid is { } grid
             && TryComp<MapGridComponent>(grid, out var mapGrid)
@@ -179,8 +179,8 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
     private string? GetWorkFailure(Entity<CMUFobEquipmentComponent> ent, EntityUid user, EntityUid? tool,
         CMUFobEquipmentDoAfterEvent ev)
     {
-        if (!_reserve.Enabled) return "cmu-fob-disabled";
-        if (!_reserve.TryGetNetwork("govfor", out var bank)) return "cmu-fob-network-required";
+        if (!_reserve.EnabledFor(ent)) return "cmu-fob-disabled";
+        if (!_reserve.TryGetNetworkFor(ent, "govfor", out var bank)) return "cmu-fob-network-required";
         if (bank.Comp.State == CMUFobReserveState.Closed) return "cmu-fob-network-closed";
         if (!_controls.CanOperate(ent, user, bank.Comp.Faction)) return "cmu-fob-operator-required";
         if (ev.Generator)
@@ -259,7 +259,7 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
 
     private void OnTool(Entity<CMUFobEquipmentComponent> ent, ref InteractUsingEvent args)
     {
-        if (args.Handled || !_reserve.Enabled) return;
+        if (args.Handled || !_reserve.EnabledFor(ent)) return;
         var work = GetWork(ent, args.Used);
         if (!work.Repair && !_tools.HasQuality(args.Used, Wrench) && !_tools.HasQuality(args.Used, Cutters)) return;
         args.Handled = true;
@@ -273,7 +273,7 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
 
     private void OnActivate(Entity<CMUFobEquipmentComponent> ent, ref ActivateInWorldEvent args)
     {
-        if (args.Handled || ent.Comp.Kind != CMUFobEquipmentKind.Generator || !_reserve.Enabled) return;
+        if (args.Handled || ent.Comp.Kind != CMUFobEquipmentKind.Generator || !_reserve.EnabledFor(ent)) return;
         args.Handled = true;
         var reason = _doAfter.IsRunning(ent.Comp.Work) ? "cmu-fob-equipment-busy"
             : GetWorkFailure(ent, args.User, null, new CMUFobEquipmentDoAfterEvent { Generator = true });
@@ -295,7 +295,7 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
         ent.Comp.Work = null;
         ent.Comp.Charging = false;
         if (args.Cancelled || !CanWork(ent, args.User, args.Used, args)
-            || !_reserve.TryGetNetwork("govfor", out var bank))
+            || !_reserve.TryGetNetworkFor(ent, "govfor", out var bank))
         {
             UpdateVisuals(ent);
             return;
@@ -403,13 +403,13 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
 
     private void OnExamined(Entity<CMUFobEquipmentComponent> ent, ref ExaminedEvent args)
     {
-        args.PushMarkup(Loc.GetString(!_reserve.Enabled ? "cmu-fob-disabled" : ent.Comp.Spent ? "cmu-fob-generator-spent"
+        args.PushMarkup(Loc.GetString(!_reserve.EnabledFor(ent) ? "cmu-fob-disabled" : ent.Comp.Spent ? "cmu-fob-generator-spent"
             : !ent.Comp.Deployed ? "cmu-fob-equipment-stowed"
             : ent.Comp.Kind == CMUFobEquipmentKind.Generator ? "cmu-fob-generator-ready"
             : IsPowered(ent) ? "cmu-fob-equipment-powered" : "cmu-fob-equipment-unpowered",
             ("tool", Loc.GetString(ent.Comp.Kind == CMUFobEquipmentKind.Fence
                 ? "cmu-fob-tool-cutters" : "cmu-fob-tool-wrench"))));
-        if (_reserve.Enabled && args.IsInDetailsRange && ent.Comp.Kind == CMUFobEquipmentKind.Fence && ent.Comp.Deployed)
+        if (_reserve.EnabledFor(ent) && args.IsInDetailsRange && ent.Comp.Kind == CMUFobEquipmentKind.Fence && ent.Comp.Deployed)
             args.PushMarkup(Loc.GetString("cmu-fob-fence-maintenance", ("damage", (int) _damage.GetTotalDamage(ent.Owner))));
     }
 
@@ -417,7 +417,7 @@ public sealed partial class CMUFobEquipmentSystem : EntitySystem
     {
         ent.Comp.Powered = IsPowered(ent);
         if (ent.Comp.Kind == CMUFobEquipmentKind.Generator)
-            _ambient.SetAmbience(ent, _reserve.Enabled && ent.Comp.Deployed && ent.Comp.Charging && _doAfter.IsRunning(ent.Comp.Work));
+            _ambient.SetAmbience(ent, _reserve.EnabledFor(ent) && ent.Comp.Deployed && ent.Comp.Charging && _doAfter.IsRunning(ent.Comp.Work));
         var state = ent.Comp.Spent ? "backup_generator_depleted" : !ent.Comp.Deployed ? ent.Comp.StowedState
             : ent.Comp.Powered ? ent.Comp.OnState : ent.Comp.OffState;
         if (ent.Comp.Kind == CMUFobEquipmentKind.Generator && !ent.Comp.Spent)

@@ -582,3 +582,409 @@ rmc-onboarding-req-alias-CMMagazineRifleM54CExt = увеличенный маг�
 rmc-onboarding-req-alias-RMCMagazineSmartGun = барабан смартгана|барабан умного пулемёта|барабан СГ
 rmc-onboarding-req-alias-CMMagazineRifleM54CE2 = магазин тяжёлой винтовки|коробка M54CE2|магазин HPR
 rmc-onboarding-req-alias-RMCRocketM5510Brute = боеголовка Brute|тяжёлая ракета|ракета Brute
+
+# CMU14: Deployment, tactics, field engineering and hive exercises.
+rmc-onboarding-marks = Зачёты  { $done } / { $count }
+rmc-onboarding-category-basic = Начальная подготовка
+rmc-onboarding-category-specialists = Специальности
+rmc-onboarding-category-xenos = Ксеноморфы
+rmc-onboarding-track-deployment = Первая высадка
+rmc-onboarding-track-deployment-desc = Командиры, радиосвязь, посадка в шаттл и сбор группы.
+rmc-onboarding-track-tactics = Основы тактики
+rmc-onboarding-track-tactics-desc = Перезарядка, огонь из укрытия и отход к отделению.
+rmc-onboarding-track-engineering = Полевой инженер
+rmc-onboarding-track-engineering-desc = Баррикады, проход, ремонт и запуск передовой базы.
+rmc-onboarding-track-hive-life = Жизнь в улье
+rmc-onboarding-track-hive-life-desc = Личинка, связь с королевой, эволюция и феромоны.
+rmc-onboarding-track-combat-castes = Боевые касты
+rmc-onboarding-track-combat-castes-desc = Освойте две способности одной из семи каст и отступите.
+rmc-onboarding-chat-alpha = [color=#F08773]Альфа · учебная связь[/color]  { $message }
+rmc-onboarding-chat-hive = [color=#CE94DF]Учебный улей[/color]  { $message }
+rmc-onboarding-wrong-channel = Это другой канал. Начните сообщение с :а и поставьте пробел.
+rmc-onboarding-squad-lead = Альфа · командир отделения
+rmc-onboarding-team-lead = Альфа · командир огневой группы
+rmc-onboarding-headset-off = Включите гарнитуру. В ней должен оставаться ключ «Альфы».
+rmc-onboarding-fit-headset = Наденьте учебную гарнитуру на уши.
+rmc-onboarding-fasten = Пристегнитесь в отмеченном кресле. Если встали в полёте, отсчёт начнётся заново.
+rmc-onboarding-hive-return-nursery = Вернитесь на отмеченные сорняки и откройте эволюцию ещё раз.
+rmc-onboarding-raise-crest = Сначала поднимите гребень повторным нажатием. С опущенным гребнем удар хвостом недоступен.
+rmc-onboarding-tactics-ally = Боец «Альфы»
+rmc-onboarding-tactics-score = Попадания { $hits } из { $shots }. Выстрелов при перебежке союзника — { $errors }.
+rmc-onboarding-tactics-retry = Вы открыли огонь. Дождитесь, пока боец пересечёт сектор заново.
+rmc-onboarding-tactics-eject = Выберите винтовку и нажмите { $alt }. Можно извлечь магазин через меню оружия.
+rmc-onboarding-tactics-drop = Выберите старый магазин и положите его на пол клавишей { $drop }.
+rmc-onboarding-tactics-select = Выберите винтовку клавишей { $swap }.
+rmc-onboarding-tactics-lost = Установите фонарь обратно на верхнюю планку винтовки.
+rmc-onboarding-tactics-light = Выберите винтовку. Нажмите { $rail } или кнопку фонаря на панели действий.
+rmc-onboarding-tactics-back = Вернитесь за баррикаду на синюю полосу.
+rmc-onboarding-tactics-rejoin = Отойдите к командиру группы. Стреляйте с его позиции.
+rmc-onboarding-tactics-count = Уничтожено целей — { $down } из { $total }.
+rmc-onboarding-engineer-place = Поставьте указанную секцию на отмеченной плитке лицом к северу. Неверный контур убран.
+rmc-onboarding-engineer-keep = Оставьте оборонительную линию на месте. Разобрать нужно отдельную секцию слева, когда инструктор даст команду.
+rmc-onboarding-engineer-steel = Возьмите листы металла. Для сборки нажмите ими на контур.
+rmc-onboarding-engineer-select = Выберите отмеченную руку клавишей { $swap }.
+rmc-onboarding-engineer-barbs = Освободите одну руку и возьмите колючую проволоку.
+rmc-onboarding-engineer-weld = Возьмите сварочный аппарат и включите его клавишей { $use }.
+rmc-onboarding-engineer-wrench = Возьмите гаечный ключ.
+rmc-onboarding-engineer-crowbar = Положите отвёртку и возьмите лом.
+rmc-onboarding-engineer-driver = Возьмите отвёртку.
+rmc-onboarding-engineer-shut = Закройте ворота пустой рукой.
+rmc-onboarding-engineer-approach = Цель приближается. Приготовьте сварочный аппарат.
+rmc-onboarding-castes-spreading = Подождите, пока сорняки покроют отмеченный пол. Затем выделите смолу.
+rmc-onboarding-castes-contact = Вернитесь на северный узел. Лягте на сорняки своего улья.
+rmc-onboarding-castes-foundation = Вернитесь в центр метки у входа и посадите сорняки там.
+rmc-onboarding-castes-one-node = Здесь уже есть узел. Дайте сорнякам разрастись.
+rmc-onboarding-castes-wall-position = Закройте стеной только левую отметку. Оставьте путь к укрытию свободным.
+rmc-onboarding-report-nearby = Вернитесь к командиру огневой группы по указателю. Доложите по связи, когда будете рядом.
+ent-CMUOnboardingAlphaKey = учебный ключ «Альфа»
+ent-CMUOnboardingHeadset = учебная гарнитура «Альфа»
+ent-CMUOnboardingQueen = проекция королевы
+ent-CMUOnboardingScent = источник феромонов восстановления
+ent-CMUOnboardingLarva = учебная личинка
+ent-CMUOnboardingDefender = учебный Защитник
+ent-CMUOnboardingRunner = учебный Бегун
+ent-CMUOnboardingSentinel = учебный Страж
+ent-CMUOnboardingWarrior = учебный Воин
+ent-CMUOnboardingLurker = учебный Охотник
+ent-CMUOnboardingSpitter = учебный Плеватель
+ent-CMUOnboardingHivelord = учебный Лорд улья
+
+rmc-onboarding-step-landing-roster-title = Назначение в «Альфу»
+rmc-onboarding-step-landing-roster-text = Вас зачислили в отделение «Альфа». Ваша огневая группа собирается у северной стены.
+rmc-onboarding-step-landing-roster-hint = Экипировка уже надета. Командир отделения руководит всеми группами. У вашей группы есть свой командир.
+
+rmc-onboarding-step-landing-headset-title = Гарнитура
+rmc-onboarding-step-landing-headset-text = Подберите гарнитуру на полу и наденьте её.
+rmc-onboarding-step-landing-headset-hint = Возьмите её клавишей { $click }. Нажмите на ячейку ушей. Если она скрыта, разверните инвентарь.
+
+rmc-onboarding-step-landing-leader-title = Командир отделения
+rmc-onboarding-step-landing-leader-text = Найдите командира отделения по подсвеченной стрелке и подойдите к нему.
+rmc-onboarding-step-landing-leader-hint = Указатель командира отделения расположен над указателем группы. Стрелка поворачивается при движении.
+
+rmc-onboarding-step-landing-team-title = Командир группы
+rmc-onboarding-step-landing-team-text = Стрелка в рамке теперь указывает на командира вашей огневой группы. Найдите его.
+rmc-onboarding-step-landing-team-hint = Указатель группы расположен ниже указателя отделения. Пройдите на север через проём в перегородке.
+
+rmc-onboarding-step-landing-channel-title = Канал отделения
+rmc-onboarding-step-landing-channel-text = Ответьте командиру по рации. У отделения «Альфа» свой канал.
+rmc-onboarding-step-landing-channel-hint = Начните фразу с :а и поставьте пробел. Учебный эфир слышите только вы. Канал «Рядом» для доклада не подходит.
+
+rmc-onboarding-step-landing-ready-title = Проверка связи
+rmc-onboarding-step-landing-ready-text = Доложите о готовности по каналу «Альфа».
+rmc-onboarding-step-landing-ready-hint = Откройте чат клавишей { $say }. Введите «:а Готов к высадке» без кавычек и нажмите Enter. Можно ответить своими словами.
+
+rmc-onboarding-step-landing-brief-title = Сбор на брифинг
+rmc-onboarding-step-landing-brief-text = Вас слышно. Займите место в синей зоне перед терминалом.
+rmc-onboarding-step-landing-brief-hint = Пройдите вправо вдоль ряда кресел до отмеченного места.
+
+rmc-onboarding-step-landing-orders-title = Приказ на высадку
+rmc-onboarding-step-landing-orders-text = После посадки найдите свою огневую группу в медицинском блоке. Доложите о прибытии.
+rmc-onboarding-step-landing-orders-hint = Запомните ориентир. Медицинский блок находится к северо-востоку от площадки. Есть вход с запада.
+
+rmc-onboarding-step-landing-hangar-title = Дорога в ангар
+rmc-onboarding-step-landing-hangar-text = Спуститесь к жёлтой разметке перед аппарелью.
+rmc-onboarding-step-landing-hangar-hint = Пройдите на юг через проём рядом с местом брифинга. Жёлтый квадрат у входа в десантный корабль.
+
+rmc-onboarding-step-landing-board-title = На борт
+rmc-onboarding-step-landing-board-text = По стрелкам на полу пройдите внутрь десантного корабля.
+rmc-onboarding-step-landing-board-hint = Зайдите через левую аппарель и встаньте в проходе рядом с выделенным креслом.
+
+rmc-onboarding-step-landing-buckle-title = Пассажирское кресло
+rmc-onboarding-step-landing-buckle-text = Пристегнитесь в отмеченном кресле.
+rmc-onboarding-step-landing-buckle-hint = Нажмите { $click } по креслу пустой рукой или перетащите на него своего персонажа.
+
+rmc-onboarding-step-landing-flight-title = Учебный перелёт
+rmc-onboarding-step-landing-flight-text = Взлёт. Оставайтесь пристёгнутым до команды на выход.
+rmc-onboarding-step-landing-flight-hint = Идёт имитация полёта. Значок ремня показывает, что вы пристёгнуты. Пока не нажимайте его.
+
+rmc-onboarding-step-landing-unbuckle-title = Касание
+rmc-onboarding-step-landing-unbuckle-text = Корабль на земле. Отстегнитесь и встаньте.
+rmc-onboarding-step-landing-unbuckle-hint = Нажмите на подсвеченный значок ремня. Выход на поверхность справа.
+
+rmc-onboarding-step-landing-surface-title = Зона высадки
+rmc-onboarding-step-landing-surface-text = Покиньте борт по правой аппарели и выйдите в центр посадочной площадки.
+rmc-onboarding-step-landing-surface-hint = Двигайтесь вправо на жёлтую разметку. Освободите проход для остальных.
+
+rmc-onboarding-step-landing-rally-title = Найдите своих
+rmc-onboarding-step-landing-rally-text = Найдите командира огневой группы без указателя инструктора.
+rmc-onboarding-step-landing-rally-hint = Следите за стрелкой в рамке. Обогните стену медблока с запада. Вторая стрелка ведёт к командиру отделения.
+
+rmc-onboarding-step-landing-report-title = Доклад о прибытии
+rmc-onboarding-step-landing-report-text = Оставайтесь рядом с командиром группы и доложите отделению о прибытии.
+rmc-onboarding-step-landing-report-hint = Откройте чат через { $say }. Пример доклада — «:а В медблоке, в составе группы».
+
+rmc-onboarding-step-landing-finish-title = Группа в сборе
+rmc-onboarding-step-landing-finish-text = Доклад принят. Вы нашли свою группу и выполнили приказ на высадку.
+rmc-onboarding-step-landing-finish-hint = В раунде сверяйте ориентиры с последним приказом. Если потерялись, назовите место и запросите точку сбора.
+
+rmc-onboarding-step-hive-birth-title = Пробуждение личинки
+rmc-onboarding-step-hive-birth-text = Вы родились личинкой. Держитесь внутри улья, пока не подрастёте.
+rmc-onboarding-step-hive-birth-hint = Улей занял старую лабораторию. Ваша задача — вырасти и присоединиться к сородичам.
+
+rmc-onboarding-step-hive-queen-title = Найдите королеву
+rmc-onboarding-step-hive-queen-text = Подойдите к королеве в северо-западном зале.
+rmc-onboarding-step-hive-queen-hint = Идите на север к проекции королевы. Если темно, нажмите на подсвеченный значок ночного зрения, чтобы сменить режим.
+
+rmc-onboarding-step-hive-status-title = Состояние личинки
+rmc-onboarding-step-hive-status-text = Следите за запасом здоровья. Личинка слишком уязвима для схваток.
+rmc-onboarding-step-hive-status-hint = Посмотрите на выделенный значок. У взрослых каст есть и отдельный запас плазмы для способностей.
+
+rmc-onboarding-step-hive-message-title = Коллективный разум
+rmc-onboarding-step-hive-message-text = Сообщите улью, что вы родились.
+rmc-onboarding-step-hive-message-hint = Нажмите { $radio }, напишите фразу и отправьте её. Можно начать сообщение в обычном чате с точки с запятой. В этом упражнении вас слышит только учебный улей.
+
+rmc-onboarding-step-hive-reply-title = Ответ королевы
+rmc-onboarding-step-hive-reply-text = Королева услышала вас. Она велит пройти в восточную камеру и выбрать своё предназначение.
+rmc-onboarding-step-hive-reply-hint = Дрон строит, Защитник удерживает проходы, Страж замедляет врагов, Бегун разведывает территорию.
+
+rmc-onboarding-step-hive-nursery-title = Камера роста
+rmc-onboarding-step-hive-nursery-text = Найдите отмеченный узел сорняков и встаньте на него.
+rmc-onboarding-step-hive-nursery-hint = Пройдите вправо между скалами. Выбирать касту нужно на сорняках своего улья.
+
+rmc-onboarding-step-hive-menu-title = Окно эволюции
+rmc-onboarding-step-hive-menu-text = Откройте меню эволюции. Очки роста для упражнения уже накоплены.
+rmc-onboarding-step-hive-menu-hint = Нажмите подсвеченную способность на панели слева. Если закрыли окно, откройте его снова.
+
+rmc-onboarding-step-hive-choice-title = Выбор касты
+rmc-onboarding-step-hive-choice-text = Выберите одну из четырёх каст и эволюционируйте.
+rmc-onboarding-step-hive-choice-hint = Нажмите на нужную строку. Любая из четырёх каст позволяет завершить урок. Чтобы попробовать другую, запустите курс заново.
+
+rmc-onboarding-step-hive-mature-title = Взрослая особь
+rmc-onboarding-step-hive-mature-text = Эволюция завершена. Обратите внимание на запас плазмы.
+rmc-onboarding-step-hive-mature-hint = В обычном раунде от выбранной касты зависит набор способностей. В этой тренировке вы учитесь ориентироваться в улье.
+
+rmc-onboarding-step-hive-scent-title = Феромоны восстановления
+rmc-onboarding-step-hive-scent-text = Подойдите к источнику феромонов и дождитесь эффекта восстановления.
+rmc-onboarding-step-hive-scent-hint = Справа внизу от камеры роста находится источник. Стойте рядом с ним, пока не подействуют феромоны.
+
+rmc-onboarding-step-hive-order-title = Приказ королевы
+rmc-onboarding-step-hive-order-text = Соберитесь в южном проходе. Затем возвращайтесь к королеве.
+rmc-onboarding-step-hive-order-hint = Сначала идите на зелёную отметку у южного края улья. Обратный путь проходит севернее каменной гряды.
+
+rmc-onboarding-step-hive-gather-title = Точка сбора
+rmc-onboarding-step-hive-gather-text = Доберитесь до места сбора у южного прохода.
+rmc-onboarding-step-hive-gather-hint = Следуйте от источника вниз до отмеченного участка.
+
+rmc-onboarding-step-hive-return-title = Назад к королеве
+rmc-onboarding-step-hive-return-text = Приказ выполнен. Возвращайтесь к королеве в северо-западный зал.
+rmc-onboarding-step-hive-return-hint = Обойдите каменную гряду через центр улья. Подойдите к королеве.
+
+rmc-onboarding-step-hive-finish-title = Часть улья
+rmc-onboarding-step-hive-finish-text = Вы освоились в улье, сменили касту и выполнили приказ королевы.
+rmc-onboarding-step-hive-finish-hint = Попробуйте курс дрона или выберите боевую специализацию.
+
+rmc-onboarding-step-castes-intro-title = Учебный медблок
+rmc-onboarding-step-castes-intro-text = Вы будете действовать со стороны улья. Выберите касту, выполните два упражнения и вернитесь к своим.
+rmc-onboarding-step-castes-intro-hint = Для тренировки открыто семь каст. В раунде путь развития и доступность каст зависят от состояния улья.
+
+rmc-onboarding-step-castes-pick-title = Специализация
+rmc-onboarding-step-castes-pick-text = Откройте меню эволюции и выберите, за кого будете тренироваться.
+rmc-onboarding-step-castes-pick-hint = Бегун и Охотник нападают прыжком. Защитник и Воин сражаются вблизи. Страж и Плеватель атакуют издали. Лорд улья строит.
+
+rmc-onboarding-step-castes-scout-title = Разведка
+rmc-onboarding-step-castes-scout-text = Спуститесь к отмеченному входу в медицинский блок и осмотритесь.
+rmc-onboarding-step-castes-scout-hint = Остановитесь в центре зелёной отметки. Запомните путь назад. На севере находится укрытие.
+
+rmc-onboarding-step-castes-hide-title = Бегун · укрытие
+rmc-onboarding-step-castes-hide-text = Используйте способность «Спрятаться», чтобы прижаться к земле.
+rmc-onboarding-step-castes-hide-hint = Нажмите на выделенную способность. Спрятавшись, вы всё ещё можете быть замечены.
+
+rmc-onboarding-step-castes-leap-title = Бегун · прыжок
+rmc-onboarding-step-castes-leap-text = Прыгните на морпеха. Для зачёта нужно попасть в цель.
+rmc-onboarding-step-castes-leap-hint = Выберите прыжок, наведитесь на морпеха и нажмите { $click }. Держите путь свободным. При промахе отойдите и повторите.
+
+rmc-onboarding-step-castes-crest-title = Защитник · гребень
+rmc-onboarding-step-castes-crest-text = Опустите гребень для защиты перед сближением.
+rmc-onboarding-step-castes-crest-hint = Используйте отмеченную способность. С опущенным гребнем некоторые атаки недоступны.
+
+rmc-onboarding-step-castes-sweep-title = Защитник · удар хвостом
+rmc-onboarding-step-castes-sweep-text = Поднимите гребень, подойдите вплотную к морпеху и выполните размах хвостом.
+rmc-onboarding-step-castes-sweep-hint = Повторно нажмите переключатель гребня. Встаньте рядом с целью и нажмите «Размах хвостом». Если промахнулись, дождитесь готовности.
+
+rmc-onboarding-step-castes-slow-title = Страж · замедление
+rmc-onboarding-step-castes-slow-text = Попадите в морпеха замедляющим плевком.
+rmc-onboarding-step-castes-slow-hint = Выберите отмеченную способность и нажмите { $click } по цели. Преграды на пути перехватывают снаряд.
+
+rmc-onboarding-step-castes-scatter-title = Страж · рассеянный плевок
+rmc-onboarding-step-castes-scatter-text = Теперь попадите в цель рассеянным плевком.
+rmc-onboarding-step-castes-scatter-hint = Оставайтесь на расстоянии нескольких шагов. Выберите вторую способность и направьте её в центр цели.
+
+rmc-onboarding-step-castes-punch-title = Воин · удар
+rmc-onboarding-step-castes-punch-text = Подойдите к морпеху вплотную и нанесите удар способностью воина.
+rmc-onboarding-step-castes-punch-hint = Встаньте на соседнюю клетку. Выберите «Удар» и нажмите { $click } по морпеху.
+
+rmc-onboarding-step-castes-fling-title = Воин · бросок
+rmc-onboarding-step-castes-fling-text = Снова сблизьтесь и отбросьте морпеха.
+rmc-onboarding-step-castes-fling-hint = Подойдите к отмеченной цели, выберите «Бросок» и нажмите { $click } по ней.
+
+rmc-onboarding-step-castes-cloak-title = Охотник · маскировка
+rmc-onboarding-step-castes-cloak-text = Перед наскоком включите маскировку охотника.
+rmc-onboarding-step-castes-cloak-hint = Нажмите «Стать невидимым». Следите за запасом плазмы и расстоянием до цели.
+
+rmc-onboarding-step-castes-pounce-title = Охотник · наскок
+rmc-onboarding-step-castes-pounce-text = Из засады совершите наскок на морпеха.
+rmc-onboarding-step-castes-pounce-hint = Выберите «Наскок» и нажмите { $click } по морпеху. Сохраняйте прямую линию до цели и не двигайтесь во время подготовки.
+
+rmc-onboarding-step-castes-charge-title = Плеватель · заряд
+rmc-onboarding-step-castes-charge-text = Подготовьте усиленный плевок.
+rmc-onboarding-step-castes-charge-hint = Нажмите «Заряженный плевок». Для следующего шага оставьте морпеха в поле зрения.
+
+rmc-onboarding-step-castes-acid-title = Плеватель · попадание
+rmc-onboarding-step-castes-acid-text = Выпустите кислоту и попадите в морпеха.
+rmc-onboarding-step-castes-acid-hint = Выберите отмеченный плевок и нажмите { $click } по морпеху. При промахе повторите атаку.
+
+rmc-onboarding-step-castes-weeds-title = Лорд улья · опора
+rmc-onboarding-step-castes-weeds-text = Посадите сорняки прямо у входа в медицинский блок.
+rmc-onboarding-step-castes-weeds-hint = Останьтесь на выделенной клетке. Используйте посадку сорняков и дождитесь появления узла.
+
+rmc-onboarding-step-castes-wall-title = Лорд улья · стена
+rmc-onboarding-step-castes-wall-text = Укрепите левую сторону прохода толстой смоляной стеной.
+rmc-onboarding-step-castes-wall-hint = Дождитесь, пока сорняки покроют отметку слева. Толстая стена уже выбрана. Встаньте рядом, нажмите «Выделить смолу» и укажите отмеченную клетку.
+
+rmc-onboarding-step-castes-break-title = Выход из боя
+rmc-onboarding-step-castes-break-text = Вы ранены. Отойдите в северное укрытие на сорняки улья.
+rmc-onboarding-step-castes-break-hint = Пройдите вверх до свежего узла. Ищите безопасный путь обратно, даже если цель ещё жива.
+
+rmc-onboarding-step-castes-recover-title = Восстановление
+rmc-onboarding-step-castes-recover-text = Лягте на сорняки и дождитесь полного восстановления.
+rmc-onboarding-step-castes-recover-hint = Нажмите «Отдых» на отмеченных сорняках. Если уже лежите, дождитесь восстановления здоровья.
+
+rmc-onboarding-step-castes-finish-title = Вылазка завершена
+rmc-onboarding-step-castes-finish-text = Вы применили способности своей касты и вернулись в укрытие.
+rmc-onboarding-step-castes-finish-hint = Чтобы отработать другую роль, повторите курс и выберите новую касту.
+
+rmc-onboarding-step-tactics-kit-title = Сектор клиники
+rmc-onboarding-step-tactics-kit-text = Защитите подступы к клинике. Вы получили винтовку с фонарём и неполным магазином.
+rmc-onboarding-step-tactics-kit-hint = Счётчик у винтовки показывает остаток боеприпасов. В секторе есть свои. Смотрите, кто находится за баррикадой.
+
+rmc-onboarding-step-tactics-inspect-title = Проверка боезапаса
+rmc-onboarding-step-tactics-inspect-text = Осмотрите винтовку в руке и проверьте остаток патронов.
+rmc-onboarding-step-tactics-inspect-hint = Наведите курсор на винтовку в руке и нажмите { $examine }. В описании найдите число патронов.
+
+rmc-onboarding-step-tactics-eject-title = Неполный магазин
+rmc-onboarding-step-tactics-eject-text = Извлеките старый магазин из винтовки.
+rmc-onboarding-step-tactics-eject-hint = Выберите винтовку. Нажмите { $alt } или откройте меню винтовки и выберите извлечение магазина.
+
+rmc-onboarding-step-tactics-load-title = Смена магазина
+rmc-onboarding-step-tactics-load-text = Зарядите винтовку полным магазином с пола.
+rmc-onboarding-step-tactics-load-hint = Освободите вторую руку. Возьмите полный магазин, выберите его клавишей { $swap } и нажмите на винтовку в другой руке.
+
+rmc-onboarding-step-tactics-mode-title = Режим огня
+rmc-onboarding-step-tactics-mode-text = Переключите винтовку на одиночный огонь.
+rmc-onboarding-step-tactics-mode-hint = Выберите винтовку и нажимайте { $cycle } до режима одиночных выстрелов. Следите за индикатором оружия.
+
+rmc-onboarding-step-tactics-light-title = Темнота в клинике
+rmc-onboarding-step-tactics-light-text = Включите фонарь на верхней планке винтовки.
+rmc-onboarding-step-tactics-light-hint = Выберите руку с оружием и нажмите { $rail }. Также можно нажать кнопку фонаря на панели действий.
+
+rmc-onboarding-step-tactics-spot-title = Опознание цели
+rmc-onboarding-step-tactics-spot-text = Выйдите к синей линии с включённым фонарём и найдите цель на севере.
+rmc-onboarding-step-tactics-spot-hint = Подойдите к центру позиции со стороны жёлтой плитки. За баррикадой в темноте виден ксеноморф. Пока не стреляйте.
+
+rmc-onboarding-step-tactics-cover-title = Огневая позиция
+rmc-onboarding-step-tactics-cover-text = Встаньте за баррикадой, возьмите винтовку в обе руки и включите боевой режим.
+rmc-onboarding-step-tactics-cover-hint = Останьтесь на синей полосе с южной стороны. Освободите вторую руку, нажмите { $use } на винтовке и включите боевой режим.
+
+rmc-onboarding-step-tactics-moving-title = Подвижная цель
+rmc-onboarding-step-tactics-moving-text = Уничтожьте движущуюся мишень из укрытия.
+rmc-onboarding-step-tactics-moving-hint = Оставайтесь у центра синей полосы и стреляйте в отмеченную мишень клавишей { $click }. Засчитываются попадания из винтовки в двух руках.
+
+rmc-onboarding-step-tactics-hold-title = Свой в секторе
+rmc-onboarding-step-tactics-hold-text = Прекратите огонь. Пропустите бойца через ваш сектор.
+rmc-onboarding-step-tactics-hold-hint = Отпустите кнопку стрельбы. Если выстрелите, боец повторит перебежку.
+
+rmc-onboarding-step-tactics-retreat-title = Отход
+rmc-onboarding-step-tactics-retreat-text = Отделение отходит. Отступите к жёлтой плитке за вашей спиной.
+rmc-onboarding-step-tactics-retreat-hint = Двигайтесь на юг к жёлтой отметке. Оставьте проход свободным.
+
+rmc-onboarding-step-tactics-group-title = Сбор группы
+rmc-onboarding-step-tactics-group-text = Присоединитесь к командиру огневой группы на второй позиции.
+rmc-onboarding-step-tactics-group-hint = Подойдите к отмеченному бойцу справа от жёлтой плитки. Не выходите вперёд в одиночку.
+
+rmc-onboarding-step-tactics-defense-title = Вторая линия
+rmc-onboarding-step-tactics-defense-text = Прикройте отход отделения. Уничтожьте обе цели, оставаясь рядом с командиром.
+rmc-onboarding-step-tactics-defense-hint = Держите винтовку двумя руками. Следите за боезапасом. Если патроны закончатся, у ваших ног появится полный магазин.
+
+rmc-onboarding-step-tactics-finish-title = Сектор удержан
+rmc-onboarding-step-tactics-finish-text = Отделение отошло. Сверьте число попаданий и выстрелов. Помните о своих в секторе.
+rmc-onboarding-step-tactics-finish-hint = В статистике учтены выстрелы на двух огневых позициях. Нарушения команды прекратить огонь указаны отдельно.
+
+rmc-onboarding-step-engineer-kit-title = Пост на границе площадки
+rmc-onboarding-step-engineer-kit-text = Оборудуйте проход на передовую базу. Подберите листы металла.
+rmc-onboarding-step-engineer-kit-hint = Инструменты лежат у прохода слева. Строим на трёх жёлтых плитках перед вами. Оставим проход по центру.
+
+rmc-onboarding-step-engineer-menu-title = Чертёж баррикады
+rmc-onboarding-step-engineer-menu-text = В меню строительства выберите металлическую баррикаду. Начните сборку на левой отметке.
+rmc-onboarding-step-engineer-menu-hint = Нажмите { $craft }. Выберите подсвеченный рецепт, затем кнопку размещения. Поверните контур к северу клавишей { $rotate }. На левой плитке поставьте контур и нажмите на него металлом.
+
+rmc-onboarding-step-engineer-line-title = Левый фланг
+rmc-onboarding-step-engineer-line-text = Завершите сборку первой баррикады.
+rmc-onboarding-step-engineer-line-hint = Не двигайтесь, пока идёт сборка. Если прервались, нажмите на контур активной рукой с металлом. Если контур исчез, поставьте его снова.
+
+rmc-onboarding-step-engineer-anchor-title = Правый фланг
+rmc-onboarding-step-engineer-anchor-text = Поставьте вторую металлическую баррикаду справа. Центр оставьте свободным.
+rmc-onboarding-step-engineer-anchor-hint = Подойдите к правой плитке. Через { $craft } разместите такой же контур, поверните его к северу и примените металл. Центр понадобится для ворот.
+
+rmc-onboarding-step-engineer-wire-title = Колючая проволока
+rmc-onboarding-step-engineer-wire-text = Установите колючую проволоку на левую баррикаду.
+rmc-onboarding-step-engineer-wire-hint = Оставьте металл в одной руке. Возьмите проволоку другой рукой и примените её к левой секции. Не перекрывайте проход.
+
+rmc-onboarding-step-engineer-gate-title = Складная секция
+rmc-onboarding-step-engineer-gate-text = Установите в центре складную металлическую баррикаду.
+rmc-onboarding-step-engineer-gate-hint = Нажмите { $craft }. Выберите складную модель. Поставьте контур между баррикадами и примените оставшийся металл.
+
+rmc-onboarding-step-engineer-open-title = Пропуск своих
+rmc-onboarding-step-engineer-open-text = Откройте проход для отделения.
+rmc-onboarding-step-engineer-open-hint = Уберите материал из активной руки клавишей { $drop }. Нажмите на центральную секцию пустой рукой.
+
+rmc-onboarding-step-engineer-close-title = Закрытие прохода
+rmc-onboarding-step-engineer-close-text = Замкните линию обороны. Закройте складную секцию.
+rmc-onboarding-step-engineer-close-hint = Нажмите на ту же секцию ещё раз. В бою проверьте, что через проход успели пройти свои.
+
+rmc-onboarding-step-engineer-repair-title = Сварочный ремонт
+rmc-onboarding-step-engineer-repair-text = Правая баррикада повреждена. Восстановите её сварочным аппаратом.
+rmc-onboarding-step-engineer-repair-hint = Возьмите сварочный аппарат и включите его клавишей { $use }. Примените его к повреждённой секции. После ремонта выключите аппарат и оставьте его рядом.
+
+rmc-onboarding-step-engineer-unbolt-title = Лишняя секция
+rmc-onboarding-step-engineer-unbolt-text = Баррикада слева перекрыла путь к площадке. Открутите крепления гаечным ключом.
+rmc-onboarding-step-engineer-unbolt-hint = Работайте с отдельной боковой секцией у перегородки. Примените к ней ключ. Сохраните ключ для техники.
+
+rmc-onboarding-step-engineer-remove-title = Разборка
+rmc-onboarding-step-engineer-remove-text = Разберите снятую с креплений секцию отвёрткой и ломом.
+rmc-onboarding-step-engineer-remove-hint = Положите ключ рядом. Используйте отвёртку, затем лом. Дождитесь окончания каждого действия. Разобранный металл можно использовать повторно.
+
+rmc-onboarding-step-engineer-clear-title = Свободная посадочная зона
+rmc-onboarding-step-engineer-clear-text = Перенесите датчик за пределы жёлтой посадочной площадки.
+rmc-onboarding-step-engineer-clear-hint = Возьмите датчик свободной рукой. Выйдите через проход вправо и положите его на пол клавишей { $drop }. На площадке запрещено разворачивать оборудование.
+
+rmc-onboarding-step-engineer-generator-title = Генератор
+rmc-onboarding-step-engineer-generator-text = Закрепите резервный генератор на синей площадке гаечным ключом.
+rmc-onboarding-step-engineer-generator-hint = Справа, за полосатой разметкой, погрузчик уже выгрузил тяжёлый генератор. Примените к нему ключ и стойте на месте до конца сборки.
+
+rmc-onboarding-step-engineer-charge-title = Резервная зарядка
+rmc-onboarding-step-engineer-charge-text = Активируйте генератор и дождитесь передачи энергии в резерв базы.
+rmc-onboarding-step-engineer-charge-hint = Нажмите { $activate } на генераторе. Не отходите десять секунд. Генератор пополняет резерв до двух минут за раунд. Замена генератора не даст второго заряда.
+
+rmc-onboarding-step-engineer-platform-title = Орудийная платформа
+rmc-onboarding-step-engineer-platform-text = Закрепите платформу на синем участке справа.
+rmc-onboarding-step-engineer-platform-hint = Примените гаечный ключ к сложенной платформе. На базе может работать до трёх платформ. Оружейный модуль устанавливают погрузчиком при выключенной поддержке.
+
+rmc-onboarding-step-engineer-console-title = Терминал базы
+rmc-onboarding-step-engineer-console-text = Установите терминал управления рядом с платформой.
+rmc-onboarding-step-engineer-console-hint = Примените гаечный ключ к сложенному терминалу. Терминал подключается к резерву базы. Его замена не пополняет запас.
+
+rmc-onboarding-step-engineer-reserve-title = Проверка резерва
+rmc-onboarding-step-engineer-reserve-text = Откройте терминал и проверьте запас времени поддержки.
+rmc-onboarding-step-engineer-reserve-hint = Нажмите { $activate } на терминале. Проверьте резерв перед запуском. На учениях он принадлежит только этой базе.
+
+rmc-onboarding-step-engineer-power-title = Запуск поддержки
+rmc-onboarding-step-engineer-power-text = Включите поддержку на терминале и дождитесь завершения запуска.
+rmc-onboarding-step-engineer-power-hint = Нажмите подсвеченную кнопку. Запуск занимает десять секунд и уже расходует резерв. Без оружейного модуля платформа сама не стреляет.
+
+rmc-onboarding-step-engineer-hold-title = Удержание периметра
+rmc-onboarding-step-engineer-hold-text = Два прорыва подряд. Вернитесь к линии и восстановите повреждённые секции.
+rmc-onboarding-step-engineer-hold-hint = Следите за отметкой. Включите сварочный аппарат и почините каждую повреждённую секцию. Держите ворота закрытыми.
+
+rmc-onboarding-step-engineer-finish-title = Рубеж восстановлен
+rmc-onboarding-step-engineer-finish-text = Оборона восстановлена. Перед передачей поста проверьте проход, резерв и состояние секций.
+rmc-onboarding-step-engineer-finish-hint = В бою согласуйте включение поддержки с командиром. Следите за топливом и держите посадочную площадку свободной.

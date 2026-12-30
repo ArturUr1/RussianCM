@@ -324,8 +324,10 @@ public sealed partial class AresOnboardingTest : GameTest
         });
     }
 
-    [Test]
-    public async Task TwoStudentsUseSeparateRoomsAndRespectServerCapacity()
+    [TestCase(RMCOnboardingTrack.FullNewbie, "welcome", "medical-welcome")]
+    [TestCase(RMCOnboardingTrack.Deployment, "landing-roster", "landing-roster")]
+    [TestCase(RMCOnboardingTrack.HiveLife, "hive-birth", "hive-birth")]
+    public async Task TwoStudentsUseSeparateRoomsAndRespectServerCapacity(RMCOnboardingTrack course, string first, string otherKey)
     {
         // Borrow an unconnected client with the same content and use the first server's in-memory channel.
         await using var spare = await PoolManager.GetServerClient(new PoolSettings
@@ -351,10 +353,11 @@ public sealed partial class AresOnboardingTest : GameTest
                 await second.WaitRunTicks(1);
             }
         }
+        var otherCourse = course == RMCOnboardingTrack.FullNewbie ? RMCOnboardingTrack.Medical : course;
         async Task SecondRequest()
         {
             await second.WaitPost(() => second.EntMan.EntityNetManager.SendSystemNetworkMessage(
-                new RMCOnboardingSelectTrackEvent(RMCOnboardingTrack.Medical, false)));
+                new RMCOnboardingSelectTrackEvent(otherCourse, false)));
             await Advance(25);
         }
 
@@ -376,7 +379,7 @@ public sealed partial class AresOnboardingTest : GameTest
                 Server.CfgMan.SetCVar(RMCCVars.RMCOnboardingMaxSessions, 1);
             });
             await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
-                new RMCOnboardingSelectTrackEvent(RMCOnboardingTrack.FullNewbie, true)));
+                new RMCOnboardingSelectTrackEvent(course, true)));
             await Advance(24);
             await SecondRequest();
             await Server.WaitAssertion(() =>
@@ -397,26 +400,55 @@ public sealed partial class AresOnboardingTest : GameTest
             });
             await Client.WaitAssertion(() =>
                 Assert.That(ReadTask(Client.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-welcome-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString($"rmc-onboarding-step-{first}-title"))));
             await second.WaitAssertion(() =>
                 Assert.That(ReadTask(second.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-welcome-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString($"rmc-onboarding-step-{otherKey}-title"))));
             // Even while both are in-game, a private voice clip and a practice message stay in one room.
             // Include punctuation so automatic sentence completion keeps the expected text unchanged.
             const string line = "Checking private training.";
-            await Client.WaitPost(() => Client.ResolveDependency<IChatManager>().SendMessage(line, ChatSelectChannel.Local));
+            if (course == RMCOnboardingTrack.Deployment)
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    foreach (var actor in new[] { firstUser.AttachedEntity!.Value, secondMob })
+                    {
+                        var room = Xform(actor).MapID;
+                        var query = SEntMan.EntityQueryEnumerator<Content.Shared.Radio.Components.HeadsetComponent>();
+                        var equipped = false;
+                        while (query.MoveNext(out var uid, out _))
+                        {
+                            if (Xform(uid).MapID != room || Id(uid) != "CMUOnboardingHeadset")
+                                continue;
+
+                            equipped = Inventory.TryEquip(actor, uid, "ears");
+                            break;
+                        }
+                        Assert.That(equipped, Is.True);
+                    }
+                });
+                await Advance(6);
+            }
+            var prefix = course switch
+            {
+                RMCOnboardingTrack.Deployment => ":a ",
+                RMCOnboardingTrack.HiveLife => ";",
+                _ => "",
+            };
+            var channel = prefix == "" ? ChatChannel.Local : ChatChannel.Radio;
+            await Client.WaitPost(() => Client.ResolveDependency<IChatManager>().SendMessage(prefix + line, ChatSelectChannel.Local));
             await Advance(20);
-            static string[] LocalMessages(IUserInterfaceManager manager) => manager.GetUIController<ChatUIController>()
-                .History.Where(entry => entry.Msg.Channel == ChatChannel.Local).Select(entry => entry.Msg.Message).ToArray();
+            string[] Messages(IUserInterfaceManager manager) => manager.GetUIController<ChatUIController>()
+                .History.Where(entry => entry.Msg.Channel == channel).Select(entry => entry.Msg.Message).ToArray();
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Probe.Audio, Has.Count.EqualTo(1));
-                Assert.That(LocalMessages(Ui), Does.Contain(line));
+                Assert.That(Messages(Ui), Does.Contain(line));
             });
             await second.WaitAssertion(() =>
             {
                 Assert.That(second.System<AresLessonProbeSystem>().Audio, Is.Empty);
-                Assert.That(LocalMessages(second.ResolveDependency<IUserInterfaceManager>()), Does.Not.Contain(line));
+                Assert.That(Messages(second.ResolveDependency<IUserInterfaceManager>()), Does.Not.Contain(line));
             });
             await ExitLesson();
             await Advance(24);
@@ -429,7 +461,7 @@ public sealed partial class AresOnboardingTest : GameTest
             });
             await second.WaitAssertion(() =>
                 Assert.That(ReadTask(second.ResolveDependency<IUserInterfaceManager>()),
-                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString("rmc-onboarding-step-medical-welcome-title"))));
+                    Is.EqualTo(Robust.Shared.Localization.Loc.GetString($"rmc-onboarding-step-{otherKey}-title"))));
             var otherPanel = PanelFor(second.ResolveDependency<IUserInterfaceManager>());
             await SendClick(second, otherPanel.FindControl<Button>("ExitButton"));
             await Advance(24);
@@ -451,6 +483,11 @@ public sealed partial class AresOnboardingTest : GameTest
     [TestCase(RMCOnboardingTrack.Corpsman, false)]
     [TestCase(RMCOnboardingTrack.Drone, false)]
     [TestCase(RMCOnboardingTrack.Predalien, false)]
+    [TestCase(RMCOnboardingTrack.Deployment, false)]
+    [TestCase(RMCOnboardingTrack.Tactics, false)]
+    [TestCase(RMCOnboardingTrack.Engineering, true)]
+    [TestCase(RMCOnboardingTrack.HiveLife, true)]
+    [TestCase(RMCOnboardingTrack.CombatCastes, false)]
     [TestCase(RMCOnboardingTrack.FullNewbie, true)]
     public async Task MenuCourseAndExit(RMCOnboardingTrack track, bool terminal)
     {
@@ -473,6 +510,7 @@ public sealed partial class AresOnboardingTest : GameTest
         });
         await Click(lobby.OnboardingButton);
         var menu = ui.WindowRoot.Children.OfType<RMCOnboardingWindow>().Single();
+        await SelectCategory(menu, track);
         var buttons = menu.FindControl<BoxContainer>("TrackList").Children
             .Select(c => c.Children.OfType<Button>().Single()).ToArray();
         Assert.That(buttons.Length, Is.EqualTo(RMCOnboardingTracks.Default.Length));

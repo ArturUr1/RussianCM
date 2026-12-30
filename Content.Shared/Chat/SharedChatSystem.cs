@@ -300,6 +300,10 @@ public abstract partial class SharedChatSystem : EntitySystem
 
     private bool CanUseHivemind(EntityUid source, Entity<HiveComponent>? hive, bool quiet)
     {
+        // CMU14: a private training hive uses a queen effigy, never a round-wide evolution granter.
+        if (HasComp<Content.Shared._RMC14.Onboarding.CMUTrainingHiveComponent>(hive?.Owner))
+            return true;
+
         if (_xenoEvolution.HasLiving<XenoEvolutionGranterComponent>(1, null, hive))
             return true;
 

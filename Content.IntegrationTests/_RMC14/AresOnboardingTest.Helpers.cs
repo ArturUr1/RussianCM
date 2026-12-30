@@ -54,10 +54,28 @@ public sealed partial class AresOnboardingTest
         throw new AssertionException($"Missing {id} under {parent} in training room");
     }
 
+    private async Task SelectCategory(RMCOnboardingWindow menu, RMCOnboardingTrack track)
+    {
+        var category = track.Category();
+        var tabs = menu.FindControl<BoxContainer>("Categories");
+        var tab = (Button) tabs.GetChild((int) category);
+        await Click(tab);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(tab.Pressed, Is.True);
+            Assert.That(tabs.Children.OfType<Button>().Count(b => b.Pressed), Is.EqualTo(1));
+            var rows = menu.FindControl<BoxContainer>("TrackList");
+            Assert.That(rows.ChildCount, Is.EqualTo(RMCOnboardingTracks.Default.Length));
+            for (var i = 0; i < rows.ChildCount; i++)
+                Assert.That(rows.GetChild(i).VisibleInTree, Is.EqualTo(RMCOnboardingTracks.Default[i].Category() == category));
+        });
+    }
+
     private async Task<MapId> StartCourse(RMCOnboardingTrack track, bool voice = false)
     {
         await Click(((LobbyGui) Ui.ActiveScreen!).OnboardingButton);
         var menu = Ui.WindowRoot.Children.OfType<RMCOnboardingWindow>().Single();
+        await SelectCategory(menu, track);
         var index = Array.IndexOf(RMCOnboardingTracks.Default, track);
         var course = menu.FindControl<BoxContainer>("TrackList").GetChild(index);
         await Client.WaitPost(() => menu.FindControl<CheckBox>("Voice").Pressed = voice);
@@ -179,6 +197,7 @@ public sealed partial class AresOnboardingTest
             var index = Array.IndexOf(RMCOnboardingTracks.Default, track);
             var row = menu.FindControl<BoxContainer>("TrackList").GetChild(index);
             var replay = row.Children.OfType<Button>().Single();
+            Assert.That(replay.VisibleInTree, Is.True);
             Assert.That(replay.Text, Is.EqualTo(Loc.GetString("rmc-onboarding-window-replay")));
             menu.Close();
         });

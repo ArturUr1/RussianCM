@@ -1,7 +1,13 @@
 // CMU14: RuCM A.R.E.S. training.
 using System.Linq;
 using System.Numerics;
+using Content.Client.CMU14.Construction;
+using Content.Client.CMU14.Fob;
+using Content.Client.Construction.UI;
+using Content.Shared.Construction.Prototypes;
 using Content.Client._RMC14.Vendors;
+using Content.Client._RMC14.Xenonids.Evolution;
+using Content.Client.Weapons.Ranged.Components;
 using Content.Client.CMU14.Medical.Presentation.HUD;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Screens;
@@ -34,7 +40,7 @@ public sealed partial class RMCOnboardingSystem
     private RMCOnboardingTaskEvent? _cue;
     private Control? _highlighted;
     private Control? _voteMenu;
-    private CMAutomatedVendorWindow? _placedVendor;
+    private Control? _placedWindow;
     private bool _revealTarget;
     private TimeSpan _nextLookup;
 
@@ -48,7 +54,7 @@ public sealed partial class RMCOnboardingSystem
     {
         _cue = null;
         _highlighted = null;
-        _placedVendor = null;
+        _placedWindow = null;
         BindVoteMenu(null);
     }
 
@@ -93,17 +99,18 @@ public sealed partial class RMCOnboardingSystem
             _ => null,
         });
 
-        // The medical racks and free practice have no prescribed product to highlight.
-        if (_ui.WindowRoot.Children.OfType<CMAutomatedVendorWindow>().LastOrDefault() is { } vendor)
-            FitVendor(vendor);
+        // An open picker must not cover the instructor in the overlay HUD.
+        if (_ui.WindowRoot.Children.LastOrDefault(c =>
+                c is CMAutomatedVendorWindow or XenoEvolutionWindow or GmodConstructionMenu or ConstructionMenu or CMUFobControlWindow) is { } picker)
+            FitPicker(picker);
         else
-            _placedVendor = null;
+            _placedWindow = null;
 
         var next = ResolveCue();
         if (next != _highlighted)
         {
             _highlighted = next;
-            _revealTarget = next is CMAutomatedVendorButton or AlertControl;
+            _revealTarget = next is CMAutomatedVendorButton or AlertControl or ContainerButton;
         }
 
         // A new row or status icon may still be waiting for its first layout pass.
@@ -150,11 +157,49 @@ public sealed partial class RMCOnboardingSystem
             case Focus.Inventory:
                 return Find<SlotButton>(hud, slot => slot.SlotName == cue.Element)
                        ?? Find<SlotButton>(hud, slot => slot.Name == "InventoryButton");
+            case Focus.Ammunition:
+            case Focus.FireMode:
+                if (cue.Target is { } gun && TryGetEntity(gun, out var rifle))
+                {
+                    if (TryComp(rifle, out AmmoCounterComponent? ammo) && ammo.Control is { VisibleInTree: true } counter)
+                        return counter;
+                    return Find<SlotControl>(hud, slot => slot.Entity == rifle);
+                }
+                return null;
+            case Focus.Construction:
+                if (cue.Element == "CMUFobControl")
+                    return Find<CMUFobControlWindow>(_ui.WindowRoot)?.Activate;
+
+                if (_ui.WindowRoot.Children.LastOrDefault(c => c is GmodConstructionMenu or ConstructionMenu) is { } menu)
+                {
+                    if (cue.Element != null && ProtoMan.TryIndex<ConstructionPrototype>(cue.Element, out var recipe) &&
+                        Find<ContainerButton>(menu, row => row.Name == recipe.Name) is { } card)
+                    {
+                        if (card.Pressed && Find<Button>(menu, control => control.Name == "BuildButton") is { } build)
+                            return build;
+                        return card;
+                    }
+
+                    return Find<LineEdit>(menu, search => search.Name == "SearchBar");
+                }
+
+                return Find<Control>(hud, control => control.Name == "CraftingButton") ?? _task.Objective;
+            case Focus.Evolution:
+                if (Find<XenoEvolutionWindow>(_ui.WindowRoot) is { } picker)
+                    return Find<ScrollContainer>(picker);
+                return Find<ActionButton>(hud, button => button.Action is { } action &&
+                    MetaData(action.Owner).EntityPrototype?.ID == "ActionXenoEvolve");
+            case Focus.Buckled:
+                return Alert("Buckled");
+            case Focus.Radio:
             case Focus.Chat:
                 var chat = _ui.GetUIController<ChatUIController>().Chats.FirstOrDefault(c => c.Main && c.VisibleInTree);
                 if (chat == null)
                     return null;
-                return chat.SelectedChannel == ChatSelectChannel.Local
+                if (cue.Element == "radioGovforAlpha")
+                    return chat.ChatInput.Input;
+                var channel = cue.Focus == Focus.Radio ? ChatSelectChannel.Radio : ChatSelectChannel.Local;
+                return chat.SelectedChannel == channel
                     ? chat.ChatInput.Input
                     : chat.ChatInput.ChannelSelector;
             case Focus.Ready:
@@ -212,13 +257,24 @@ public sealed partial class RMCOnboardingSystem
 
     // Normal racks open centered with a 700-unit minimum height. Adjust a training rack only
     // on first layout so that the close button and instruction stay visible. Respect later drags.
-    private void FitVendor(CMAutomatedVendorWindow window)
+    private void FitPicker(Control window)
     {
-        if (window == _placedVendor || window.Width <= 0 || window.Height <= 0 ||
+        if (window == _placedWindow || window.Width <= 0 || window.Height <= 0 ||
             _task is not { Width: > 0 } task || _ui.WindowRoot.Height <= 0)
             return;
 
         var maxHeight = MathF.Max(280, _ui.WindowRoot.Height - 16);
+        // Show all training choices together when space permits. Frame only the visible scroll area.
+        if (window is XenoEvolutionWindow evolution && evolution.EvolutionsContainer.Height > 0)
+        {
+            var preferred = MathF.Min(maxHeight, evolution.EvolutionsContainer.Height + 108);
+            if (preferred > window.Height && window.SetHeight != preferred)
+            {
+                window.SetHeight = preferred;
+                return;
+            }
+        }
+
         if (window.Height > maxHeight && window.SetHeight != maxHeight)
         {
             window.MinHeight = MathF.Min(window.MinHeight, maxHeight);
@@ -227,7 +283,7 @@ public sealed partial class RMCOnboardingSystem
             return;
         }
 
-        _placedVendor = window;
+        _placedWindow = window;
         var pos = window.Position;
         pos.Y = Math.Clamp(pos.Y, 8, MathF.Max(8, _ui.WindowRoot.Height - window.Height - 8));
         var left = task.GlobalPosition.X - _ui.WindowRoot.GlobalPosition.X;

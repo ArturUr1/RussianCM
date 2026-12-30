@@ -66,7 +66,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public readonly RMCOnboardingTrack Track = track;
         public readonly TimeSpan StartedAt = start;
         public readonly Course Course = Courses[track];
-        public Step Current => Course.Steps[Index];
+        public Step Current => Course.Steps[Index].Kind switch
+        {
+            Stage.CasteFirst when Sortie.Caste is { } caste => caste.First,
+            Stage.CasteSecond when Sortie.Caste is { } caste => caste.Second,
+            _ => Course.Steps[Index],
+        };
         public Stage Stage => Current.Kind;
         public bool ExitRequested;
         public int Index;
@@ -89,6 +94,10 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         public readonly Xenobiology Xeno = new();
         public readonly SupplyLine Supply = new();
         public readonly Ward Triage = new();
+        public readonly Landing Landing = new();
+        public readonly RangeDrill Range = new();
+        public readonly Fortification Works = new();
+        public readonly Sortie Sortie = new();
     }
 
     public override void Initialize()
@@ -106,6 +115,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         InitializeMedicine();
         InitializeXenoTraining();
         InitializeSupply();
+        InitializeExercises();
     }
 
     public override void Shutdown()
@@ -283,6 +293,12 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             UpdateSupply(lesson);
         if (lesson.Track == RMCOnboardingTrack.Corpsman)
             UpdateWard(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Deployment)
+            UpdateDeployment(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Tactics)
+            UpdateTactics(lesson);
+        if (lesson.Track == RMCOnboardingTrack.Engineering)
+            UpdateEngineering(lesson);
 
         if (Satisfied(lesson))
             Advance(lesson);
@@ -311,6 +327,11 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             RMCOnboardingTrack.Drone => CheckDrone(lesson),
             RMCOnboardingTrack.Predalien => CheckHunt(lesson),
             RMCOnboardingTrack.Requisitions => CheckSupply(lesson),
+            RMCOnboardingTrack.Deployment => CheckDeployment(lesson),
+            RMCOnboardingTrack.Tactics => CheckTactics(lesson),
+            RMCOnboardingTrack.Engineering => CheckEngineering(lesson),
+            RMCOnboardingTrack.HiveLife => CheckHiveLife(lesson),
+            RMCOnboardingTrack.CombatCastes => CheckCombatCastes(lesson),
             _ => false,
         };
     }
@@ -324,6 +345,11 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
         RMCOnboardingTrack.Predalien => HuntGuidance(lesson),
         RMCOnboardingTrack.Requisitions => SupplyGuidance(lesson),
         RMCOnboardingTrack.Corpsman => WardGuidance(lesson),
+        RMCOnboardingTrack.Deployment => DeploymentGuidance(lesson),
+        RMCOnboardingTrack.Tactics => TacticsGuidance(lesson),
+        RMCOnboardingTrack.Engineering => EngineeringGuidance(lesson),
+        RMCOnboardingTrack.HiveLife => HiveLifeGuidance(lesson),
+        RMCOnboardingTrack.CombatCastes => CombatCastesGuidance(lesson),
         _ => default,
     };
 
@@ -355,6 +381,21 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
                 break;
             case RMCOnboardingTrack.Corpsman:
                 EnterWardStep(lesson);
+                break;
+            case RMCOnboardingTrack.Deployment:
+                EnterDeployment(lesson);
+                break;
+            case RMCOnboardingTrack.Tactics:
+                EnterTactics(lesson);
+                break;
+            case RMCOnboardingTrack.Engineering:
+                EnterEngineering(lesson);
+                break;
+            case RMCOnboardingTrack.HiveLife:
+                EnterHiveLife(lesson);
+                break;
+            case RMCOnboardingTrack.CombatCastes:
+                EnterCombatCastes(lesson);
                 break;
         }
         // Leaving during the closing message must not discard an already earned mark.

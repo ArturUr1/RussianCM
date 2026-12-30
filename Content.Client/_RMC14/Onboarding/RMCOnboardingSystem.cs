@@ -107,13 +107,15 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
             RaiseNetworkEvent(new RMCOnboardingRequestMenuEvent());
     }
 
+    private RMCOnboardingCategory _category;
+
     private void OnOffer(RMCOnboardingOfferEvent ev)
     {
         if (!_cfg.GetCVar(RMCCVars.RMCOnboardingEnabled) || _token != 0)
             return;
 
         _menu?.Close();
-        _menu = new RMCOnboardingWindow(ev, _cfg.GetCVar(RMCCVars.RMCOnboardingVoice));
+        _menu = new RMCOnboardingWindow(ev, _cfg.GetCVar(RMCCVars.RMCOnboardingVoice), _category);
         _menu.TrackSelected += OnTrackSelected;
         _menu.OnClose += OnMenuClosed;
         var area = _ui.WindowRoot.Size;
@@ -137,6 +139,7 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
 
     private void OnTrackSelected(RMCOnboardingTrack track, bool voice)
     {
+        _category = track.Category();
         _cfg.SetCVar(RMCCVars.RMCOnboardingVoice, voice);
         RaiseNetworkEvent(new RMCOnboardingSelectTrackEvent(track, voice));
         _menu?.Close();
@@ -231,6 +234,6 @@ public sealed partial class RMCOnboardingSystem : EntitySystem
     private void OnScreenChanged((UIScreen? Old, UIScreen? New) ev)
     {
         _task?.Dock((ev.New as InGameScreen)?.ChatBox);
-        _placedVendor = null;
+        _placedWindow = null;
     }
 }
