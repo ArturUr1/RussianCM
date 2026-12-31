@@ -34,6 +34,11 @@ lobby_min_players = 1       # localhost
 dropship_hijack_initial_delay_minutes = 1
 dropship_hijack_travel_time_seconds = 5
 
+# RuMC edit start
+[rucm]
+qualifications.enabled = false
+# RuMC edit end
+
 [events]
 enabled = false
 
@@ -61,8 +66,9 @@ maxlinvelocity = 72
 target_minimum_tickrate = 90
 
 [atmos]
-space_wind = true
-grid_impulse = true
+# CMU14: venting changes pressure without pushing entities or grids.
+# space_wind = true
+# grid_impulse = true
 max_process_time = 3
 
 [explosion]

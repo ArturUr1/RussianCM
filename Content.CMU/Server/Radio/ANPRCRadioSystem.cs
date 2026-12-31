@@ -181,7 +181,10 @@ public sealed partial class ANPRCRadioSystem : EntitySystem
         if (!radio.Enabled || (!radio.IsEquipped && !radio.Planted))
             return;
 
-        TryQueueRetrans(ent, ref args);
+        // RuMC: never bridge private traffic to an open net or store it on a capturable set.
+        var cell = AU14CommsToggleSystem.IsClf(args.Channel);
+        if (!cell)
+            TryQueueRetrans(ent, ref args);
 
         var wearer = Transform(ent.Owner).ParentUid;
 
@@ -243,14 +246,17 @@ public sealed partial class ANPRCRadioSystem : EntitySystem
                                   radio.OperatorFaction,
                                   StringComparison.OrdinalIgnoreCase);
 
-            AppendNetLog(
-                radio,
-                _timing.CurTime.TotalSeconds,
-                GetSenderDisplayName(args.MessageSource, args.Channel),
-                FormatLogChannel(radio, args.Channel),
-                heard,
-                intercepted,
-                args.Language);
+            if (!cell) // RuMC
+            {
+                AppendNetLog(
+                    radio,
+                    _timing.CurTime.TotalSeconds,
+                    GetSenderDisplayName(args.MessageSource, args.Channel),
+                    FormatLogChannel(radio, args.Channel),
+                    heard,
+                    intercepted,
+                    args.Language);
+            }
 
             radio.LastReceive = _timing.CurTime;
 
@@ -819,6 +825,12 @@ public sealed partial class ANPRCRadioSystem : EntitySystem
     // never the operator's name
     private string GetSenderDisplayName(EntityUid source, RadioChannelPrototype channel)
     {
+        return GetSenderCallsign(source, channel) ?? _maskedVoice.GetMaskedName(source) ?? Name(source);
+    }
+
+    // Chat may show a callsign, but must not fall back to the operator's identity.
+    internal string? GetSenderCallsign(EntityUid source, RadioChannelPrototype channel)
+    {
         // radio checks come from the radio entity itself
         if (TryComp(source, out ANPRCRadioComponent? sourceRadio))
             return GetOnAirName((source, sourceRadio));
@@ -839,7 +851,7 @@ public sealed partial class ANPRCRadioSystem : EntitySystem
             return GetHandsetOnAirName(source, (handset.Radio, handsetRadio));
         }
 
-        return _callsigns.GetRadioCallsign(source, channel) ?? _maskedVoice.GetMaskedName(source) ?? Name(source);
+        return _callsigns.GetRadioCallsign(source, channel);
     }
 
     private static bool HasPreset(ANPRCRadioComponent radio, string channelId)
