@@ -3,6 +3,7 @@ using Content.Shared._RuMC14.ZLevels.Shot; // RuMC edit
 using Content.Shared.CMU14.ZLevels;
 using Content.Shared.CMU14.ZLevels.Core;
 using Content.Shared.CMU14.ZLevels.Core.Components;
+using Content.Shared.Mobs.Components;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Graphics;
@@ -15,6 +16,7 @@ public sealed partial class CMUClientZLevelsSystem
     // and removing a sprite must not leave an effect untracked when the sprite is added again.
     private readonly Dictionary<EntityUid, PresentationReason> _presentationCandidates = new();
     private readonly List<SpritePresentation> _spritePresentation = new();
+    private readonly List<Entity<SpriteComponent>> _hiddenUpperMobs = new();
     private bool _renderingPresentation;
     [Dependency] private RuMCZShotSystem _zShot = default!; // RuMC edit
 
@@ -73,7 +75,7 @@ public sealed partial class CMUClientZLevelsSystem
     /// Renders one world pass with Z presentation composed over the current sprite state.
     /// Simulation and appearance systems retain ownership outside this synchronous render.
     /// </summary>
-    public void RenderViewport(IClydeViewport viewport, CMUZVisibilityMask? mask = null)
+    public void RenderViewport(IClydeViewport viewport, CMUZVisibilityMask? mask = null, bool faintUpper = false)
     {
         if (_renderingPresentation)
             throw new InvalidOperationException("World viewport renders must not be nested.");
@@ -108,9 +110,24 @@ public sealed partial class CMUClientZLevelsSystem
                 }
             }
 
+            // The translucent roof preview is drawn on top of the current deck. Standing mobs
+            // would look like targets on that deck. Full Look Up and stair views remain interactive.
+            if (faintUpper && viewport.Eye is { } preview)
+            {
+                var mobs = EntityQueryEnumerator<MobStateComponent, SpriteComponent, TransformComponent>();
+                while (mobs.MoveNext(out var uid, out _, out var sprite, out var transform))
+                {
+                    if (transform.MapID != preview.Position.MapId || !sprite.Visible || HasComp<CMUZFallingComponent>(uid))
+                        continue;
+
+                    _hiddenUpperMobs.Add((uid, sprite));
+                    _sprite.SetVisible((uid, sprite), false);
+                }
+            }
+
             // SetOffset does not queue broad-phase bounds updates. Synchronize changed presentation
             // for this pass; ordinary renders use the renderer's existing tree-query flush.
-            if (_spritePresentation.Count != 0)
+            if (_spritePresentation.Count != 0 || _hiddenUpperMobs.Count != 0)
                 _spriteTree.UpdateTreePositions();
             _culling.RenderViewport(viewport, mask);
         }
@@ -118,6 +135,12 @@ public sealed partial class CMUClientZLevelsSystem
         {
             if (hidePlacement)
                 _placement.CurrentMode = placementMode;
+
+            foreach (var entity in _hiddenUpperMobs)
+            {
+                if (!entity.Comp.Deleted)
+                    _sprite.SetVisible((entity.Owner, entity.Comp), true);
+            }
 
             foreach (var state in _spritePresentation)
             {
@@ -131,8 +154,9 @@ public sealed partial class CMUClientZLevelsSystem
             }
 
             // Later consumers must see the restored bounds even before another viewport renders.
-            if (_spritePresentation.Count != 0)
+            if (_spritePresentation.Count != 0 || _hiddenUpperMobs.Count != 0)
                 _spriteTree.UpdateTreePositions();
+            _hiddenUpperMobs.Clear();
             _spritePresentation.Clear();
             _hudPass = null;
             _hudTargets.Clear();

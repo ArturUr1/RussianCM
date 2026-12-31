@@ -7,10 +7,8 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonKommissar
   roundComponents:
-  # RuMC edit start
-  # - type: EquipEntityPreset
-  #   preset: AU14CLFGuerillaReinforcement
-  # RuMC edit end
+  - type: EquipEntityPreset
+    preset: AU14CLFGuerillaReinforcement
   - type: CLFMember
   - type: Skills
     skills:
@@ -38,7 +36,7 @@
   setPreference: true
   ignoreAllegiance: true
   ranks:
-    RMCRankCivilian: []
+    UPP_SeniorLieutenant: []
   startingGear: CMUGearCLFPlatoonKommissar
   spawnMenuRoleName: CLF Reinforcement Platoon Kommissar
   icon: "CMJobIconEmpty"
@@ -70,15 +68,23 @@
   id: CMUGearCLFPlatoonKommissar
   equipment:
     head: RMCHeadCapSPPPolBlack
-    jumpsuit: RuMCFatiguesCLFCommandoLeaderArmband # RuMC edit
+    jumpsuit: CMJumpsuitSPP
     outerClothing: RMCCoatKommissarShortBlack
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
     belt: RMCBeltHolsterRevolverZHNK72Fill
-    back: CMSatchel
+    back: RuMCUPPNavalInfantrySatchel
     suitstorage: CMUWeaponRifleType317
     id: AU14IDCardColonyColonist
-    pocket1: RMCPouchAutoinjectorFill
+    pocket1: RuMCUPPPouchMagazineFill
+    pocket2: RuMCUPPPouchIFAKFill
+  storage:
+    back:
+    - CMFirstAidKitFilled
+    - CMUMagazineSMGLW317
+    - CMUMagazineSMGLW317
+    - CMUMagazineSMGLW317
+    - CMUMagazineSMGLW317
 
 - type: job
   parent: CMUJobCLFPlatoonKommissar
@@ -122,10 +128,8 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonCombatLifesaver
   roundComponents:
-  # RuMC edit start
-  # - type: EquipEntityPreset
-  #   preset: AU14CLFGuerillaReinforcement
-  # RuMC edit end
+  - type: EquipEntityPreset
+    preset: AU14CLFGuerillaReinforcement
   - type: CLFMember
   - type: Skills
     skills:
@@ -151,7 +155,7 @@
   setPreference: true
   ignoreAllegiance: true
   ranks:
-    RMCRankCivilian: []
+    UPP_Private: []
   startingGear: CMUGearCLFPlatoonCombatLifesaver
   spawnMenuRoleName: CLF Reinforcement Platoon Combat Lifesaver
   icon: "CMJobIconEmpty"
@@ -184,15 +188,19 @@
   equipment:
     head: CMHeadCapSPP
     eyes: RMCGlassesMedicalHUDGlasses
-    jumpsuit: RuMCFatiguesCLFCommandoMedicArmband # RuMC edit
+    jumpsuit: CMJumpsuitSPPMedic
     outerClothing: AU14ArmorArmyUPP
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
     suitstorage: CMUWeaponRifleType317
     belt: CMBeltMedicBagFilled
-    back: RMCSatchelSPPMedic
-    pocket1: RMCPouchMedkitFillSPP
+    back: RuMCUPPNavalInfantrySatchel
+    pocket1: RuMCUPPPouchMagazineFill
+    pocket2: RuMCUPPPouchIFAKFill
     id: AU14IDCardColonyColonist
+  storage:
+    back:
+    - CMFirstAidKitFilled
 
 - type: job
   parent: CMJobBase
@@ -203,10 +211,8 @@
   roundForce: CLF
   roundRole: CLFReinforcementPlatoonRifleman
   roundComponents:
-  # RuMC edit start
-  # - type: EquipEntityPreset
-  #   preset: AU14CLFGuerillaReinforcement
-  # RuMC edit end
+  - type: EquipEntityPreset
+    preset: AU14CLFGuerillaReinforcement
   - type: CLFMember
   - type: Skills
     skills:
@@ -230,7 +236,7 @@
   setPreference: true
   ignoreAllegiance: true
   ranks:
-    RMCRankCivilian: []
+    UPP_Private: []
   startingGear: CMUGearCLFPlatoonRifleman
   spawnMenuRoleName: CLF Reinforcement Platoon Rifleman
   icon: "CMJobIconEmpty"
@@ -262,17 +268,20 @@
   id: CMUGearCLFPlatoonRifleman
   equipment:
     head: ArmorHelmetSPP
-    jumpsuit: RuMCFatiguesCLFCommandoArmband # RuMC edit
+    jumpsuit: CMJumpsuitSPP
     outerClothing: AU14ArmorArmyUPP
     gloves: RMCHandsVeteranSPP
     shoes: RMCBootsSPPFilled
     suitstorage: CMUWeaponRifleType317
-    belt: RuMCLW317BeltFilled # RuMC edit
-    back: RMCSatchelSPPRifleman
+    belt: RuMCUPPNavalInfantryBeltAmmoGrenade
+    back: RuMCUPPNavalInfantrySatchel
     id: AU14IDCardColonyColonist
-    pocket1: RMCPouchAutoinjectorFill
+    pocket1: RuMCUPPPouchMagazineFill
+    pocket2: RuMCUPPPouchIFAKFill
   storage:
     back:
+    - CMFirstAidKitFilled
+    belt:
     - CMUMagazineSMGLW317
     - CMUMagazineSMGLW317
     - CMUMagazineSMGLW317

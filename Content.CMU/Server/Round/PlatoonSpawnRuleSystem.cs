@@ -180,7 +180,7 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
                         continue;
                     }
 
-                    if (TrySpawnFactionTerminal(markerComp.Class, shipFaction.Faction, transform))
+                    if (TrySpawnFactionTerminal(markerComp.Class, shipFaction.Faction, shipPlatoon, transform))
                         continue;
 
                     if (markerComp.Class == PlatoonMarkerClass.DropshipDestination)
@@ -234,7 +234,7 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
                 continue;
 
             var faction = markerComp.Govfor ? "govfor" : markerComp.Opfor ? "opfor" : "colony";
-            if (TrySpawnFactionTerminal(markerComp.Class, faction, transform))
+            if (TrySpawnFactionTerminal(markerComp.Class, faction, markerComp.Govfor ? govPlatoon : markerComp.Opfor ? opPlatoon : null, transform))
                 continue;
 
             PlatoonPrototype? platoon = null;
@@ -843,8 +843,16 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         }
     }
 
-    private bool TrySpawnFactionTerminal(PlatoonMarkerClass markerClass, string faction, TransformComponent transform)
+    private bool TrySpawnFactionTerminal(PlatoonMarkerClass markerClass, string faction, PlatoonPrototype? platoon, TransformComponent transform)
     {
+        // A platoon can have its own loadout vendor, set like its other vendors. Otherwise it gets its side's below.
+        if (markerClass == PlatoonMarkerClass.LoadoutVendor &&
+            platoon != null &&
+            TryResolvePlatoonVendor(platoon, markerClass, out _))
+        {
+            return false;
+        }
+
         var suffix = faction switch
         {
             "govfor" => "Govfor",
@@ -859,6 +867,7 @@ public sealed partial class PlatoonSpawnRuleSystem : GameRuleSystem<PlatoonSpawn
         {
             PlatoonMarkerClass.ResearchTerminal => "CMUResearchDataTerminal" + suffix,
             PlatoonMarkerClass.HospitalEmergencyComputer => "CMUHospitalEmergencyComputer" + suffix,
+            PlatoonMarkerClass.LoadoutVendor when faction is "govfor" or "opfor" => "CMULoadoutVendor" + faction.ToUpperInvariant(),
             _ => null,
         };
         if (prototype == null)

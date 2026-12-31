@@ -6,8 +6,8 @@ namespace Content.Shared._RMC14.Attachable.Systems;
 
 public sealed partial class AttachableHolderSystem
 {
-    private const string CMUSlingRailSlot = "rmc-aslot-rail";
-    private const string CMUSlingUnderbarrelSlot = "rmc-aslot-underbarrel";
+    public const string CMUSlingRailSlot = "rmc-aslot-rail";
+    public const string CMUSlingUnderbarrelSlot = "rmc-aslot-underbarrel";
     public const string CMUSlingSlot = "cmu-aslot-sling";
 
     public bool HasCMUSling(EntityUid item)
@@ -45,7 +45,7 @@ public sealed partial class AttachableHolderSystem
 
     private void EnsureCMUSlingSlot(Entity<AttachableHolderComponent> holder)
     {
-        if (!HasCMUSlingRail(holder.Comp.Slots)) // RuCM changes — CFB-15: share synthetic-slot rules with examine.
+        if (!holder.Comp.AllowSling || !HasCMUSlingRail(holder.Comp.Slots)) // RuCM changes — CFB-15: share synthetic-slot rules with examine.
             return;
 
         holder.Comp.Slots.TryAdd(CMUSlingUnderbarrelSlot, new AttachableSlot());
@@ -66,6 +66,9 @@ public sealed partial class AttachableHolderSystem
             return false;
 
         TryComp<CMUSlingComponent>(attachable, out var sling); // RuCM changes — CFB-15
+        if (sling != null && (!holder.Comp.AllowSling || HasCMUSling(holder.Owner)))
+            return false;
+
         return IsAttachmentMountCompatible(holder.Comp.Slots, slotId, slot, sling?.Mount, // RuCM changes — CFB-15
             whitelist => _whitelist.IsWhitelistPass(whitelist, attachable)); // RuCM changes — CFB-15
     }

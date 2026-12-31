@@ -521,13 +521,19 @@ public sealed partial class AmbassadorConsoleSystem : EntitySystem
         MotherOrder(uid, comp, msg, null); // RuMC edit
     }
 
-    private void MotherOrder(EntityUid uid, AmbassadorConsoleComponent comp, MotherOrderMessage msg, RuMCReinforcementCall? call) // RuMC edit
+    internal void MotherOrder(EntityUid uid, AmbassadorConsoleComponent comp, MotherOrderMessage msg, RuMCReinforcementCall? call) // RuMC edit
     {
         if (!_proto.TryIndex<WorldMotherOfferPrototype>(msg.Offer, out var offer) || _worldMarket.OfferBlocked(comp.FactionName, offer) != null)
             return;
 
         // RuMC edit start
-        if (call == null && CallsParty(offer))
+        // Check before opening the prompt and again after submission. A medical transport
+        // dispatches the same relief party as direct support, even though it arrives later.
+        var callsParty = CallsParty(offer);
+        if (callsParty && (_timing.CurTime < comp.NextCallInAt || _thirdParty.ReinforcementsBlocked(msg.Actor)))
+            return;
+
+        if (call == null && callsParty)
         {
             if (!CanOrderParty(comp, offer, msg))
                 return;
@@ -546,8 +552,6 @@ public sealed partial class AmbassadorConsoleSystem : EntitySystem
             case MotherOfferGroup.Pmc:
             case MotherOfferGroup.Workers:
             case MotherOfferGroup.Support:
-                if (_thirdParty.ReinforcementsBlocked(msg.Actor))
-                    return;
                 // A party that is the same for all but belongs to whoever calls it has one for each faction.
                 var calledParty = offer.Parties.TryGetValue(comp.FactionName, out var byFaction) ? byFaction : offer.Party;
                 if (calledParty is not { } partyId || !_proto.TryIndex(partyId, out var party) || !_proto.TryIndex(party.PartySpawn, out var spawn))
@@ -601,6 +605,9 @@ public sealed partial class AmbassadorConsoleSystem : EntitySystem
                 _deliveries.Add((_timing.CurTime + TimeSpan.FromSeconds(offer.DelaySeconds), point, offer.ID, comp.FactionName, call)); // RuMC edit
                 break;
         }
+
+        if (callsParty)
+            comp.NextCallInAt = _timing.CurTime + comp.CallInCooldown;
 
         _worldMarket.NoteMotherOrder(comp.FactionName, offer);
         UpdateAllFactionUi(comp);

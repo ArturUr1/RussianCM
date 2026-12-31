@@ -161,7 +161,9 @@ public sealed class CMUGovforVehicleTest : GameTest
 
             current.SetValue(ticker, SProtoMan.Index(Insurgency));
             round.SetPreset(SProtoMan.Index(DistressSignal));
-            Assert.That(Names(intel.EnsureTechTree(Team.CLF).Comp.Tree), Does.Contain("cmu-tech-clf-reinforcements"));
+            var clf = intel.EnsureTechTree(Team.CLF).Comp.Tree;
+            Assert.That(clf.Options.SelectMany(t => t).SelectMany(o => o.Events)
+                .OfType<TechPartySpawnEvent>().Select(e => e.ThirdPartyId), Does.Contain("CLFVanguardSquad"));
             round.LockVehiclePopulation(200);
             foreach (var (id, call) in new[]
             {
