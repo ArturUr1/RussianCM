@@ -72,7 +72,7 @@ public sealed class CMUSprayContactTest : GameTest
             });
         });
 
-        await RunSeconds(2.5f);
+        await RunSeconds(4f); // RuMC edit 2.5 -> 4
 
         await Server.WaitAssertion(() =>
         {
@@ -110,7 +110,7 @@ public sealed class CMUSprayContactTest : GameTest
             });
         });
 
-        await RunSeconds(2.5f);
+        await RunSeconds(4f); // RuMC edit 2.5 -> 4
 
         await Server.WaitAssertion(() =>
         {

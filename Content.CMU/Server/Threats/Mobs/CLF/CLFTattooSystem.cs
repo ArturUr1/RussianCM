@@ -16,6 +16,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Roles.Components; // RuMC edit
 using Content.Shared.Roles.Jobs;
 using Content.Shared.Storage;
 using Robust.Shared.Containers;
@@ -66,8 +67,18 @@ public sealed partial class CLFTattooSystem : EntitySystem
             return true;
 
         // Use the assigned job, even if the recruit has removed or swapped their ID.
-        if (!_mind.TryGetMind(target, out var mind, out _) || !_jobs.MindTryGetJob(mind, out var job))
+        // RuMC edit start
+        // if (!_mind.TryGetMind(target, out var mind, out _) || !_jobs.MindTryGetJob(mind, out var job))
+        //     return false;
+        if (!_mind.TryGetMind(target, out var mind, out var mindComp))
             return false;
+
+        if (HasBlockedAntagRole(mindComp, gun))
+            return true;
+
+        if (!_jobs.MindTryGetJob(mind, out var job))
+            return false;
+        // RuMC edit end
 
         if (job.RoundRole is { } role && gun.BlockedRoundRoles.Contains(role))
             return true;
@@ -80,6 +91,23 @@ public sealed partial class CLFTattooSystem : EntitySystem
 
         return false;
     }
+
+    // RuMC edit start
+    private bool HasBlockedAntagRole(MindComponent mind, TattooGunComponent gun)
+    {
+        foreach (var role in mind.MindRoleContainer.ContainedEntities)
+        {
+            if (TryComp(role, out MindRoleComponent? roleComp) &&
+                roleComp.AntagPrototype is { } antag &&
+                gun.BlockedAntags.Contains(antag))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+    // RuMC edit end
 
     private void OnAfterInteract(EntityUid uid, TattooGunComponent comp, AfterInteractEvent args)
     {

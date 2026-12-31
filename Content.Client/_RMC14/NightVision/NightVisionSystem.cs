@@ -97,6 +97,8 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
     {
         if (ent.Comp.Overlay)
             _overlay.AddOverlay(new NightVisionOverlay());
+        else // RuMC edit
+            _overlay.RemoveOverlay<NightVisionOverlay>(); // RuMC edit
 
         if (ent.Comp.Green)
             _overlay.AddOverlay(new NightVisionFilterOverlay());
@@ -111,6 +113,8 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
     {
         if (ent.Comp.Overlay)
             _overlay.AddOverlay(new NightVisionOverlay());
+        else // RuMC edit
+            _overlay.RemoveOverlay<NightVisionOverlay>(); // RuMC edit
 
         if (ent.Comp.Green)
             _overlay.AddOverlay(new NightVisionFilterOverlay());

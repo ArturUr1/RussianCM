@@ -18,30 +18,44 @@ public sealed partial class TattooGunComponent : Component
     ///     Department IDs whose members cannot be tattooed.
     /// </summary>
     [DataField]
-    public List<ProtoId<DepartmentPrototype>> BlockedDepartments = new()
-    {
-        // "AU14DepartmentColonyCommand", // RuMC edit
-        "AU14DepartmentGovernmentForces"
-    };
+    // RuMC edit start: set in the AU14TattooGun prototype
+    // public List<ProtoId<DepartmentPrototype>> BlockedDepartments = new()
+    // {
+    //     "AU14DepartmentColonyCommand",
+    //     "AU14DepartmentGovernmentForces"
+    // };
+    public List<ProtoId<DepartmentPrototype>> BlockedDepartments = new();
+    // RuMC edit end
 
     /// <summary>
     ///     Round roles shared by the equivalent GOVFOR, OPFOR and faction-specific jobs.
     /// </summary>
     [DataField]
-    public HashSet<string> BlockedRoundRoles = new()
-    {
-        "PlatoonCommander",
-        "ExecutiveOfficer",
-        "JuniorOfficer", // Platoon Operator (Staff Officer)
-        "Advisor",
-        "IntelOfficer",
-        "LogisticsOfficer",
-        "CMO",
-        "ChiefMP",
-        "EngineeringOfficer",
-        "AuxSupportSynth",
-        "CivilianColonySynthetic",
-    };
+    // RuMC edit start: set in the AU14TattooGun prototype
+    // public HashSet<string> BlockedRoundRoles = new()
+    // {
+    //     "PlatoonCommander",
+    //     "ExecutiveOfficer",
+    //     "JuniorOfficer", // Platoon Operator (Staff Officer)
+    //     "Advisor",
+    //     "IntelOfficer",
+    //     "LogisticsOfficer",
+    //     "CMO",
+    //     "ChiefMP",
+    //     "EngineeringOfficer",
+    //     "AuxSupportSynth",
+    //     "CivilianColonySynthetic",
+    // };
+    public HashSet<string> BlockedRoundRoles = new();
+    // RuMC edit end
+
+    // RuMC edit start
+    /// <summary>
+    ///     Antagonist roles that cannot be tattooed.
+    /// </summary>
+    [DataField]
+    public HashSet<ProtoId<AntagPrototype>> BlockedAntags = new();
+    // RuMC edit end
 
     /// <summary>
     ///     Briefing message shown to the recruit.

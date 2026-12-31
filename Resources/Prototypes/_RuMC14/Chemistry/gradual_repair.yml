@@ -1,0 +1,6 @@
+- type: rucmGradualRepair
+  id: RuMCRepairingContact
+  repairPerUnit: 1 # per property level
+  repairPerInterval: 1
+  interval: 1
+  maxDuration: 50
