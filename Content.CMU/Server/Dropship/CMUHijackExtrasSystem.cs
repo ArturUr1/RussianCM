@@ -5,6 +5,7 @@ using Content.Server.Mind;
 using Content.Server.Popups;
 using Content.Server.Stunnable;
 using Content.Server.Destructible;
+using Content.Server._RMC14.Onboarding;
 using Content.Server._RMC14.Xenonids.JoinXeno;
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
 using Content.Shared._RMC14.CameraShake;
@@ -12,6 +13,7 @@ using Content.Shared._RMC14.CCVar;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Marines;
 using Content.Shared.CMU14.Marines;
+using Content.Shared._RMC14.Onboarding;
 using Content.Shared._RMC14.Rules;
 using Content.Shared._RMC14.Xenonids;
 using Content.Shared._RMC14.Xenonids.Construction;
@@ -129,6 +131,9 @@ public sealed partial class CMUHijackExtrasSystem : EntitySystem
         var xenos = EntityQueryEnumerator<XenoComponent, MobStateComponent, TransformComponent>();
         while (xenos.MoveNext(out var xeno, out var comp, out _, out var xform))
         {
+            if (HasComp<RMCTrainingRoomComponent>(xform.MapUid))
+                continue;
+
             originalXenos.Add((xeno, comp, xform));
 
             // Rejoining one player can choose another body before its turn in the cleanup loop.
@@ -252,6 +257,9 @@ public sealed partial class CMUHijackExtrasSystem : EntitySystem
         var hiveQuery = EntityQueryEnumerator<HiveComponent>();
         while (hiveQuery.MoveNext(out var hive, out var hiveComp))
         {
+            if (HasComp<CMUTrainingHiveComponent>(hive))
+                continue;
+
             _hive.ResetHiveCoreCooldown((hive, hiveComp));
             var surge = EnsureComp<HijackBurrowedSurgeComponent>(hive);
             surge.PooledLarva = surgeAmount;

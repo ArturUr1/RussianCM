@@ -100,6 +100,8 @@
                                     <!-- CMU14 End -->
                                     <!-- CMU14: RuCM changes. The desktop moves this shortcut into the left dock. -->
                                     <polls:CommunityPollButton Name="PollShortcut" MinWidth="118" MinHeight="30" />
+                                    <!-- CMU14: A.R.E.S. is available during both ready-up and late join. -->
+                                    <Button Name="OnboardingButton" Access="Public" Text="{Loc 'rmc-onboarding-lobby-button'}" MinHeight="30" HorizontalExpand="True"/>
                                     <BoxContainer Name="HuntSlot" Access="Public" Orientation="Vertical" />
                                     <!-- CMU14: available before readying and during late join. -->
                                     <lineup:CMUEventLobbyButtons Name="EventButtons" />
@@ -485,6 +487,7 @@
                   MouseFilter="Ignore" />
     <!-- CMU14 Window and display layers. -->
     <lineup:CmuDesktopWorkspace Name="DesktopWindows" MouseFilter="Ignore" Visible="False" />
-    <lineup:CmuDesktopBoot Name="DesktopBoot" Visible="False" />
+    <!-- CMU14: defer the A.R.E.S. invitation until the terminal intro has ended. -->
+    <lineup:CmuDesktopBoot Name="DesktopBoot" Visible="False" Access="Internal" />
     <lineup:CmuDesktopGlass Name="Glass" MouseFilter="Ignore" Visible="False" />
 </lobbyUi:LobbyGui>

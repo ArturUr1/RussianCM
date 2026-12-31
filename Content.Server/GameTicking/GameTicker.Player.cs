@@ -1,6 +1,8 @@
 using Content.Server.Administration.Managers; // cmu edit
 using System.Threading.Tasks;
 using Content.Shared.Administration;
+using Content.Shared._RMC14.CCVar; // CMU14
+using Content.Shared._RMC14.Onboarding; // CMU14
 using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
@@ -115,6 +117,10 @@ namespace Content.Server.GameTicking
                     _chatManager.SendAdminAnnouncement(join);
 
                     RaiseNetworkEvent(GetConnectionStatusMsg(), session.Channel);
+
+                    // CMU14: use the same Overall snapshot as the join alert, only for a fresh lobby entry.
+                    if (lowPlaytime && LobbyEnabled && mind == null && _cfg.GetCVar(RMCCVars.RMCOnboardingEnabled))
+                        RaiseNetworkEvent(new RMCOnboardingInvitationEvent(), session.Channel);
 
                     // CMU14: include returning players under five hours.
                     // if (firstConnection && _cfg.GetCVar(CCVars.AdminNewPlayerJoinSound))
@@ -355,13 +361,20 @@ namespace Content.Server.GameTicking
 
             _playerGameStatuses[session.UserId] = LobbyEnabled ? PlayerGameStatus.NotReadyToPlay : PlayerGameStatus.ReadyToPlay;
 
+            // CMU14: also used when returning from A.R.E.S. without registering a second round join.
+            ReturnPlayerToLobby(session);
+            _db.AddRoundPlayers(RoundId, session.UserId);
+        }
+
+        // CMU14: the temporary mind has already been detached, and the player never joined a job.
+        internal void ReturnPlayerToLobby(ICommonSession session)
+        {
             var client = session.Channel;
             RaiseNetworkEvent(new TickerJoinLobbyEvent(), client);
             RaiseNetworkEvent(GetStatusMsg(session), client);
             RaiseNetworkEvent(GetInfoMsg(), client);
             RaiseNetworkEvent(GetRoundStatusMsg(), client);
             RaiseLocalEvent(new PlayerJoinedLobbyEvent(session));
-            _db.AddRoundPlayers(RoundId, session.UserId);
         }
 
         private void ReqWindowAttentionAll()

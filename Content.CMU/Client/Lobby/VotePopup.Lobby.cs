@@ -15,6 +15,7 @@ public sealed partial class VotePopup
     // The journal retains only a stable identifier, never titles or choices.
     internal int LobbyBallotId => _vote.Id;
     internal void RevealInLobby() => SetMinimized(false);
+    internal void MinimizeForTraining() => SetMinimized(true);
 
     private LobbyBallot? _ballot;
 

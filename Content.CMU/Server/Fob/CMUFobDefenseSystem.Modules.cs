@@ -37,16 +37,16 @@ public sealed partial class CMUFobDefenseSystem
 
     private void OnPlatformExamined(Entity<CMUFobGunMountComponent> mount, ref ExaminedEvent args)
     {
-        if (_reserve.Enabled && args.IsInDetailsRange)
+        if (_reserve.EnabledFor(mount) && args.IsInDetailsRange)
             args.PushMarkup(Loc.GetString(Transform(mount).Anchored
                 ? "cmu-fob-platform-deployed" : "cmu-fob-platform-folded"));
     }
 
     private void OnPlatformWrench(Entity<CMUFobGunMountComponent> mount, ref InteractUsingEvent args)
     {
-        if (args.Handled || !_reserve.Enabled || !_tools.HasQuality(args.Used, Anchoring)) return;
+        if (args.Handled || !_reserve.EnabledFor(mount) || !_tools.HasQuality(args.Used, Anchoring)) return;
         args.Handled = true;
-        var reason = !_reserve.TryGetNetwork("govfor", out var network) ? "cmu-fob-network-required"
+        var reason = !_reserve.TryGetNetworkFor(mount, "govfor", out var network) ? "cmu-fob-network-required"
             : !_controls.CanOperate(mount, args.User, network.Comp.Faction) ? "cmu-fob-operator-required"
             : network.Comp.State == CMUFobReserveState.Closed ? "cmu-fob-network-closed"
             : network.Comp.State is CMUFobReserveState.Active or CMUFobReserveState.Starting
@@ -93,8 +93,8 @@ public sealed partial class CMUFobDefenseSystem
     private bool TryDeployPlatform(Entity<CMUFobGunMountComponent> platform, EntityUid user, out string? failure)
     {
         failure = "cmu-fob-platform-pack-denied";
-        if (!_reserve.Enabled || Transform(platform).Anchored
-            || platform.Comp.Gun != null || !_reserve.TryGetNetwork("govfor", out var bank)
+        if (!_reserve.EnabledFor(platform) || Transform(platform).Anchored
+            || platform.Comp.Gun != null || !_reserve.TryGetNetworkFor(platform, "govfor", out var bank)
             || bank.Comp.State is CMUFobReserveState.Active or CMUFobReserveState.Starting or CMUFobReserveState.Closed
             || platform.Comp.Network != null && platform.Comp.Network != bank.Owner
             || !_controls.CanOperate(platform, user, bank.Comp.Faction)) return false;

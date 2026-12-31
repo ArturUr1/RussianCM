@@ -1,0 +1,23 @@
+<!-- CMU14: RuCM A.R.E.S. training. -->
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      x:Class="Content.Client._RMC14.Onboarding.RMCOnboardingWindow"
+                      Title="{Loc 'rmc-onboarding-window-title'}"
+                      SetSize="742 616">
+    <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="8">
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <Label Text="{Loc 'rmc-onboarding-window-body'}" StyleClasses="LabelHeading" HorizontalExpand="True"/>
+            <Label Name="Marks" StyleClasses="LabelSubText" VerticalAlignment="Center"/>
+        </BoxContainer>
+        <RichTextLabel Name="Briefing" />
+        <BoxContainer Name="Categories" SeparationOverride="4" HorizontalExpand="True"/>
+        <ScrollContainer Name="Courses" HScrollEnabled="False" VerticalExpand="True">
+            <BoxContainer Name="TrackList" Orientation="Vertical" HorizontalExpand="True" SeparationOverride="9"/>
+        </ScrollContainer>
+        <BoxContainer Orientation="Horizontal" SeparationOverride="6">
+            <CheckBox Name="Voice" Text="{Loc 'rmc-onboarding-voice'}" HorizontalExpand="True"/>
+            <Button Name="SkipButton" Text="{Loc 'rmc-onboarding-window-close'}" MinWidth="100"/>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>

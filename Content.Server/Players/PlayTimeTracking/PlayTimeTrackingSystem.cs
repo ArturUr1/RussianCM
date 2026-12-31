@@ -70,6 +70,10 @@ public sealed partial class PlayTimeTrackingSystem : EntitySystem
 
     private void CalcTrackers(ICommonSession player, HashSet<string> trackers)
     {
+        // CMU14: a temporary A.R.E.S. body must not count towards round or job requirements.
+        if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(player.AttachedEntity))
+            return;
+
         if (_afk.IsAfk(player))
             return;
 

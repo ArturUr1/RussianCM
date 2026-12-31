@@ -408,6 +408,7 @@ public abstract partial class SharedHandsSystem
         if (handId == ent.Comp.ActiveHandId)
             return false;
 
+        var previousHand = ent.Comp.ActiveHandId; // CMU14: observe successful hand switches.
         if (TryGetActiveItem(ent, out var oldHeld))
             RaiseLocalEvent(oldHeld.Value, new HandDeselectedEvent(ent));
 
@@ -424,6 +425,9 @@ public abstract partial class SharedHandsSystem
             RaiseLocalEvent(newHeld.Value, new HandSelectedEvent(ent));
 
         DirtyField(ent, nameof(HandsComponent.ActiveHandId));
+        // CMU14: A.R.E.S. counts actual hand changes, including remapped controls.
+        var handChanged = new ActiveHandChangedEvent(previousHand, handId);
+        RaiseLocalEvent(ent.Owner, ref handChanged);
         return true;
     }
 

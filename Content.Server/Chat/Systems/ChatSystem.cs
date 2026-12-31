@@ -259,12 +259,23 @@ public sealed partial class ChatSystem : SharedChatSystem
             !CultureInfo.CurrentCulture.IsNeutralCulture && CultureInfo.CurrentCulture.Parent.Name == "en" ||
             CultureInfo.CurrentCulture.IsNeutralCulture && CultureInfo.CurrentCulture.Name == "en";
 
+        // CMU14 A.R.E.S. Begin: use the normal radio parser to identify the student's practice channel.
+        var training = HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source);
         if (checkRadioPrefix)
+        {
             message = _cmChat.NormalizeLocalizedRadioKey(source, message);
+            if (training)
+                message = NormalizeTrainingRadioKey(source, message);
+        }
 
+        var radioText = message;
+        RadioChannelPrototype? trainingChannel = null;
         var isRadioMessage = checkRadioPrefix &&
-                             TryProcessRadioMessage(source, message, out var radioText, out _) &&
+                             TryProcessRadioMessage(source, message, out radioText, out trainingChannel) &&
                              !string.IsNullOrWhiteSpace(radioText);
+        if (isRadioMessage && training)
+            message = radioText;
+        // CMU14 End
 
         message = SanitizeInGameICMessage(
             source,
@@ -274,6 +285,26 @@ public sealed partial class ChatSystem : SharedChatSystem
             shouldPunctuate,
             shouldCapitalizeTheWordI,
             skipEmoteShorthands: isRadioMessage);
+
+        // CMU14: training speech is private. Respect the ordinary rate and moderation
+        // checks above, but never transmit these exercises over radio, ghosts or PVS.
+        if (training)
+        {
+            if (player?.AttachedEntity == source && desiredType == InGameICChatType.Speak &&
+                !string.IsNullOrWhiteSpace(message) && _actionBlocker.CanSpeak(source))
+            {
+                if (!isRadioMessage)
+                    SendTrainingChat(source, player, message, false);
+                else if (trainingChannel != null)
+                {
+                    var signal = new Content.Server._RMC14.Onboarding.CMUTrainingSignalEvent(trainingChannel.ID);
+                    RaiseLocalEvent(source, ref signal);
+                    if (signal.MessageKey != null)
+                        SendTrainingChat(source, player, message, false, signal.MessageKey);
+                }
+            }
+            return;
+        }
 
         if (player != null && emoteStr != message && emoteStr != null)
             SendEntityEmote(source, emoteStr, range, nameOverride, ignoreActionBlocker: ignoreActionBlocker);

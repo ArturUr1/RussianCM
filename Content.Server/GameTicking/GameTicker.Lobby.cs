@@ -352,6 +352,10 @@ namespace Content.Server.GameTicking
             UpdateInfoText();
         }
 
+        // CMU14: A.R.E.S. uses a temporary mind while the real player is still in the lobby.
+        private bool InTraining(ICommonSession player) =>
+            HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(player.AttachedEntity);
+
         public void ToggleReadyAll(bool ready)
         {
             var status = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
@@ -360,6 +364,10 @@ namespace Content.Server.GameTicking
                 // CMU14 RuCM: preserve disconnected status updates, but skip a pending connection.
                 if (_playerManager.TryGetSessionById(playerUserId, out var playerSession)
                     && _admission.IsDiscordLinkPending(playerSession))
+                    continue;
+
+                // CMU14: forced ready-up must also leave active A.R.E.S. students out of the round.
+                if (ready && playerSession != null && InTraining(playerSession))
                     continue;
 
                 _playerGameStatuses[playerUserId] = status;
@@ -372,6 +380,10 @@ namespace Content.Server.GameTicking
         public void ToggleReady(ICommonSession player, bool ready)
         {
             if (_admission.IsDiscordLinkPending(player) || !_playerGameStatuses.ContainsKey(player.UserId)) // CMU14 RuCM
+                return;
+
+            // CMU14: ignore delayed ready commands while the student is in A.R.E.S.
+            if (ready && InTraining(player))
                 return;
 
             if (!_userDb.IsLoadComplete(player))

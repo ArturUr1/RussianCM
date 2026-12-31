@@ -1,0 +1,293 @@
+# CMU14: isolated training rooms. The console is not a station AI or an observer warp point.
+- type: entity
+  id: CMUOnboardingInstructor
+  name: A.R.E.S. instructor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InteractionOutline
+  - type: Clickable
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/AIStuff/aicore.rsi
+    state: hydra
+
+# The real move-to-exit container without a cryostorage timer, round spawn point or return-to-lobby UI.
+- type: entity
+  id: CMUOnboardingPod
+  name: training hypersleep chamber
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/hypersleep.rsi
+    # RuCM draws the local player at BelowMobs, including on the first tile after exiting.
+    drawdepth: LargeObjects
+    noRot: true
+    layers:
+    - state: closed
+      map: [ "enum.HyperSleepChamberLayers.Base" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.CryostorageVisuals.Full:
+        enum.HyperSleepChamberLayers.Base:
+          True: { state: closed }
+          False: { state: open }
+  - type: ContainerContainer
+    containers:
+      cm-hypersleep: !type:Container
+  - type: ExitContainerOnMove
+    containerId: cm-hypersleep
+
+# Real damage and death, with no hive membership, ghost role, AI or end-of-round consequences.
+- type: entity
+  id: CMUOnboardingDrone
+  name: training drone
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: CMU14/Mobs/Xenos/Drone/drone.rsi
+    drawdepth: Mobs
+    noRot: true
+    layers:
+    - state: alive
+      map: ["enum.DamageStateVisualLayers.Base"]
+  - type: Appearance
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: alive
+      Dead:
+        Base: dead
+  - type: Physics
+    bodyType: KinematicController
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.4
+        density: 200
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: Damageable
+  - type: Injurable
+    damageContainer: Biological
+  - type: MobState
+    allowedStates:
+    - Alive
+    - Dead
+  - type: MobThresholds
+    currentThresholdState: Alive
+    thresholds:
+      0: Alive
+      150: Dead
+
+# Eight articles in one rack. Ammunition is restocked by the lesson only after the rifle runs dry.
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingFood
+  name: training food dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/food.rsi
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Food
+      entries:
+      - id: CMMarineProteinBar
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingGear
+  name: training equipment dispenser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: CMU14/Structures/Vendors/uscmgearrack.rsi
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Equipment
+      entries:
+      - id: AU14CamoUSCMFatigues
+        amount: 1
+      - id: CMBootsBlackFilled
+        amount: 1
+      - id: CMHandsBlackMarine
+        amount: 1
+      - id: AU14CamoM10Helmet
+        amount: 1
+      - id: AU14CamoArmorM3Smooth
+        amount: 1
+      - id: CMSatchelMarine
+        amount: 1
+      - id: CMBeltMarine
+        amount: 1
+      - id: RMCPouchFlareFilled
+        amount: 1
+
+- type: entity
+  parent: ColMarTechBase
+  id: CMUOnboardingWeapons
+  name: training weapons rack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _RMC14/Structures/Machines/VendingMachines/ColMarTech/guns.rsi
+  - type: CMAutomatedVendor
+    scaling: false
+    sections:
+    - name: Weapons
+      entries:
+      - id: RMCWeaponRifleM54C
+        amount: 1
+      - id: CMMagazineRifleM54C
+        amount: 1
+
+# EZ pens contain one dose. UseInHand starts a cooldown before the 0.2 s self-injection
+# completes. The original 0.333 s cooldown blocks that same dose on the final delay check.
+- type: entity
+  parent: CMAutoInjectorBase
+  id: CMUOnboardingBicaridine
+  name: bicaridine training autoinjector
+  components:
+  - type: UseDelay
+    delay: 0.1
+  - type: Hypospray
+    transferAmount: 15
+  - type: SolutionContainerManager
+    solutions:
+      pen:
+        maxVol: 15
+        reagents:
+        - ReagentId: CMBicaridine
+          Quantity: 15
+  - type: IconLabel
+    labelTextLocId: rmc-bicaridine-container-label-text
+
+- type: entity
+  parent: CMAutoInjectorBase
+  id: CMUOnboardingKelotane
+  name: kelotane training autoinjector
+  components:
+  - type: UseDelay
+    delay: 0.1
+  - type: Hypospray
+    transferAmount: 15
+  - type: SolutionContainerManager
+    solutions:
+      pen:
+        maxVol: 15
+        reagents:
+        - ReagentId: CMKelotane
+          Quantity: 15
+  - type: IconLabel
+    labelTextLocId: rmc-kelotane-container-label-text
+
+- type: entity
+  parent: CMAutoInjectorBase
+  id: CMUOnboardingTramadol
+  name: tramadol training autoinjector
+  components:
+  - type: UseDelay
+    delay: 0.1
+  - type: Hypospray
+    transferAmount: 20
+  - type: SolutionContainerManager
+    solutions:
+      pen:
+        maxVol: 20
+        reagents:
+        - ReagentId: CMUTramadol
+          Quantity: 20
+  - type: IconLabel
+    labelTextLocId: rmc-tramadol-container-label-text
+
+# Mapping only. The training system reads these markers on the loaded grid, never globally.
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointEntry
+  name: A.R.E.S. student
+  components:
+  - type: Sprite
+    state: green
+  - type: RMCTrainingPoint
+    kind: Entry
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointDispenser
+  name: A.R.E.S. main dispenser
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Dispenser
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointGear
+  name: A.R.E.S. equipment dispenser
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Gear
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointWeapons
+  name: A.R.E.S. weapon rack
+  components:
+  - type: Sprite
+    state: blue
+  - type: RMCTrainingPoint
+    kind: Weapons
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointTarget
+  name: A.R.E.S. main target
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: Target
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointChamber
+  name: A.R.E.S. hypersleep chamber
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: Chamber
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointPractice
+  name: A.R.E.S. practice area
+  components:
+  - type: Sprite
+    state: red
+  - type: RMCTrainingPoint
+    kind: Practice
+
+- type: entity
+  parent: MarkerBase
+  id: CMUOnboardingPointSupplies
+  name: A.R.E.S. medical supplies
+  components:
+  - type: Sprite
+    state: pink
+  - type: RMCTrainingPoint
+    kind: Supplies

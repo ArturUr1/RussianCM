@@ -246,6 +246,10 @@ public sealed partial class CMUFobMapSystem : EntitySystem
     /// <summary>Reserve utilities cannot obstruct the selected site's landing footprint.</summary>
     public bool CanPlaceUtility(EntityUid network, Vector2 worldPosition)
     {
+        if (!TryComp(network, out TransformComponent? transform)) return false;
+        if (TryComp(transform.MapUid, out CMUTrainingFobComponent? training))
+            return training.Network == network && !training.LandingPad.Contains(worldPosition);
+
         var sites = EntityQueryEnumerator<CMUFobSiteComponent>();
         while (sites.MoveNext(out var uid, out var site))
         {

@@ -1,0 +1,140 @@
+# Training channels are parsed by ordinary chat. No live radio traffic crosses a lesson boundary.
+- type: entity
+  parent: AU14EncryptionKeyGovfor
+  id: CMUOnboardingAlphaKey
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EncryptionKey
+    channels:
+    - radioGovforAlpha
+    defaultChannel: radioGovforAlpha
+
+- type: entity
+  parent: AU14HeadsetMilitaryBase
+  id: CMUOnboardingHeadset
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: generic_headset
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - CMUOnboardingAlphaKey
+
+# Static training projections have no ghost role, mind, command authority or global queen logic.
+- type: entity
+  id: CMUOnboardingQueen
+  name: queen projection
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: CMU14/Mobs/Xenos/Queen/queen.rsi
+    state: alive
+  - type: Clickable
+
+- type: entity
+  id: CMUOnboardingScent
+  name: recovery pheromone source
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _RMC14/Structures/Xenos/hive_structures.rsi
+    state: eggmorph
+  - type: XenoPheromonesObject
+  - type: XenoPheromones
+    pheromonesRange: 2
+
+- type: entity
+  parent: CMXenoLarva
+  id: CMUOnboardingLarva
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+  - type: CMUTrainingLarva
+
+- type: entity
+  parent: CMXenoRunner
+  id: CMUOnboardingRunner
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoSentinel
+  id: CMUOnboardingSentinel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoDefender
+  id: CMUOnboardingDefender
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoWarrior
+  id: CMUOnboardingWarrior
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoLurker
+  id: CMUOnboardingLurker
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoSpitter
+  id: CMUOnboardingSpitter
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+
+- type: entity
+  parent: CMXenoHivelord
+  id: CMUOnboardingHivelord
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Xeno
+    actionIds: []
+    autoAssignHive: false
+    contributesToVictory: false
+    countedInSlots: false
+  - type: XenoConstruction
+    buildChoice: WallXenoResinThick

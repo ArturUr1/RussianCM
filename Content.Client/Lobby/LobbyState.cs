@@ -6,6 +6,7 @@ using Content.Client.CMU14.Lobby;
 using Content.Client.CMU14.Yautja.Lobby;
 using Content.Client.CMU14.UserInterface.Options;
 using Content.Client._RMC14.LinkAccount;
+using Content.Client._RMC14.Onboarding; // CMU14
 using Content.Client.Audio;
 using Content.Client.GameTicking.Managers;
 using Content.Client.LateJoin;
@@ -15,6 +16,7 @@ using Content.Client.Playtime;
 using Content.Client.Stylesheets;
 using Content.Client.Players.PlayTimeTracking;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.Info; // CMU14
 using Content.Client.Voting;
 using Content.Shared.CMU14.Allegiance;
 using Content.Shared.CCVar;
@@ -117,6 +119,9 @@ namespace Content.Client.Lobby
             Lobby.CharacterPreview.IgnoreAllegianceToggle.Pressed = false;
             SetIgnoreAllegiance(false);
             Lobby.ReadyButton.OnPressed += OnReadyPressed;
+            // CMU14: A.R.E.S. is opt-in in both lobby layouts.
+            Lobby.OnboardingButton.OnPressed += OnOnboardingPressed;
+            _cfg.OnValueChanged(Content.Shared._RMC14.CCVar.RMCCVars.RMCOnboardingEnabled, OnTrainingEnabled, true);
             Lobby.ReadyButton.OnToggled += OnReadyToggled;
             // CMU14 start: hunt ready toggle sits right under Ready
             _huntLobby = _entityManager.System<YautjaHuntLobbySystem>();
@@ -145,12 +150,11 @@ namespace Content.Client.Lobby
             // live in JoinRoundWindow, opened from one button; the handlers below are unchanged.
             Lobby.JoinRoundButton.OnPressed += OnJoinRoundPressed;
 
-            if (CmuUiSetupWindow.NeedsSetup(_cfg))
-            {
-                _uiSetupWindow = new CmuUiSetupWindow();
-                _uiSetupWindow.OpenCentered();
-            }
-
+            // CMU14: the rules decision can arrive before or after entering the lobby.
+            if (Info.ReadyForLobbyPrompts)
+                BeginLobbySetup();
+            else
+                Info.RulesResolved += BeginLobbySetup;
 
             UpdateLobbyUi();
         }
@@ -178,6 +182,9 @@ namespace Content.Client.Lobby
             Lobby.CharacterPreview.NextCharacterButton.OnPressed -= OnNextCharPressed;
             Lobby.CharacterPreview.IgnoreAllegianceToggle.OnToggled -= OnIgnoreAllegianceToggled;
             Lobby!.ReadyButton.OnPressed -= OnReadyPressed;
+            // CMU14: release the training shortcut before changing screens.
+            Lobby.OnboardingButton.OnPressed -= OnOnboardingPressed;
+            _cfg.UnsubValueChanged(Content.Shared._RMC14.CCVar.RMCCVars.RMCOnboardingEnabled, OnTrainingEnabled);
             Lobby!.ReadyButton.OnToggled -= OnReadyToggled;
             // CMU14 start
             _huntLobby.Updated -= UpdateLobbyUi;
@@ -197,8 +204,15 @@ namespace Content.Client.Lobby
             CloseLateJoinWindows(); // CMU14
             _joinRoundWindow?.Close();
             _joinRoundWindow = null;
-            _uiSetupWindow?.Close();
-            _uiSetupWindow = null;
+            // CMU14: leaving the lobby must not advance any pending welcome prompts.
+            Info.RulesResolved -= BeginLobbySetup;
+            Lobby.DesktopBoot.OnVisibilityChanged -= OnBootVisibilityChanged;
+            if (_uiSetupWindow != null)
+            {
+                _uiSetupWindow.OnClose -= OnLobbySetupFinished;
+                _uiSetupWindow.Close();
+                _uiSetupWindow = null;
+            }
 
             Lobby = null;
         }
@@ -221,6 +235,51 @@ namespace Content.Client.Lobby
         private void OnPatronPerksPressed(BaseButton.ButtonEventArgs obj)
         {
             _userInterfaceManager.GetUIController<LinkAccountUIController>().TogglePatronPerksWindow();
+        }
+
+        // CMU14: update the shortcut when the server toggles training.
+        private void OnTrainingEnabled(bool enabled)
+        {
+            if (Lobby != null)
+                Lobby.OnboardingButton.Visible = enabled;
+        }
+
+        // CMU14: let the player finish setup and the optional terminal intro before offering training.
+        private InfoUIController Info => _userInterfaceManager.GetUIController<InfoUIController>();
+
+        private void BeginLobbySetup()
+        {
+            Info.RulesResolved -= BeginLobbySetup;
+            if (CmuUiSetupWindow.NeedsSetup(_cfg))
+            {
+                _uiSetupWindow = new CmuUiSetupWindow();
+                _uiSetupWindow.OnClose += OnLobbySetupFinished;
+                _uiSetupWindow.OpenCentered();
+            }
+            else
+                OnLobbySetupFinished();
+        }
+
+        private void OnLobbySetupFinished()
+        {
+            if (Lobby!.DesktopBoot.Visible)
+                Lobby.DesktopBoot.OnVisibilityChanged += OnBootVisibilityChanged;
+            else
+                _entityManager.System<RMCOnboardingSystem>().LobbyReady();
+        }
+
+        private void OnBootVisibilityChanged(Control boot)
+        {
+            if (boot.Visible)
+                return;
+
+            boot.OnVisibilityChanged -= OnBootVisibilityChanged;
+            _entityManager.System<RMCOnboardingSystem>().LobbyReady();
+        }
+
+        private void OnOnboardingPressed(BaseButton.ButtonEventArgs args)
+        {
+            _entityManager.System<RMCOnboardingSystem>().RequestMenu();
         }
 
         private void OnReadyPressed(BaseButton.ButtonEventArgs args)

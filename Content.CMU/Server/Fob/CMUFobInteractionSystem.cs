@@ -1,6 +1,5 @@
 using System.Numerics;
 using Content.Shared._RMC14.Construction;
-using Content.Shared._RMC14.Marines;
 using Content.Shared._RMC14.Marines.Skills;
 using Content.Shared._RMC14.Marines.Squads;
 using Content.Shared.ActionBlocker;
@@ -88,11 +87,10 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
 
     private bool CanInteract(EntityUid target, EntityUid user, string faction, float range = 1.5f)
     {
-        return _reserve.Enabled && Exists(user) && !TerminatingOrDeleted(user) && !TerminatingOrDeleted(target)
+        return _reserve.EnabledFor(target) && Exists(user) && !TerminatingOrDeleted(user) && !TerminatingOrDeleted(target)
             && !MetaData(user).EntityPaused && !MetaData(target).EntityPaused
             && Transform(user).MapUid == Transform(target).MapUid
-            && TryComp<MarineComponent>(user, out var marine)
-            && string.Equals(marine.Faction, faction, StringComparison.OrdinalIgnoreCase)
+            && _reserve.CanAccessFaction(target, user, faction)
             && TryComp<MobStateComponent>(user, out var mob) && mob.CurrentState == MobState.Alive
             && _blocker.CanInteract(user, target) && _interaction.InRangeUnobstructed(user, target, range: range);
     }
@@ -137,8 +135,8 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
     public bool TryBindControl(Entity<CMUFobControlComponent> control, out Entity<CMUFobNetworkComponent> network)
     {
         network = default;
-        if (!_reserve.Enabled || TerminatingOrDeleted(control) || MetaData(control).EntityPaused
-            || !_reserve.TryGetNetwork(control.Comp.Faction, out network)
+        if (!_reserve.EnabledFor(control) || TerminatingOrDeleted(control) || MetaData(control).EntityPaused
+            || !_reserve.TryGetNetworkFor(control, control.Comp.Faction, out network)
             || network.Comp.State == CMUFobReserveState.Closed || !AtSite(control, control.Comp, network))
             return false;
 
@@ -159,7 +157,7 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
             return;
 
         args.Cancel();
-        var reason = !_reserve.Enabled ? "cmu-fob-disabled"
+        var reason = !_reserve.EnabledFor(control) ? "cmu-fob-disabled"
             : control.Comp.Broken ? "cmu-fob-control-broken"
             : !Transform(control).Anchored ? "cmu-fob-control-folded"
             : !CanInteract(control, args.User, control.Comp.Faction) ? "cmu-fob-console-access-denied"
@@ -197,7 +195,7 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
 
     private void OnRepairInteract(Entity<CMUFobRepairableComponent> device, ref InteractUsingEvent args)
     {
-        if (args.Handled || !_reserve.Enabled)
+        if (args.Handled || !_reserve.EnabledFor(device))
             return;
 
         args.Handled = true;
@@ -205,13 +203,13 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
         {
             var reason = control.Broken ? "cmu-fob-control-broken"
                 : !CanOperate(device, args.User, control.Faction) ? "cmu-fob-operator-required"
-                : !_reserve.TryGetNetwork(control.Faction, out _) ? "cmu-fob-network-required" : null;
+                : !_reserve.TryGetNetworkFor(device, control.Faction, out _) ? "cmu-fob-network-required" : null;
             if (reason != null)
             {
                 _popup.PopupEntity(Loc.GetString(reason), device, args.User);
                 return;
             }
-            if (!_reserve.TryGetNetwork(control.Faction, out var bank)) return;
+            if (!_reserve.TryGetNetworkFor(device, control.Faction, out var bank)) return;
             if (bank.Comp.State is CMUFobReserveState.Active or CMUFobReserveState.Starting or CMUFobReserveState.Closed)
             {
                 _popup.PopupEntity(Loc.GetString(bank.Comp.State == CMUFobReserveState.Closed
@@ -388,7 +386,7 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
 
     private void OnDeviceDamage(Entity<CMUFobRepairableComponent> device, ref DamageChangedEvent args)
     {
-        if (!_reserve.Enabled)
+        if (!_reserve.EnabledFor(device))
             return;
 
         if (args.DamageIncreased)
@@ -456,7 +454,7 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
 
     private void OnExamined(Entity<CMUFobRepairableComponent> device, ref ExaminedEvent args)
     {
-        if (!_reserve.Enabled)
+        if (!_reserve.EnabledFor(device))
         {
             args.PushMarkup(Loc.GetString("cmu-fob-disabled"));
             return;
@@ -516,11 +514,14 @@ public sealed partial class CMUFobInteractionSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
-        if (!_reserve.Enabled || _timing.CurTime < _nextUiUpdate)
+        if (_timing.CurTime < _nextUiUpdate || (!_reserve.Enabled && _controls.Count == 0))
             return;
         _nextUiUpdate = _timing.CurTime + TimeSpan.FromSeconds(1);
         var query = EntityQueryEnumerator<CMUFobControlComponent>();
         while (query.MoveNext(out var uid, out var control))
-            UpdateControl((uid, control));
+        {
+            if (_reserve.EnabledFor(uid))
+                UpdateControl((uid, control));
+        }
     }
 }

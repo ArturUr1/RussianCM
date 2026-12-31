@@ -261,7 +261,7 @@ public abstract partial class SharedHitLocationSystem : EntitySystem
         _ => SlotFlags.WITHOUT_POCKET,
     };
 
-    private static TargetBodyZone? ToTargetBodyZone(BodyPartType type, BodyPartSymmetry? symmetry) => type switch
+    public static TargetBodyZone? ToTargetBodyZone(BodyPartType type, BodyPartSymmetry? symmetry) => type switch
     {
         BodyPartType.Head => TargetBodyZone.Head,
         BodyPartType.Torso => TargetBodyZone.Chest,

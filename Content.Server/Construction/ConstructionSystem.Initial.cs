@@ -563,12 +563,17 @@ namespace Content.Server.Construction
             }
 
             var coordinates = GetCoordinates(ev.Location);
-            // CMU14: the builder is told to the event (the zoning of the city asks who builds).
-            var attempt = new RMCConstructionAttemptEvent(coordinates, constructionPrototype, User: args.SenderSession.AttachedEntity);
+            // CMU14: zoning checks the builder and A.R.E.S. checks the direction before placement.
+            var attempt = new RMCConstructionAttemptEvent(coordinates, constructionPrototype,
+                User: args.SenderSession.AttachedEntity, Facing: ev.Angle.GetCardinalDir());
             RaiseLocalEvent(ref attempt);
 
             if (attempt.Cancelled)
             {
+                // CMU14: clear a rejected exercise plan on the builder's client only.
+                if (attempt.ClearGhost)
+                    RaiseNetworkEvent(new AckStructureConstructionMessage(ev.Ack), args.SenderSession);
+
                 if (attempt.Popup is { } popup &&
                     args.SenderSession.AttachedEntity is { } ent)
                 {

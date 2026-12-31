@@ -101,6 +101,14 @@ public sealed partial class YautjaAbominationSystem : EntitySystem
 
     private void OnAbominationMapInit(Entity<YautjaAbominationComponent> ent, ref MapInitEvent args)
     {
+        // A.R.E.S. actors are never added to a round's hunt or announced to hunters.
+        if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(ent.Owner))
+        {
+            ent.Comp.Announced = true;
+            Dirty(ent);
+            return;
+        }
+
         ent.Comp.AnnounceAt = _timing.CurTime + ent.Comp.AnnounceDelay;
         Dirty(ent);
 

@@ -1011,6 +1011,10 @@ namespace Content.Server.GameTicking
             if (_admission.IsDiscordLinkPending(player) || !_playerGameStatuses.ContainsKey(player.UserId)) // CMU14 RuCM
                 return;
 
+            // CMU14: leave A.R.E.S. before taking a job or observing.
+            if (InTraining(player))
+                return;
+
             if (!_userDb.IsLoadComplete(player))
                 return;
 
@@ -1023,6 +1027,10 @@ namespace Content.Server.GameTicking
         public void JoinAsObserver(ICommonSession player)
         {
             if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
+                return;
+
+            // CMU14: leave A.R.E.S. before taking a job or observing.
+            if (InTraining(player))
                 return;
 
             // Can't spawn players with a dummy ticker!

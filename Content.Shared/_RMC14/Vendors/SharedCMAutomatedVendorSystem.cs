@@ -819,7 +819,8 @@ public abstract partial class SharedCMAutomatedVendorSystem : EntitySystem
     public bool TryVendFromStock(Entity<CMAutomatedVendorComponent> vendor, EntityUid actor, int sectionIndex, int entryIndex,
         Robust.Shared.Map.EntityCoordinates? dropAt = null)
     {
-        if (_net.IsClient ||
+        // CMU14: keep real stock orders out of the A.R.E.S. training rack.
+        if (_net.IsClient || HasComp<CMUTrainingVendorComponent>(vendor) ||
             sectionIndex < 0 || sectionIndex >= vendor.Comp.Sections.Count ||
             entryIndex < 0 || entryIndex >= vendor.Comp.Sections[sectionIndex].Entries.Count)
         {
@@ -918,7 +919,7 @@ public abstract partial class SharedCMAutomatedVendorSystem : EntitySystem
         {
             var itemPlacementOffset = requisitionsChair.Comp.OffsetItem;
             var finalPlacementCoordinates = requisitionsChair.Owner.ToCoordinates().Offset(itemPlacementOffset);
-            var spawn = SpawnAtPosition(toVend, finalPlacementCoordinates);
+            var spawn = CMUVendProduct(vendor, toVend, finalPlacementCoordinates); // CMU14
 
             AfterVend(spawn, player, vendor, offset, true, replaceSlot);
         }
@@ -926,7 +927,7 @@ public abstract partial class SharedCMAutomatedVendorSystem : EntitySystem
         {
             // CMU14: yautja racks are solid multi-tile fixtures, so gear that is not
             // auto-equipped must land at the hunter's feet instead of on the rack
-            var spawn = SpawnAtPosition(toVend, HasComp<YautjaGearRackComponent>(vendor)
+            var spawn = CMUVendProduct(vendor, toVend, HasComp<YautjaGearRackComponent>(vendor) // CMU14
                 ? player.ToCoordinates()
                 : vendor.ToCoordinates());
             AfterVend(spawn, player, vendor, offset, replaceSlot: replaceSlot);

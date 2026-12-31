@@ -1,3 +1,4 @@
+using Content.Server._RMC14.Onboarding;
 using Content.Server.GameTicking;
 using Content.Server.GameTicking.Events;
 using Content.Shared.CCVar;
@@ -85,7 +86,7 @@ public sealed partial class CMUFobReserveSystem : EntitySystem
     {
         network = default;
         if (!_enabled || string.IsNullOrWhiteSpace(faction) || !Exists(site) || TerminatingOrDeleted(site)
-            || MetaData(site).EntityPaused || Transform(site).MapUid is not { } map)
+            || MetaData(site).EntityPaused || Transform(site).MapUid is not { } map || HasComp<RMCTrainingRoomComponent>(map))
             return false;
 
         faction = faction.Trim();
@@ -123,10 +124,10 @@ public sealed partial class CMUFobReserveSystem : EntitySystem
 
     private bool CanUse(Entity<CMUFobNetworkComponent> network)
     {
-        return _enabled && !TerminatingOrDeleted(network) && !MetaData(network).EntityPaused
-            && network.Comp.State != CMUFobReserveState.Closed
-            && _networks.TryGetValue(network.Comp.Faction, out var registered) && registered == network.Owner
-            && Transform(network).MapUid == network.Comp.Map;
+        return !TerminatingOrDeleted(network) && !MetaData(network).EntityPaused
+            && network.Comp.State != CMUFobReserveState.Closed && Transform(network).MapUid == network.Comp.Map
+            && (_enabled && _networks.TryGetValue(network.Comp.Faction, out var registered) && registered == network.Owner
+                || IsPrivateBank(network));
     }
 
     /// <summary>Remaining reserve at this instant, frozen at the map's pause time while paused.</summary>
@@ -215,7 +216,7 @@ public sealed partial class CMUFobReserveSystem : EntitySystem
         {
             var trial = Comp<CMUFobTrialComponent>(network);
             trial.Depletions++;
-            if ((trial.WarningMask & 4) == 0)
+            if (!trial.Finalized && (trial.WarningMask & 4) == 0)
             {
                 trial.WarningMask |= 7;
                 EmitWarning(network, trial, 0);
@@ -441,7 +442,8 @@ public sealed partial class CMUFobReserveSystem : EntitySystem
             TrialLog(network, "closed", new { outcome = _ticker.RunLevel.ToString() });
             trial.Finalized = true;
         }
-        FinishJob(network, _timing.CurTime, TimeSpan.Zero);
+        if (!IsPrivateBank(network))
+            FinishJob(network, _timing.CurTime, TimeSpan.Zero);
         network.Comp.StoredReserve = TimeSpan.Zero;
         network.Comp.DepletesAt = null;
         network.Comp.StartupEndsAt = null;

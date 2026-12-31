@@ -638,8 +638,11 @@ public sealed partial class XenoSystem : EntitySystem
 
                 var affectable = _affectableQuery.CompOrNull(uid);
                 var onWeeds = affectable != null && affectable.OnXenoWeeds && affectable.OnFriendlyWeeds;
-                // CMU14: a stationary Popper can have stale contacts when mycelium grows or disappears beneath it.
-                if (HasComp<CMUPathogenPopperComponent>(uid))
+                // CMU14: stationary Poppers and trainees resting on a newly spawned node can miss
+                // the physics contact. Use the actual tile and hive before granting normal regeneration.
+                if (HasComp<CMUPathogenPopperComponent>(uid) ||
+                    HasComp<XenoRestingComponent>(uid) && _hive.GetHive(uid) is { } hive &&
+                    HasComp<Content.Shared._RMC14.Onboarding.CMUTrainingHiveComponent>(hive.Owner))
                     onWeeds = _weeds.IsOnFriendlyWeeds(uid);
 
                 if (affectable == null || !onWeeds)

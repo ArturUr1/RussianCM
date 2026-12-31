@@ -191,6 +191,18 @@ public sealed partial class XenoEvolutionSystem : EntitySystem
         if (_net.IsClient)
             return;
 
+        // CMU14: the lesson validates the current exercise and spawns an isolated body.
+        if (HasComp<Content.Shared._RMC14.Onboarding.CMUTrainingLarvaComponent>(xeno.Owner))
+        {
+            if (actor == xeno.Owner)
+            {
+                var choiceEvent = new Content.Shared._RMC14.Onboarding.CMUTrainingEvolutionEvent(args.Choice);
+                RaiseLocalEvent(xeno.Owner, ref choiceEvent);
+            }
+            return;
+        }
+        // CMU14 end
+
         if (!CanEvolvePopup(xeno, args.Choice))
         {
             Log.Warning($"{ToPrettyString(actor)} sent an invalid evolution choice: {args.Choice}.");

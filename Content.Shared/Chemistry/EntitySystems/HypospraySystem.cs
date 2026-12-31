@@ -182,7 +182,12 @@ public sealed partial class HypospraySystem : EntitySystem
         // CMU14: inspect the dose before any reaction or solution transfer.
         var cmuSensitive = Content.Shared.CMU14.Medical.CMUResearchAlerts.SensitiveReagent(removedSolution);
         _reactiveSystem.DoEntityReaction(target, removedSolution, ReactionMethod.Injection);
-        _solutionContainers.TryAddSolution(targetSoln.Value, removedSolution);
+        // CMU14: the attempt events fire before cancellation, empty pens and full targets are checked.
+        if (_solutionContainers.TryAddSolution(targetSoln.Value, removedSolution))
+        {
+            var injected = new Content.Shared.CMU14.Chemistry.CMUHyposprayInjectedEvent(user, uid);
+            RaiseLocalEvent(target, ref injected);
+        }
 
         _forensics.TransferDna(uid, target);
 

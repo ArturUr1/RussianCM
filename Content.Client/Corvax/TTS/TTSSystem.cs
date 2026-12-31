@@ -41,7 +41,7 @@ public sealed partial class TTSSystem : EntitySystem
     private readonly List<PlaybackLane> _queuedLanes = new();
     private CMUTTSPlaybackQueue<PlaybackLane, PlayTTSEvent> _queue = default!;
 
-    private enum PlaybackChannel : byte { Local, Radio, Announcement, Preview }
+    private enum PlaybackChannel : byte { Local, Radio, Announcement, Preview, Instructor } // CMU14
     private readonly record struct PlaybackLane(NetEntity? Speaker, PlaybackChannel Channel);
     private sealed record PlayingSound(bool Whisper, PlaybackLane Lane, uint PlaybackId, NetEntity? Source);
 
@@ -142,6 +142,25 @@ public sealed partial class TTSSystem : EntitySystem
     public void RequestPreviewTTS(string voiceId)
     {
         RaiseNetworkEvent(new RequestPreviewTTSEvent(voiceId));
+    }
+
+    // CMU14: A.R.E.S. can interrupt a lesson without touching local, radio or preview playback.
+    internal void StopInstructor()
+    {
+        if (_activeLanes.TryGetValue(new PlaybackLane(null, PlaybackChannel.Instructor), out var uid))
+            FinishPlayback(uid, false);
+    }
+
+    internal void PlayInstructor(uint playbackId, byte[] data)
+    {
+        StopInstructor();
+        var lane = new PlaybackLane(null, PlaybackChannel.Instructor);
+        if (data.Length is >= 12 and <= 8388608 && _playing.Count < 32 &&
+            PlayTTS(new PlayTTSEvent(data, playbackId: playbackId), lane))
+            return;
+
+        if (_net.IsConnected)
+            RaiseNetworkEvent(new TTSPlaybackFinishedEvent(playbackId, null, false));
     }
 
     private void OnPlayTTS(PlayTTSEvent ev)

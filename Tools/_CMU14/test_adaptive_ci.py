@@ -39,6 +39,18 @@ class AdaptiveCiTests(unittest.TestCase):
                 name = "Content.IntegrationTests.CMU14.ThreeD." + method
                 self.assertEqual([s["name"] for s in shards if may_select(s["filter"], name)], [expected])
 
+    # CMU14: long A.R.E.S. sessions run separately from the other RMC14 tests.
+    def test_onboarding_sessions_and_other_rmc_fixtures_run_once(self):
+        shards = json.loads(Path(__file__).with_name("ci-shards.json").read_text(encoding="utf-8"))
+        for fixture, expected in {
+            "AresOnboardingTest": "cmu_ares",
+            "AresOnboardingWardScheduleTest": "systems_proto_lint",
+            "RMCOnboardingSessionStoreTest": "systems_proto_lint",
+        }.items():
+            with self.subTest(fixture=fixture):
+                name = "Content.IntegrationTests._RMC14." + fixture
+                self.assertEqual([s["name"] for s in shards if may_select(s["filter"], name)], [expected])
+
     def test_preset_votes_are_selected_once_in_their_own_shard(self):
         shards = json.loads(Path(__file__).with_name("ci-shards.json").read_text(encoding="utf-8"))
         fixture = "Content.IntegrationTests._CMU14.Round.CMUPresetVoteTest"

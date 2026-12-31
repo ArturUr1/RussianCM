@@ -290,6 +290,14 @@ public sealed partial class ChatSystem
         if (HasComp<RMCUnconsciousComponent>(source))
             return;
 
+        // CMU14: keep LOOC private on training decks.
+        if (HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source))
+        {
+            if (player.AttachedEntity == source && !string.IsNullOrWhiteSpace(message))
+                SendTrainingChat(source, player, message, true);
+            return;
+        }
+
         var wrappedMessage = Loc.GetString("chat-manager-entity-looc-wrap-message",
             ("entityName", name),
             ("message", FormattedMessage.EscapeText(message)));
@@ -297,6 +305,41 @@ public sealed partial class ChatSystem
         SendInVoiceRange(ChatChannel.LOOC, message, wrappedMessage, source, hideChat ? ChatTransmitRange.HideChat : ChatTransmitRange.Normal, player.UserId);
         CMUCheckSpeech(source, message); // CMU14
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"LOOC from {player:Player}: {message}");
+    }
+
+    // CMU14: a student can use either keyboard layout. Only consider channels on their actual training headset.
+    private string NormalizeTrainingRadioKey(EntityUid source, string message)
+    {
+        if (message.Length < 2 || message[0] is not (RadioChannelPrefix or RadioChannelAltPrefix) ||
+            !TryComp(source, out Content.Shared.Radio.Components.WearingHeadsetComponent? worn) ||
+            !TryComp(worn.Headset, out Content.Shared.Radio.Components.EncryptionKeyHolderComponent? keys))
+            return message;
+
+        foreach (var id in keys.Channels)
+        {
+            var channel = ProtoMan.Index(id);
+            if (channel.RadioPrefix == RadioChannelPrefix && channel.MatchesKeyCode(message[1]))
+                return $"{message[0]}{channel.KeyCode}{message[2..]}";
+        }
+
+        return message;
+    }
+
+    // CMU14: all practice channels stay private. Only local speech advances the basic lesson.
+    private void SendTrainingChat(EntityUid source, ICommonSession player, string message, bool looc,
+        string? radio = null)
+    {
+        var channel = radio != null ? ChatChannel.Radio : looc ? ChatChannel.LOOC : ChatChannel.Local;
+        var wrapped = Loc.GetString(radio ?? (looc ? "rmc-onboarding-chat-looc" : "rmc-onboarding-chat-local"),
+            ("message", FormattedMessage.EscapeText(message)));
+        _chatManager.ChatMessageToOne(channel, message, wrapped, source, false, player.Channel);
+        CMUCheckSpeech(source, message);
+        _adminLogger.Add(LogType.Chat, LogImpact.Low, $"A.R.E.S. {channel} from {player:Player}: {message}");
+        if (looc || radio != null)
+            return;
+
+        var spoke = new Content.Server._RMC14.Onboarding.RMCTrainingSpokeEvent();
+        RaiseLocalEvent(source, ref spoke);
     }
 
     private void SendDeadChat(EntityUid source, ICommonSession player, string message, bool hideChat)

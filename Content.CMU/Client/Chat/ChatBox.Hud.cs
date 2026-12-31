@@ -17,6 +17,7 @@ public partial class ChatBox
     private bool _hudEnabled;
     private PanelContainer? _cmuCaption;
     public bool HudWorkspaceEnabled => _hudEnabled;
+    internal BoxContainer HudRows => (BoxContainer) TabHeaderPanel.Parent!;
 
     public void EnableHudWorkspace()
     {
@@ -49,8 +50,7 @@ public partial class ChatBox
         });
         row.AddChild(new CmuWindowSwitch());
         caption.AddChild(row);
-        var rows = (BoxContainer) TabHeaderPanel.Parent!;
-        rows.AddChild(caption);
+        HudRows.AddChild(caption);
         caption.SetPositionInParent(0);
         CMURefreshHudStyle();
         CMURefreshChatOpacity();
