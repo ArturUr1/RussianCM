@@ -97,6 +97,11 @@ public sealed partial class LinkAccountManager : IPostInjectInit
 
     private async void OnRequest(LinkAccountRequestMsg message) // CMU14: persist before exposing a usable code.
     {
+        // CMU14 RuCM: admission codes are issued separately, before normal user data loads.
+        if (!_player.TryGetSessionById(message.MsgChannel.UserId, out var current) ||
+            current.Channel != message.MsgChannel || current.Status != Robust.Shared.Enums.SessionStatus.InGame)
+            return;
+
         var user = message.MsgChannel.UserId;
         var time = _timing.RealTime;
         if (_lastRequest.TryGetValue(user, out var last) &&

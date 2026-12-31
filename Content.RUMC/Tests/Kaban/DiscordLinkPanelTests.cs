@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Content.Server._RuCM.Discord;
@@ -10,6 +11,33 @@ namespace Content.IntegrationTests._RuCM.Kaban;
 
 public sealed class DiscordLinkPanelTests
 {
+    [Test]
+    public void LinkFormAcceptsTheCodeCopiedByTheGame()
+    {
+        var modal = DiscordLinkPanel.CreateForm("Link account", "Game code");
+        Assert.That(modal.CustomId, Is.EqualTo("link-ss14-account"));
+        var field = (TextInputComponent) modal.Component.Components.Single().Components.Single();
+        Assert.That(field.CustomId, Is.EqualTo("account_code"));
+        Assert.That(field.Label, Is.EqualTo("Game code"));
+        Assert.That(field.Required, Is.True);
+        Assert.That(field.MinLength, Is.EqualTo(36));
+        Assert.That(field.MaxLength, Is.EqualTo(36));
+
+        var code = Guid.NewGuid();
+        Assert.That(DiscordLinkPanel.TryParseCode(code.ToString("D"), out var parsed), Is.True);
+        Assert.That(parsed, Is.EqualTo(code));
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("00000000-0000-0000-0000-000000000000")]
+    [TestCase("12345678901234567890123456789012")]
+    [TestCase("12345678-1234-1234-1234-12345678901X")]
+    public void LinkFormRejectsMissingEmptyAndMalformedCodes(string? text)
+    {
+        Assert.That(DiscordLinkPanel.TryParseCode(text, out _), Is.False);
+    }
+
     public class InterfaceProxy : DispatchProxy
     {
         public Func<MethodInfo, object?[]?, object?> Call = default!;

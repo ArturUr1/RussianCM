@@ -43,7 +43,8 @@ namespace Content.Server.GameTicking
         public void UpdateInfoText()
         {
             var filter = Filter.Empty().AddPlayers(
-                _playerManager.NetworkedSessions.Where(session => session.Channel.IsConnected));
+                _playerManager.NetworkedSessions.Where(session => session.Channel.IsConnected
+                    && !_admission.IsDiscordLinkPending(session))); // CMU14 RuCM
             // CMU14: use the same approved selections for both lobby events.
             // RaiseNetworkEvent(GetInfoMsg(), filter);
             // RaiseNetworkEvent(GetRoundStatusMsg(), filter);
@@ -219,6 +220,9 @@ namespace Content.Server.GameTicking
         {
             foreach (var player in _playerManager.Sessions)
             {
+                if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
+                    continue;
+
                 RaiseNetworkEvent(GetStatusMsg(player), player.Channel);
             }
         }
@@ -318,7 +322,10 @@ namespace Content.Server.GameTicking
             if (!LobbyEnabled || RunLevel != GameRunLevel.PreRoundLobby)
                 return;
 
-            if (!HasEnoughPlayersForLobbyStart())
+            // CMU14 RuCM: count admitted players when changing the countdown. Keep the per-tick fast check.
+            if (!HasEnoughPlayersForLobbyStart()
+                || (LobbyMinimumPlayers > 0 &&
+                    _playerManager.Sessions.Count(p => !_admission.IsDiscordLinkPending(p)) < LobbyMinimumPlayers))
             {
                 if (_roundStartCountdownHasNotStartedYetDueToNoPlayers && _roundStartTime == TimeSpan.Zero)
                     return;
@@ -350,17 +357,21 @@ namespace Content.Server.GameTicking
             var status = ready ? PlayerGameStatus.ReadyToPlay : PlayerGameStatus.NotReadyToPlay;
             foreach (var playerUserId in _playerGameStatuses.Keys)
             {
-                _playerGameStatuses[playerUserId] = status;
-                if (!_playerManager.TryGetSessionById(playerUserId, out var playerSession))
+                // CMU14 RuCM: preserve disconnected status updates, but skip a pending connection.
+                if (_playerManager.TryGetSessionById(playerUserId, out var playerSession)
+                    && _admission.IsDiscordLinkPending(playerSession))
                     continue;
-                RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
+
+                _playerGameStatuses[playerUserId] = status;
+                if (playerSession != null)
+                    RaiseNetworkEvent(GetStatusMsg(playerSession), playerSession.Channel);
             }
             UpdateInfoText();
         }
 
         public void ToggleReady(ICommonSession player, bool ready)
         {
-            if (!_playerGameStatuses.ContainsKey(player.UserId))
+            if (_admission.IsDiscordLinkPending(player) || !_playerGameStatuses.ContainsKey(player.UserId)) // CMU14 RuCM
                 return;
 
             if (!_userDb.IsLoadComplete(player))

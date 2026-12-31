@@ -7,6 +7,14 @@ namespace Content.Server._RuCM.Discord;
 public static class DiscordLinkPanel
 {
     public const string Component = "link-ss14-account";
+    internal const string CodeField = "account_code";
+
+    internal static Modal CreateForm(string title, string label)
+        => new ModalBuilder().WithTitle(title).WithCustomId(Component)
+            .AddTextInput(label, CodeField, minLength: 36, maxLength: 36, required: true).Build();
+
+    internal static bool TryParseCode(string? text, out Guid code)
+        => Guid.TryParseExact(text, "D", out code) && code != Guid.Empty;
 
     public static async Task<IUserMessage> Publish(IMessageChannel channel, ulong bot,
         string text, string button, RequestOptions options)
