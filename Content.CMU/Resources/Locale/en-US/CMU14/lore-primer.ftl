@@ -10,3 +10,5 @@ lore-primer-platoon-vaipo-info = Vanguard Arrow Inc, 'Primary Operations' (VAIPO
 lore-primer-platoon-prodigysf-info = Prodigy Security Forces (ProdigySF), the standing security forces of the Prodigy Corporation. A private contractor that offers its security forces to whichever faction aligns best with their endeavours, ProdigySF fields well-equipped corporate operators alongside hired frontier veterans to protect corporate assets and contract interests across the Neroid Sector.
 lore-primer-platoon-rmc-info = The Three World Empire Royal Marine Commandos (TWE RMC) are a specialized and highly disciplined force trained in rapid deployment, boarding actions, reconnaissance, sabotage, and precision strikes way behind enemy lines.
 cmu-distress-preliminary-report = Preliminary intelligence (unconfirmed) — {$report}
+cmu-planet-jukov-announcement =
+    Comrades! Welcome to the Zhukov Industrial & Mining Complex (Special Labor Colony No. 774). Follow the directives of the Executive Committee and the People's Armed Police. Glory to the Union!

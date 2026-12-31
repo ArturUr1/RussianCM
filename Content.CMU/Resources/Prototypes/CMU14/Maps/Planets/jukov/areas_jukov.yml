@@ -1,0 +1,1656 @@
+- type: entity
+  parent: RMCAreaBase
+  id: jukov # ДАННЫЙ ПЕРВЫЙ ПРОТОТИП ЯВЛЯЕТСЯ ОСНОВОЙ ДАБЫ НЕ ТЕРЯТСЯ, ОБЕЗАТЕЛЬНО!
+  name: jukovbase # Можно называть сразу же на русском (Единственная проблема что это скорее всего ТОЖЕ будут использовать Англичане, так что лучше Английский)
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _RMC14/Areas/areas_kutjevo.rsi
+    state: oob
+  - type: Area
+    buildSpecial: true
+    powerNet: ground # Сеть питания, в данном случае наземная
+    minimapColor: '#97A0A6CC'
+
+- type: entity
+  parent: jukov
+  id: RuMCAreaJukovOutdoors
+  name: JukovComplex - Outdoors # Улица
+  abstract: true
+  components:
+  - type: Area
+    CAS: true
+    fulton: true
+    mortarPlacement: true
+    mortarFire: true
+    lasing: true
+    medevac: true
+    paradropping: true
+    OB: true
+    supplyDrop: true
+    weatherEnabled: true
+
+- type: entity
+  parent: jukov
+  id: RuMCAreaJukovIndoors
+  name: JukovComplex - Indoors # Здание ПОД ГОРОЙ
+  abstract: true
+  components:
+  - type: Area
+    CAS: false
+    fulton: false
+    mortarPlacement: false
+    mortarFire: false
+    lasing: false
+    medevac: false
+    paradropping: false
+    OB: true
+    supplyDrop: false
+    weatherEnabled: false
+
+- type: entity
+  parent: jukov
+  id: RuMCAreaJukovCaves # Пещеры
+  name: JukovComplex - Caves
+  abstract: true
+  components:
+  - type: Area
+    CAS: false
+    fulton: false
+    mortarPlacement: false
+    mortarFire: false
+    lasing: false
+    medevac: false
+    paradropping: false
+    OB: true
+    supplyDrop: false
+    weatherEnabled: false
+
+- type: entity
+  parent: jukov
+  id: RuMCAreaJukovFullProtection
+  name: Research Outpost - Safe Zone # Зачастую используется в Космосе/Местах где не должна быть нога человечья/мапперского насёра за пределами карты :3
+  abstract: true
+  components:
+  - type: Area
+    CAS: false
+    fulton: false
+    mortarPlacement: false
+    mortarFire: false
+    lasing: false
+    medevac: false
+    paradropping: false
+    OB: false
+    supplyDrop: false
+    weatherEnabled: false
+
+- type: entity
+  parent: RuMCAreaJukovFullProtection
+  id: RuMCAreaJukovOutofBounds # За пределами карты (Космос/Другие нежелательные места где должна быть нога человечья)
+  name: Out of Bounds
+  components:
+  - type: Sprite
+    state: oob
+  - type: Area
+    minimapColor: '#573e19'
+
+- type: entity
+  parent: RuMCAreaJukovOutdoors
+  id: RuMCAreaJukovStreet
+  name: Jukov Street
+  components:
+  - type: Sprite
+    state: ext
+  - type: Area
+    minimapColor: '#9db0af'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVRoad
+  name: Jukov GOVFOR road
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#727572CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVPark
+  name: Jukov GOVFOR park
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#634513CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCargo
+  name: Jukov GOVFOR cargo
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#a86322CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVHangarWest
+  name: Jukov GOVFOR hangar west
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#13695dCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVHangarEast
+  name: Jukov GOVFOR hangar east
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#13695dCC'
+
+- type: entity
+  parent: RuMCAreaJukovOutdoors
+  id: RuMCAreaJukovGOVLZ
+  name: Jukov GOVFOR LZ
+  components:
+  - type: Sprite
+    state: ext
+  - type: Area
+    minimapColor: '#525454CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVDining1
+  name: Jukov GOVFOR dining1 room
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#768776CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVKitchen1
+  name: Jukov GOVFOR kitchen1
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3c8c3aCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVBarracksMain
+  name: Jukov GOVFOR barracks main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#b5b5b5CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVBarracksCommand
+  name: Jukov GOVFOR barracks command
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVBarracksArmory
+  name: Jukov GOVFOR barracks armory
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#4f1b19CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVGuardMain
+  name: Jukov GOVFOR guard main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#a63937CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVGuardArmory
+  name: Jukov GOVFOR guard armory
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#4f1b19CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVGuardCommand
+  name: Jukov GOVFOR guard command
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVBrifroom
+  name: Jukov GOVFOR brifroom
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#b5b5b5CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandCIC
+  name: Jukov GOVFOR command CIC
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandBrifroom
+  name: Jukov GOVFOR command brifroom
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandCommander
+  name: Jukov GOVFOR command commander
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#1c2a70CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandIntel
+  name: Jukov GOVFOR command intel
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandDining
+  name: Jukov GOVFOR command dining
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#727dbaCC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCommandKitchen
+  name: Jukov GOVFOR command kitchen
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#495ab3CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMPCommand
+  name: Jukov GOVFOR MP Command
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3145adCC'
+
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMPCamera
+  name: Jukov GOVFOR MP camera
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#912b27CC'
+
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMPMain
+  name: Jukov GOVFOR MP main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#9c4643CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMPWarden
+  name: Jukov GOVFOR MP warden
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#701c19CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMPArmory
+  name: Jukov GOVFOR MP armory
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#4f1b19CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMedMain
+  name: Jukov GOVFOR med main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#219679CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMedMorgue
+  name: Jukov GOVFOR med morgue
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#1f7a63CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVMedSurgical
+  name: Jukov GOVFOR med surgical
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#036e53CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVSmallArmory
+  name: Jukov GOVFOR small armory
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#4f1b19CC'
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaJukovGOVCheckpoint
+  name: Jukov GOVFOR checkpoint
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#a63937CC'
+
+# ПЕРВЫЙ ЭТАЖ КОМПЛЕКСА ИМ.ЖУКОВА
+
+#ГРАЖДАНСКАЯ ВООРУЖЕННАЯ МИЛИЦИЯ/PAP 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLPAPMain
+  name: Jukov colony PAP main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#912721CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPHangar
+  name: Jukov colony PAP hangar
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPRecreationRoom
+  name: Jukov colony PAP recreation
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPSchool
+  name: Jukov colony PAP school
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPArena
+  name: Jukov colony PAP arena
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPBrifroom
+  name: Jukov colony PAP brifroom
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPCheckpoint
+  name: Jukov colony PAP checkpoint
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPCorridorWest
+  name: Jukov colony PAP corridor west
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPCorridorEast
+  name: Jukov colony PAP corridor east
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPGeneralCorridorSouth
+  name: Jukov colony PAP general corridor south
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPGeneralCorridorNorth
+  name: Jukov colony PAP general corridor north
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPCorridorNorthWest
+  name: Jukov colony PAP corridor NW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLPAPMain
+  id: RuMCAreaZL1JukovCOLPAPCorridorNorth
+  name: Jukov colony PAP corridor north
+
+#ТЕРРИТОРИЯ ОБЩЕЖИТИЯ ЖИЛИЩНОГО КООПЕРАТИВА (КООПЕРАТИВНОГО ДОМА) 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLDormsMain
+  name: Jukov colony dorms main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#8b8682CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeGreen
+  name: Jukov colony dorms cooperative building green
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeBlue
+  name: Jukov colony dorms cooperative building blue
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeRed
+  name: Jukov colony dorms cooperative building red
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeBlack
+  name: Jukov colony dorms cooperative building black
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeComendant
+  name: Jukov colony dorms cooperative building comendant
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeDiningRoom
+  name: Jukov colony dorms cooperative building dining room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeBuildingKitchen
+  name: Jukov colony dorms cooperative building kitchen
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCooperativeTree
+  name: Jukov colony dorms cooperative building tree
+
+#ОБЩЕЖИТИЕ МУНИЦИПАЛЬНОГО ЖИЛЬЯ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalnum1
+  name: Jukov colony dorms municipal building number 1
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalnum2
+  name: Jukov colony dorms municipal building number 2
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalnum3
+  name: Jukov colony dorms municipal building number 3
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalshower
+  name: Jukov colony dorms municipal building shower
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalComendant
+  name: Jukov colony dorms municipal building comendant
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalDiningRoom
+  name: Jukov colony dorms municipal building dining room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipalKitchen
+  name: Jukov colony dorms municipal building kitchen
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsMunicipal
+  name: Jukov colony dorms municipal building
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsCorridor
+  name: Jukov colony dorms corridor
+
+#ОБЩЕЖИТИЕ ПРОИЗВОДСТВЕННОГО ОБЪЕДИНЕНИЯ "ТАРТАРУС" 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsTartarusnum1
+  name: Jukov colony dorms Tartarus num1
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsTartarusnum2
+  name: Jukov colony dorms Tartarus num2
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsTartarusnum3
+  name: Jukov colony dorms Tartarus num3
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsTartarusDiningRoom
+  name: Jukov colony dorms Tartarus dining room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsTartarusKitchen
+  name: Jukov colony dorms Tartarus kitchen
+
+#КВАРТИРЫ ПОВЫШЕННОГО КОМФОРТА 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableDiningRoom
+  name: Jukov colony dorms comfortable dining room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableWest
+  name: Jukov colony dorms comfortable W
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableNorth
+  name: Jukov colony dorms comfortable N
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableComendant
+  name: Jukov colony dorms comfortable comendant
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableWashingRoom
+  name: Jukov colony dorms nomenklatura comfortable room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLDormsMain
+  id: RuMCAreaZL1JukovCOLDormsComfortableSoutheEast
+  name: Jukov colony dorms comfortable SE
+
+#ПРОИЗВОДСТВЕННЫЕ ЗОНЫ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLFactoryMain
+  name: Jukov colony factory main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#80756cCC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLFactoryMain
+  id: RuMCAreaZL1JukovCOLFactoryBurningTrash
+  name: Jukov colony factory burning trash
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLFactoryMain
+  id: RuMCAreaZL1JukovCOLFactoryRecyclingTrashSouth
+  name: Jukov colony factory recycling trash s
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLFactoryMain
+  id: RuMCAreaZL1JukovCOLFactoryRecyclingTrashNorth
+  name: Jukov colony factory recycling trash north
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLFactoryMain
+  id: RuMCAreaZL1JukovCOLMine
+  name: Jukov colony factory
+
+#ШАХТЫ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLMineMain
+  name: Jukov colony mine main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#804000CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMineMain
+  id: RuMCAreaZL1JukovCOLMineWest
+  name: Jukov colony mine w
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMineMain
+  id: RuMCAreaZL1JukovCOLMineNorth
+  name: Jukov colony mine n
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMineMain
+  id: RuMCAreaZL1JukovCOLMineEast
+  name: Jukov colony mine e
+
+#ОТДЕЛ ПОСТАВОК 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLCargoMain
+  name: Jukov colony cargo main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#a65203CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLCargoMain
+  id: RuMCAreaZL1JukovCOLCargoElevator
+  name: Jukov colony cargo elevator
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLCargoMain
+  id: RuMCAreaZL1JukovCOLCargoStorage
+  name: Jukov colony cargo storage
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLCargoMain
+  id: RuMCAreaZL1JukovCOLCargoStorageMine
+  name: Jukov colony cargo storage mine
+
+#ИНЖЕНЕРНЫЙ БЛОК 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLEngineeringMain
+  name: Jukov colony engineering main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#d4af37CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLEngineeringMain
+  id: RuMCAreaZL1JukovCOLEngineeringWaterCoagulation
+  name: Jukov colony engineering water coagulation
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLEngineeringMain
+  id: RuMCAreaZL1JukovCOLEngineeringWaterFiltrationWest
+  name: Jukov colony engineering water filtration w
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLEngineeringMain
+  id: RuMCAreaZL1JukovCOLEngineeringWaterFiltrationEast
+  name: Jukov colony engineering water filtration e
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLEngineeringMain
+  id: RuMCAreaZL1JukovCOLEngineeringHangar
+  name: Jukov colony engineering hangar
+
+#МЕДИЦИНСКИЙ ОТДЕЛ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLMedMain
+  name: Jukov colony med main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3f918eCC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedHall
+  name: Jukov colony med hall
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorCentral
+  name: Jukov colony med corridor central
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorSouth
+  name: Jukov colony med corridor S
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorSouthEast
+  name: Jukov colony med corridor SE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorNorthEast
+  name: Jukov colony med corridor NE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedRoomEast
+  name: Jukov colony med room east
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedRoomWest
+  name: Jukov colony med room west
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedResuscitation
+  name: Jukov colony med resuscitation
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorWest
+  name: Jukov colony med corridor W
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorWestCentral
+  name: Jukov colony med corridor W central
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedSurgical
+  name: Jukov colony med surgical
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedMorgue
+  name: Jukov colony med morgue
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedStairs
+  name: Jukov colony med stairs
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedNurse
+  name: Jukov colony med nurse
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCheckpoint
+  name: Jukov colony med checkpoint
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCabinetWest
+  name: Jukov colony med cabinet W
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCabinetEast
+  name: Jukov colony med cabinet E
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedPsyhologistRoomBed
+  name: Jukov colony med psyhologist room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedPsyhologistRoomGeneral
+  name: Jukov colony med psyhologist room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedPsyhologistIsolation
+  name: Jukov colony med psyhologist isolation
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedWardenRoom
+  name: Jukov colony med warden room
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorCentralEast
+  name: Jukov colony med corridor central E
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedCorridorCentralStairs
+  name: Jukov colony med corridor central stairs
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedIsolationWest
+  name: Jukov colony med isolation W
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedIsolationEast
+  name: Jukov colony med isolation E
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMedMain
+  id: RuMCAreaZL1JukovCOLMedIsolationCamera
+  name: Jukov colony med isolation camera
+
+#ОБЩЕСТВЕННЫЕ ЗОНЫ, КОРИДОРЫ И ПРОЧЕЕ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLGeneralMain
+  name: Jukov colony general main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#b0b0b0CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralWestCorridorSouth
+  name: Jukov colony general west corridor S
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralWestCorridorNorth
+  name: Jukov colony general west corridor N
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralSpacePort
+  name: Jukov colony general space port
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralAmbassadorEast
+  name: Jukov colony general ambassador east
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralAmbassadorSouth
+  name: Jukov colony general shop south
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralCooperativeHouse
+  name: Jukov colony general cooperative house
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMedicalSouthEast
+  name: Jukov colony general medical SE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMedicalSouthWest
+  name: Jukov colony general medical SW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralFactorySouthEast
+  name: Jukov colony general factory SE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralNorthEast
+  name: Jukov colony general NE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMedicalNorthWest
+  name: Jukov colony general medical NW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMedicalNorthEast
+  name: Jukov colony general medical NE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMedicalEast
+  name: Jukov colony general medical E
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralEngineeringSouthWest
+  name: Jukov colony general engineering SW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralEngineeringNorthWest
+  name: Jukov colony general engineering NW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralComfortableHouseSouthEast
+  name: Jukov colony general comfortable house SE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMineSouth
+  name: Jukov colony general mine S
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLGeneralMain
+  id: RuMCAreaZL1JukovCOLGeneralMineHall
+  name: Jukov colony general mine hall
+
+#ТЕХНИЧЕСКИЕ ПОМЕЩЕНИЯ 1 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL1JukovCOLMaintenanceMain
+  name: Jukov colony maintenance main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#616161CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceSouthWest
+  name: Jukov colony maintenance SW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceTrash
+  name: Jukov colony maintenance trash
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceConcrete
+  name: Jukov colony maintenance concrete
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceCargo
+  name: Jukov colony maintenance cargo
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceMine
+  name: Jukov colony maintenance mine
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceWashingMachine
+  name: Jukov colony maintenance washing machine
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceDiningRoomEast
+  name: Jukov colony maintenance dining east
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceAmerica
+  name: Jukov colony maintenance America
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceNorth
+  name: Jukov colony maintenance north
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenanceNorthEngineeringHouse
+  name: Jukov colony maintenance north engineering house
+
+- type: entity
+  parent: RuMCAreaZL1JukovCOLMaintenanceMain
+  id: RuMCAreaZL1JukovCOLMaintenancePAP
+  name: Jukov colony maintenance PAP
+
+
+
+#2 ЭТАЖ                              2 ЭТАЖ                                 2 ЭТАЖ
+
+#GOVFOR
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovGOVMPArmory
+  name: Jukov GOVFOR ZL2 MP armory
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#4f1b19CC'
+
+#КОЛОНИЯ
+
+#НАРОДНАЯ ВООРУЖЕННАЯ МИЛИЦИЯ  /  НВМ  /  PAP
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLPAPMain
+  name: Jukov colony ZL2 PAP main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#912721CC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPArmory
+  name: Jukov colony ZL2 PAP armory
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPBrifroom
+  name: Jukov colony ZL2 PAP brifroom
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPMaintenance
+  name: Jukov colony ZL2 PAP maintenance
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCorridorSouth
+  name: Jukov colony ZL2 PAP corridor S
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCorridorWest
+  name: Jukov colony ZL2 PAP corridor W
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCorridorNorth
+  name: Jukov colony ZL2 PAP corridor N
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPTribunal
+  name: Jukov colony ZL2 PAP tribunal
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPArbiter
+  name: Jukov colony ZL2 PAP arbiter
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPPermabrig
+  name: Jukov colony ZL2 PAP permabrig
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCameraGeneral
+  name: Jukov colony ZL2 PAP camera general
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCarcer
+  name: Jukov colony ZL2 PAP carcer
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCommand
+  name: Jukov colony ZL2 PAP command
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPOffice
+  name: Jukov colony ZL2 PAP office
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCheckpoint
+  name: Jukov colony ZL2 PAP checkpoint
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLPAPMain
+  id: RuMCAreaZL2JukovCOLPAPCorridorGeneral
+  name: Jukov colony ZL2 PAP corridor general
+
+#ЖИЛЫЕ ЗОНЫ КОЛОНИИ
+
+#КООПЕРАТИВНЫЙ ДОМ 2 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLDormsMain
+  name: Jukov colony ZL2 dorms main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#8b8682CC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouse
+  name: Jukov colony ZL2 dorms cooperative house
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseWashingMachine
+  name: Jukov colony ZL2 dorms cooperative house washing machine
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseApartmentsWest
+  name: Jukov colony ZL2 cooperative house dorms apartaments W
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseApartamentsNorth
+  name: Jukov colony ZL2 cooperative house dorms apartments N
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseDiningRoom
+  name: Jukov colony ZL2 cooperative house dorms dining room
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseKitchen
+  name: Jukov colony ZL2 cooperative house dorms kitchen
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLCooperativeHouseDormsShower
+  name: Jukov colony ZL2 cooperative house dorms shower
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseLibrary
+  name: Jukov colony ZL2 cooperative house dorms library
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsCooperativeHouseTheater
+  name: Jukov colony ZL2 cooperative house dorms theater
+
+#ПРОМЫШЛЕННОЕ ОБЪЕДИНЕНИЕ "ТАРТАРУС"
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsTartarusHouseApartaments
+  name: Jukov colony ZL2 dorms Tartarus house apartaments
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsTartarusHouseTribune
+  name: Jukov colony ZL2 dorms Tartarus house tribune
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsTartarusHouseCorridore
+  name: Jukov colony ZL2 dorms Tartarus house corridore
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsTartarusHouseDiningRoom
+  name: Jukov colony ZL2 dorms Tartarus house dining room
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLDormsTartarusHouseKitchen
+  name: Jukov colony ZL2 dorms Tartarus house kitchen
+
+#МУНИЦИПАЛЬНАЯ ГИДРОПОННАЯ ФЕРМА
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLMunicipalBotanic
+  name: Jukov colony ZL2 municipal botanic
+
+#КАНЦЕЛЯРИЯ КУХНЯ
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLDormsMain
+  id: RuMCAreaZL2JukovCOLOfficeKitchen
+  name: Jukov colony ZL2 office kitchen
+
+#СЕКТОР КАНЦЕЛЯРИИ И БУХГАЛТЕРИИ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLOfficeMain
+  name: Jukov colony ZL2 office main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#7a4968CC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeDorms
+  name: Jukov colony ZL2 office dorms
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeDiningRoom
+  name: Jukov colony ZL2 office dining room
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeCorridor
+  name: Jukov colony ZL2 office corridor
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeShowing
+  name: Jukov colony ZL2 office showing
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeHall
+  name: Jukov colony ZL2 office hall
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeCommand
+  name: Jukov colony ZL2 office command
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLOfficeMain
+  id: RuMCAreaZL2JukovCOLOfficeSecurity
+  name: Jukov colony ZL2 office security
+
+#ИНЖЕНЕРИЯ И ГЕНЕРАТОРЫ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLEngineeringMain
+  name: Jukov colony ZL2 engineering main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#d4af37CC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLEngineeringMain
+  id: RuMCAreaZL2JukovCOLEngineeringCabinet
+  name: Jukov colony ZL2 engineering cabinet
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLEngineeringMain
+  id: RuMCAreaZL2JukovCOLEngineeringTurbine
+  name: Jukov colony ZL2 engineering turbine
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLEngineeringMain
+  id: RuMCAreaZL2JukovCOLEngineeringGenerator
+  name: Jukov colony ZL2 engineering generator
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLEngineeringMain
+  id: RuMCAreaZL2JukovCOLEngineeringRecreation
+  name: Jukov colony ZL2 engineering recreation
+
+#ИСПОЛНИТЕЛЬНЫЙ КОМИТЕТ КОЛОНИИ  /  КОМАНДОВАНИЕ  /  КОМАНДОВАНИЕ  /  2 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLCommandMain
+  name: Jukov colony ZL2 command main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#1b3b6fCC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandAdmin
+  name: Jukov colony ZL2 command admin
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandBrifroom
+  name: Jukov colony ZL2 command brifroom
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandCorridorGeneral
+  name: Jukov colony ZL2 command corridor general
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandCorridorApartments
+  name: Jukov colony ZL2 command corridor apartments
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandToilet
+  name: Jukov colony ZL2 command toilet
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandDiningRoom
+  name: Jukov colony ZL2 command dining room
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandApartmentsBlue
+  name: Jukov colony ZL2 command apartments blue
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandApartmentsBlack
+  name: Jukov colony ZL2 command apartments black
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandApartmentsGreen
+  name: Jukov colony ZL2 command apartments green
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandApartmentsRed
+  name: Jukov colony ZL2 command aprtaments red
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandMaintenance
+  name: Jukov colony ZL2 command maintenance
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLCommandMain
+  id: RuMCAreaZL2JukovCOLCommandEmbassy
+  name: Jukov colony ZL2 command embassy
+
+#ГОСПИТАЛЬ ВТОРОЙ ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLMedMain
+  name: Jukov colony ZL2 med main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#3f918eCC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedHall
+  name: Jukov colony ZL2 med hall
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedWashingNorth
+  name: Jukov colony ZL2 med washing N
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedWashingSouth
+  name: Jukov colony ZL2 med washing S
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedResuscitation
+  name: Jukov colony ZL2 med resuscitation
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedCorridorEast
+  name: Jukov colony ZL2 med corridor E
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedCorridorStairs
+  name: Jukov colony ZL2 med corridor stairs
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedCorridorNorth
+  name: Jukov colony ZL2 med corridor N
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedSurgical
+  name: Jukov colony ZL2 med surgical
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedRoomRed
+  name: Jukov colony ZL2 med room red
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedRoomGreen
+  name: Jukov colony ZL2 med room green
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedRoomBlue
+  name: Jukov colony ZL2 med room blue
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedLaboratory
+  name: Jukov colony ZL2 med laboratory
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLMedMain
+  id: RuMCAreaZL2JukovCOLMedRecreation
+  name: Jukov colony ZL2 med recreation
+
+#ОБЩЕСТВЕННЫЕ ЗОНЫ, КОРИДОРЫ, ПРОЧЕЕ 2 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLGeneralMain
+  name: Jukov colony ZL2 general main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#b0b0b0CC'
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorSouthWest
+  name: Jukov colony ZL2 general corridor SW
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorSouthEast
+  name: Jukov colony ZL2 general corridor SE
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorNorthWest
+  name: Jukov colony ZL2 general corridor NW
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorNorth
+  name: Jukov colony ZL2 general corridor N
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorNorthEast
+  name: Jukov colony ZL2 general corridor NE
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorEastNorth
+  name: Jukov colony ZL2 general corridor EN
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorEastSouth
+  name: Jukov colony ZL2 general corridor ES
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorWestNorth
+  name: Jukov colony ZL2 general corridor WN
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralCorridorWestSouth
+  name: Jukov colony ZL2 general corridor WS
+
+- type: entity
+  parent: RuMCAreaZL2JukovCOLGeneralMain
+  id: RuMCAreaZL2JukovCOLGeneralLift
+  name: Jukov colony ZL2 general lift
+
+- type: entity
+  parent: RuMCAreaJukovOutdoors
+  id: RuMCAreaZL2JukovCOLMedLZ
+  name: Jukov ZL2 hospital LZ
+  components:
+  - type: Sprite
+    state: ext
+  - type: Area
+    minimapColor: '#525454CC'
+
+#ТЕХНИЧЕСКИЕ ПОМЕЩЕНИЯ 2 ЭТАЖ
+
+- type: entity
+  parent: RuMCAreaJukovIndoors
+  id: RuMCAreaZL2JukovCOLMaintenanceMain
+  name: Jukov colony ZL2 maintenance main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#616161CC'
+
+#ПЕЩЕРЫ И ШАХТЫ
+
+- type: entity
+  parent: RuMCAreaJukovCaves
+  id: RuMCAreaZL1JukovCavesMain
+  name: Jukov caves main
+  components:
+  - type: Sprite
+    state: int
+  - type: Area
+    minimapColor: '#6c8499CC'
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesSouthWest
+  name: Jukov caves SW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesWest
+  name: Jukov caves W
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesKellandSouth
+  name: Jukov caves Kelland S
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesKelland
+  name: Jukov caves Kelland
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesKellandNorth
+  name: Jukov caves Kelland N
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesNorthWest
+  name: Jukov caves NW
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCavesNorthEast
+  name: Jukov caves NE
+
+- type: entity
+  parent: RuMCAreaZL1JukovCavesMain
+  id: RuMCAreaZL1JukovCaves
+  name: Jukov caves
+
+- type: entity
+  parent: RuMCAreaJukovOutdoors
+  id: RuMCAreaJukovCavesLZ
+  name: Jukov caves LZ
+  components:
+  - type: Sprite
+    state: ext
+  - type: Area
+    minimapColor: '#5c656eCC'
