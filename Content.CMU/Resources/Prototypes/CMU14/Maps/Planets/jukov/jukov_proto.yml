@@ -7,14 +7,11 @@
   - type: RMCPlanetMapPrototype
     votename: "Complex Jukov"
     mapId: jukovtest0
-    lorePrimer: |
-      Carved deep beneath a frozen mountain range, the Zhukov Industrial & Mining Complex is a self-sustaining frontier settlement operating under UPP oversight.
-
-      On the surface, a fortified GOVFOR garrison guards the snow-swept plateau, landing zones, and supply roads against harsh blizzards and outside threats. Deep below the rock, workers of the Tartarus Industrial Association extract rare ores and run waste-recycling plants, while the Executive Committee, local bureaucracy, and the People's Armed Police (PAP) maintain strict order across the residential blocks and subterranean tunnels.
+    lorePrimer: cmu-planet-jukov-lore
 
     allegiance: IndependentSystems
     camouflage: Snow
-    announcement: "jukov"
+    announcement: cmu-planet-jukov-announcement
     platoonsGovfor:
     - UPP
     platoonsOpfor:
