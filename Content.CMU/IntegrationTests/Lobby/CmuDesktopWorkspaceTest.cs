@@ -1,7 +1,8 @@
 using System.Linq;
 using System.Numerics;
-using Content.Client.CMU14.UserInterface.Options;
 using Content.Client.CMU14.Lobby;
+using Content.Client.CMU14.Onboarding;
+using Content.Client.CMU14.UserInterface.Options;
 using Content.IntegrationTests.Fixtures;
 using Robust.Client.Input;
 using Robust.Client.UserInterface;
@@ -56,7 +57,7 @@ public sealed class CmuDesktopWorkspaceTest : GameTest
             var setup = ui.WindowRoot.Children.OfType<CmuUiSetupWindow>().SingleOrDefault();
             setup?.Close();
             var desk = new CmuDesktopWorkspace { SetSize = new Vector2(1000, 600) };
-            var popup = new Popup();
+            var popup = new Popup { Visible = false };
             ui.WindowRoot.AddChild(desk);
             ui.ModalRoot.AddChild(popup);
 
@@ -82,6 +83,14 @@ public sealed class CmuDesktopWorkspaceTest : GameTest
 
             try
             {
+                // Closing the setup wizard can immediately open A.R.E.S. for a new player.
+                if (ui.WindowRoot.Children.OfType<RMCOnboardingInvitationWindow>().SingleOrDefault() is { } invitation)
+                {
+                    Assert.That(desk.CanShow("power"), Is.False);
+                    invitation.Close();
+                    Assert.That(desk.CanShow("power"), Is.True);
+                }
+
                 var first = Open("intel");
                 var second = Open("terminal");
                 Assert.That(first.Cascade, Is.Not.EqualTo(second.Cascade));
