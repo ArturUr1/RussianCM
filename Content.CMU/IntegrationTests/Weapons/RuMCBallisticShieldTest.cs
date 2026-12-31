@@ -1,5 +1,7 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Blocking;
+using Content.Shared.Blocking.Components;
 using Content.Shared.CMU14.Weapons.Shields;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
@@ -111,6 +113,31 @@ public sealed class RuMCBallisticShieldTest : GameTest
             Assert.That(Speed(), Is.EqualTo(speed));
             Fire(0);
             Assert.That(Damage(_user), Is.Positive);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OnlyOneShieldCanFinishRaising(bool riotFirst)
+    {
+        await Equip(false);
+        EntityUid riot = default;
+        await Server.WaitAssertion(() =>
+        {
+            riot = SSpawnAtPosition("RiotShield", SComp<TransformComponent>(_user).Coordinates);
+            Assert.That(Server.System<SharedHandsSystem>().TryPickupAnyHand(_user, riot), Is.True);
+            if (riotFirst)
+                Assert.That(Server.System<BlockingSystem>().RaiseShield((riot, SComp<BlockingComponent>(riot)), _user), Is.True);
+        });
+
+        await Pair.RunSeconds(1.2f);
+        await Server.WaitAssertion(() =>
+        {
+            var blocking = SComp<BlockingComponent>(riot);
+            if (!riotFirst)
+                Assert.That(Server.System<BlockingSystem>().RaiseShield((riot, blocking), _user), Is.False);
+            Assert.That(blocking.IsRaised, Is.EqualTo(riotFirst));
+            Assert.That(SComp<RuMCBallisticShieldComponent>(_shield).Raised, Is.EqualTo(!riotFirst));
         });
     }
 

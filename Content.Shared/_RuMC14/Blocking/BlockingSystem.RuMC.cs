@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using Content.Shared._RMC14.Explosion;
 using Content.Shared.Blocking.Components;
+using Content.Shared.CMU14.Weapons.Shields;
 using Content.Shared.CMU14.Yautja;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
@@ -52,17 +53,37 @@ public sealed partial class BlockingSystem
             return;
         }
 
-        // Two delayed raises can be started at once
-        foreach (var held in _handsSystem.EnumerateHeld(args.User))
+        RaiseShield(shield, args.User);
+    }
+
+    // Both shield types check the other hand when their delay actually finishes.
+    internal bool RuMCCheckShieldRaise(EntityUid user, EntityUid shield)
+    {
+        foreach (var held in _handsSystem.EnumerateHeld(user))
         {
-            if (held != shield.Owner && _blockQuery.TryComp(held, out var other) && other.IsRaised)
+            if (held == shield)
+                continue;
+
+            if (_blockQuery.TryComp(held, out var other) && other.IsRaised ||
+                TryComp<RuMCBallisticShieldComponent>(held, out var ballistic) && ballistic.Raised)
             {
-                CantBlockError(args.User);
-                return;
+                CantBlockError(user);
+                return false;
             }
         }
 
-        RaiseShield(shield, args.User);
+        return true;
+    }
+
+    private bool RuMCHasRaisedBallisticShield(EntityUid user)
+    {
+        foreach (var held in _handsSystem.EnumerateHeld(user))
+        {
+            if (TryComp<RuMCBallisticShieldComponent>(held, out var shield) && shield.Raised)
+                return true;
+        }
+
+        return false;
     }
 
     private void OnRuMCExplosionPreparing(Entity<BlockingUserComponent> entity, ref ExplosionDamagePreparingEvent args)

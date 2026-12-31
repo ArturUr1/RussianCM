@@ -1,3 +1,4 @@
+using Content.Shared.Blocking;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Destructible;
 using Content.Shared.DoAfter;
@@ -13,6 +14,7 @@ namespace Content.Shared.CMU14.Weapons.Shields;
 
 public sealed partial class RuMCBallisticShieldSystem : EntitySystem
 {
+    [Dependency] private BlockingSystem _blocking = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedItemSystem _items = default!;
@@ -120,7 +122,8 @@ public sealed partial class RuMCBallisticShieldSystem : EntitySystem
 
         ent.Comp.Raising = null;
         Dirty(ent);
-        if (args.Cancelled || !_hands.IsHolding(args.User, ent.Owner))
+        if (args.Cancelled || !_hands.IsHolding(args.User, ent.Owner) ||
+            !_blocking.RuMCCheckShieldRaise(args.User, ent.Owner))
         {
             if (HasComp<WieldableComponent>(ent))
                 _wield.TryUnwield((ent.Owner, null), args.User, force: true);
