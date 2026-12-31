@@ -1,20 +1,23 @@
 using System.Numerics;
-using Content.Shared.CCVar;
+using Content.Client.Eye; // CMU14
+using Content.Shared.CCVar; // CMU14
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
-using Robust.Client.Graphics;
+using Robust.Client.Graphics; // CMU14
 using Robust.Client.Player;
-using Robust.Shared.Configuration;
+using Robust.Shared.Configuration; // CMU14
 
 namespace Content.Client.Movement.Systems;
 
 public sealed partial class ContentEyeSystem : SharedContentEyeSystem
 {
     [Dependency] private IPlayerManager _player = default!;
+
+    // CMU14 begin: opt-in camera updates for visible viewports.
     [Dependency] private IEyeManager _eyeManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
 
-    private bool _viewedOnly; // CMU14: client eye update limited to viewed eyes
+    private bool _viewedOnly;
 
     public override void Initialize()
     {
@@ -22,14 +25,14 @@ public sealed partial class ContentEyeSystem : SharedContentEyeSystem
         Subs.CVar(_cfg, CCVars.CMUClientEyeUpdateViewedOnly, v => _viewedOnly = v, true);
     }
 
-    /// <summary>
-    /// With <see cref="CCVars.CMUClientEyeUpdateViewedOnly"/>, only the local player's eye and the rendered eye get
-    /// their offset and rotation recomputed; other eyes keep their last values.
-    /// </summary>
     private bool ShouldUpdate(EntityUid uid, EyeComponent eye)
     {
-        return !_viewedOnly || uid == _player.LocalEntity || eye.Eye == _eyeManager.CurrentEye;
+        // Secondary views (camera consoles, TVs, admin windows) register with EyeLerpingSystem
+        // without replacing the main viewport's CurrentEye.
+        return !_viewedOnly || uid == _player.LocalEntity || eye.Eye == _eyeManager.CurrentEye ||
+               TryComp<LerpingEyeComponent>(uid, out var lerp) && lerp.ManuallyAdded;
     }
+    // CMU14 end
 
     public void RequestZoom(EntityUid uid, Vector2 zoom, bool ignoreLimit, bool scalePvs, ContentEyeComponent? content = null)
     {

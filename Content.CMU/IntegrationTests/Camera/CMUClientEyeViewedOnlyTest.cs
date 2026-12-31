@@ -1,14 +1,17 @@
 #nullable enable
+using Content.Client.Eye;
+using Content.Client.Movement.Systems;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Camera;
 using Content.Shared.CCVar;
+using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.CMU14.Camera;
 
 /// <summary>
 /// <see cref="CCVars.CMUClientEyeUpdateViewedOnly"/>: with the flag on, the client recomputes the eye offset of the
-/// local player only and skips eyes nobody views; with it off, every eye is recomputed every tick as before.
+/// local player and visible cameras, skipping eyes nobody views; with it off, every eye is recomputed every tick as before.
 /// </summary>
 [TestFixture]
 public sealed class CMUClientEyeViewedOnlyTest : InteractionTest
@@ -26,7 +29,61 @@ public sealed class CMUClientEyeViewedOnlyTest : InteractionTest
   - type: CMUEyeUpdateProbe
 ";
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RemoteCameraUpdatesWhileViewed(bool frame)
+    {
+        var other = await SpawnTarget("CMUClientEyeTestMob");
+        await RunTicks(5);
+        var remote = ToClient(other);
+
+        await Client.WaitAssertion(() =>
+        {
+            var manager = Client.ResolveDependency<IEyeManager>();
+            var system = Client.System<ContentEyeSystem>();
+            var lerping = Client.System<EyeLerpingSystem>();
+            var original = manager.CurrentEye;
+            var enabled = Client.CfgMan.GetCVar(CCVars.CMUClientEyeUpdateViewedOnly);
+            var probe = CEntMan.GetComponent<CMUEyeUpdateProbeComponent>(remote);
+
+            void AssertUpdated(bool expected)
+            {
+                probe.OffsetRequests = 0;
+                if (frame)
+                    system.FrameUpdate(0);
+                else
+                    system.Update(0);
+                Assert.That(probe.OffsetRequests > 0, Is.EqualTo(expected));
+            }
+
+            try
+            {
+                Client.CfgMan.SetCVar(CCVars.CMUClientEyeUpdateViewedOnly, true);
+                manager.CurrentEye = CEntMan.GetComponent<EyeComponent>(remote).Eye;
+                AssertUpdated(true);
+                manager.CurrentEye = original;
+                AssertUpdated(false);
+
+                lerping.AddEye(remote);
+                try
+                {
+                    AssertUpdated(true);
+                }
+                finally
+                {
+                    lerping.RemoveEye(remote);
+                }
+
+                AssertUpdated(false);
+            }
+            finally
+            {
+                manager.CurrentEye = original;
+                Client.CfgMan.SetCVar(CCVars.CMUClientEyeUpdateViewedOnly, enabled);
+            }
+        });
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task OnlyViewedEyeIsRecomputed(bool viewedOnly)
