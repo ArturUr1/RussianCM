@@ -1,6 +1,8 @@
 <!-- CMU14: RuCM A.R.E.S. training. -->
 <controls:FancyWindow xmlns="https://spacestation14.io"
                       xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                      x:Class="Content.Client._RMC14.Onboarding.RMCOnboardingWindow"
                       Title="{Loc 'rmc-onboarding-window-title'}"
                       SetSize="742 616">
     <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="8">
