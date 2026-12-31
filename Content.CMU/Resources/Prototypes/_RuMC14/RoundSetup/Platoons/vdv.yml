@@ -4,6 +4,7 @@
   id: VDV
   name: rumc-platoon-vdv-name
   Allegiance: UPP
+  defaultLanguage: Russian
   showInVote: true
   vendorSet: VDV
   platoonPatch: /Textures/_RuMC14/Clothing/Patches/VDV.rsi/icon.png

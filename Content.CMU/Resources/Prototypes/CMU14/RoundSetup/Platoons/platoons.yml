@@ -812,7 +812,7 @@
     CMSatchelMarine: RuMCUPPNavalInfantrySatchel
   lorePrimer: AU14PrimerPlatoonUPP
   Allegiance: UPP
-  defaultLanguage: Russian
+  defaultLanguage: Mandarin
   languages:
     - Russian
     - German
