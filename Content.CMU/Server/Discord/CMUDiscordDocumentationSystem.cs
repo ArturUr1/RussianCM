@@ -151,11 +151,13 @@ public sealed partial class CMUDiscordDocumentationSystem : EntitySystem
         base.Shutdown();
     }
 
-    private List<DocumentationPage> CaptureRules()
+    private List<DocumentationPage> CaptureRules() => Capture(CollectRules());
+
+    internal List<GuideEntryPrototype> CollectRules()
     {
         var entries = new List<GuideEntryPrototype>();
         Visit("RMCOverview", entries, new HashSet<string>());
-        return Capture(entries);
+        return entries;
     }
 
     private void Visit(string id, List<GuideEntryPrototype> entries, HashSet<string> visited)
@@ -171,7 +173,9 @@ public sealed partial class CMUDiscordDocumentationSystem : EntitySystem
             Visit(child.Id, entries, visited);
     }
 
-    private List<DocumentationPage> CaptureGuides()
+    private List<DocumentationPage> CaptureGuides() => Capture(CollectGuides());
+
+    internal List<GuideEntryPrototype> CollectGuides()
     {
         var entries = new List<GuideEntryPrototype>();
         var visited = new HashSet<string>();
@@ -185,7 +189,7 @@ public sealed partial class CMUDiscordDocumentationSystem : EntitySystem
                 !path.StartsWith("/ServerInfo/Guidebook/CMU14/Rules/", StringComparison.Ordinal))
                 Visit(entry.ID, entries, visited);
         }
-        return Capture(entries);
+        return entries;
     }
 
     private List<DocumentationPage> Capture(List<GuideEntryPrototype> entries)
