@@ -14,6 +14,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
+using Content.Shared.Weapons.Hitscan.Systems;
 using Robust.Shared.Player;
 
 namespace Content.Server._RuMC14.DistressTelemetry;
@@ -21,6 +22,7 @@ namespace Content.Server._RuMC14.DistressTelemetry;
 // CMU14: RuCM Distress Signal telemetry.
 public sealed partial class DistressTelemetrySystem
 {
+    [Dependency] private HitscanBasicDamageSystem _hitscan = default!;
     [Dependency] private SharedDropshipSystem _evtDropships = default!;
 
     // Robust requires the same order for all of a system's subscriptions to DamageChangedEvent.
@@ -78,23 +80,36 @@ public sealed partial class DistressTelemetrySystem
         }
     }
 
-    private void OnMobDamage(Entity<NpcFactionMemberComponent> target, ref DamageChangedEvent ev)
-    {
-        if (!IsTracking || !ev.DamageIncreased || ev.Origin is not { } attacker
-            || target.Owner == attacker || ev.DamageDelta == null
-            || !TryComp<MobStateComponent>(target, out var mob)
-            || mob.CurrentState is not (MobState.Alive or MobState.Critical))
-            return;
+    internal readonly record struct CombatHit(EntityUid Attacker, EntityUid? Tool, bool TargetGovfor, bool SourceGovfor);
 
-        var victim = target.Owner;
+    internal CombatHit? ResolveCombatHit(EntityUid victim, in DamageChangedEvent ev)
+    {
+        if (!ev.DamageIncreased || ev.Origin is not { } origin || ev.DamageDelta == null
+            || !TryComp<MobStateComponent>(victim, out var mob)
+            || mob.CurrentState is not (MobState.Alive or MobState.Critical))
+            return null;
+
         var targetGovfor = IsTelemetryGovfor(victim);
         if (!targetGovfor && !IsTelemetryXeno(victim))
-            return;
+            return null;
 
-        // Count applied positive changes in FixedPoint2 hundredths. Healing and unassigned
-        // environmental damage cannot establish contact between the two combatants.
+        // For hitscan, the gun is the origin and the transient beam may be the tool.
+        var shooter = _hitscan.CMUImpactShooter(victim, origin);
+        var attacker = shooter ?? origin;
+        if (attacker == victim)
+            return null;
+
         var sourceGovfor = IsTelemetryGovfor(attacker);
         if (!sourceGovfor && (!targetGovfor || !IsTelemetryXeno(attacker)))
+            return null;
+
+        return new CombatHit(attacker, shooter != null ? origin : ev.Tool, targetGovfor, sourceGovfor);
+    }
+
+    private void OnMobDamage(Entity<NpcFactionMemberComponent> target, ref DamageChangedEvent ev)
+    {
+        var victim = target.Owner;
+        if (!IsTracking || ev.DamageDelta == null || ResolveCombatHit(victim, ev) is not { } hit)
             return;
 
         long cents = 0;
@@ -104,18 +119,18 @@ public sealed partial class DistressTelemetrySystem
                 continue;
 
             cents += change.Value;
-            Count(targetGovfor
-                ? (sourceGovfor ? "friendly_damage_cents" : "xeno_damage_cents")
+            Count(hit.TargetGovfor
+                ? (hit.SourceGovfor ? "friendly_damage_cents" : "xeno_damage_cents")
                 : "govfor_damage_cents", change.Value);
         }
 
-        if (targetGovfor == sourceGovfor || cents == 0)
+        if (hit.TargetGovfor == hit.SourceGovfor || cents == 0)
             return;
 
         Mark("first_contact");
-        var caste = Comp<XenoComponent>(targetGovfor ? attacker : victim).Role.Id;
-        _combat.Hit(victim, _timing.CurTime, targetGovfor, caste, cents,
-            sourceGovfor ? CombatWeapon(ev.Tool) : null);
+        var caste = Comp<XenoComponent>(hit.TargetGovfor ? hit.Attacker : victim).Role.Id;
+        _combat.Hit(victim, _timing.CurTime, hit.TargetGovfor, caste, cents,
+            hit.SourceGovfor ? CombatWeapon(hit.Tool) : null);
     }
 
     private void OnFobReserve(Entity<CMUFobTrialComponent> network, ref CMUFobReserveChangedEvent ev)
