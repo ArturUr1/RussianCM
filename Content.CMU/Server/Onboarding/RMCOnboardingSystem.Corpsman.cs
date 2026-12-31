@@ -155,7 +155,10 @@ public sealed partial class RMCOnboardingSystem
     private void UpdateWard(Lesson lesson)
     {
         var ward = lesson.Triage;
-        var now = _timing.CurTime;
+        // The stretcher must release the student even during setup, restocking and the gap between waves.
+        if (OnStretcher(lesson.Mob, ward))
+            RejectEvac(lesson, lesson.Mob, "rmc-onboarding-ward-no-self");
+
         if (lesson.CanReady)
         {
             if (ward.Ready && InWard(lesson))
@@ -164,6 +167,7 @@ public sealed partial class RMCOnboardingSystem
             return;
         }
 
+        var now = _timing.CurTime;
         if (now < ward.NextCheck)
             return;
         ward.NextCheck = now + TimeSpan.FromSeconds(0.5);
@@ -185,9 +189,6 @@ public sealed partial class RMCOnboardingSystem
             ward.WalkIn = null;
             Admit(lesson, 6, 1.5f);
         }
-
-        if (OnStretcher(lesson.Mob, ward))
-            RejectEvac(lesson, lesson.Mob, "rmc-onboarding-ward-no-self");
 
         ward.Focus = default;
         ward.Assessment = null;

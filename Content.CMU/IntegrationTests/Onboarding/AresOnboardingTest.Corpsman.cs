@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Shared._RMC14.Medical.MedevacStretcher;
 using Content.Shared._RMC14.Onboarding;
 using Content.Shared.Body.Components;
@@ -109,11 +110,40 @@ public sealed partial class AresOnboardingTest
         await AdvanceTime(3);
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(patient), Is.False, "Evacuation failed"));
         // Buckling oneself can drop held items. Check that safety interlock after treating the patient.
-        await Server.WaitAssertion(() => Assert.That(buckle.TryBuckle(Student, Student, stretcher), Is.True));
+        await CheckStudentReleased(stretcher);
+        await ExitPractice(track, room);
+    }
+
+    [Test]
+    public async Task CorpsmanStretcherReleasesStudentBeforePatientsArrive()
+    {
+        const RMCOnboardingTrack track = RMCOnboardingTrack.Corpsman;
+        var room = await StartCourse(track);
+        await CheckStep("ward-prep", 1, 4);
+        EntityUid stretcher = default;
+        await Server.WaitPost(() =>
+        {
+            stretcher = FindItem("CMUOnboardingStretcher");
+            var beside = Xform(stretcher).Coordinates.Offset(-Vector2.UnitX);
+            Server.System<SharedTransformSystem>().SetCoordinates(Student, beside);
+        });
+        await Pair.RunTicksSync(12);
+        await CheckStudentReleased(stretcher);
+
+        // Reproduce the gap before an incoming wave without relying on a random patient count.
+        await Click(TaskPanel.FindControl<Button>("ReadyButton"));
+        await CheckStep("ward-active", 2, 4);
+        await CheckStudentReleased(stretcher);
+        await ExitPractice(track, room);
+    }
+
+    private async Task CheckStudentReleased(EntityUid stretcher)
+    {
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<SharedBuckleSystem>().TryBuckle(Student, Student, stretcher), Is.True));
         await AdvanceTime(1);
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<BuckleComponent>(Student).Buckled, Is.False));
-        await ExitPractice(track, room);
     }
 
     private async Task ExitPractice(RMCOnboardingTrack track, MapId room)
