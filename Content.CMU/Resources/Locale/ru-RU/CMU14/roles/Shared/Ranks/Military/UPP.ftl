@@ -72,3 +72,6 @@ rank-UPP_Commissar = Комиссар
 
 rank-UPP_SeniorCommissar = Старший комиссар
     .prefix = Ст. комис.
+
+rank-UPP_ChiefCommissar = Главный комиссар
+    .prefix = Гл. комис.

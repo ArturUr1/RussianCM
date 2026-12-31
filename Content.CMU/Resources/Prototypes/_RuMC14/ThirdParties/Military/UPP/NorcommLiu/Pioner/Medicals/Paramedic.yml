@@ -83,7 +83,7 @@
         time: 10800 # 3 hours
   spawnMenuRoleName: Paramedic
   startingGear: RuMCGearUPPNorcommParamedic
-  greeting: rumc-Paramedic-greeting
+  greeting: rumc-norcomm-paramedic-greeting
   icon: "RuMCJobIconUPPNorcommParamedic"
   joinNotifyCrew: false
   supervisors: au14-job-supervisors-govfor

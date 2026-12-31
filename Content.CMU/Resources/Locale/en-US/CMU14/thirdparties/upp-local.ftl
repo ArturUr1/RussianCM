@@ -7,3 +7,5 @@ rumc-chief-engineer-greeting = You are the chief engineer of the UPP Norcomm Liu
 rumc-specialist-engineer-greeting = You are an engineering specialist of the UPP Norcomm Liu team. Support your team.
 rumc-technician-greeting = You are a technician of the UPP Norcomm Liu team. Support your team.
 rumc-doctor-greeting = You are a doctor of the UPP Norcomm Liu team. Treat your team's wounded.
+rumc-norcomm-medic-greeting = You are a medic in the UPP Norcomm Liu team. Treat the wounded and refer critical patients to the doctor.
+rumc-norcomm-paramedic-greeting = You are a paramedic in the UPP Norcomm Liu team. Stabilize the wounded in the field and arrange evacuation.

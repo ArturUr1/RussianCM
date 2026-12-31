@@ -203,7 +203,7 @@
   - type: UniformAccessory
     playerSprite:
       sprite: CMU14/Clothing/Accessory/Chevrons/UPParmy.rsi
-      state: equipped-ranks_pvstofficer
+      state: equipped-ranks_commissar
   - type: RankChanger
     rank: UPP_Commissar
     override: true
@@ -219,7 +219,7 @@
   - type: UniformAccessory
     playerSprite:
       sprite: CMU14/Clothing/Accessory/Chevrons/UPParmy.rsi
-      state: equipped-ranks_pvstofficer
+      state: equipped-ranks_commissar
   - type: RankChanger
     rank: UPP_SeniorCommissar
     override: true
@@ -235,7 +235,7 @@
   - type: UniformAccessory
     playerSprite:
       sprite: CMU14/Clothing/Accessory/Chevrons/UPParmy.rsi
-      state: equipped-ranks_ChiefCommisar
+      state: equipped-ranks_commissar
   - type: RankChanger
     rank: UPP_ChiefCommissar
     override: true

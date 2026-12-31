@@ -149,3 +149,9 @@
   id: UPP_SeniorCommissar
   name: Senior Commissar
   prefix: Comrade
+
+# RuMC edit
+- type: rank
+  id: UPP_ChiefCommissar
+  name: Chief Commissar
+  prefix: Comrade
