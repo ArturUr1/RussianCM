@@ -1,12 +1,12 @@
-using Content.Shared.CMU14.Cassette;
+using Content.Shared._RuMC14.Cassette;
 using Content.Shared.GameTicking;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
-namespace Content.Client.CMU14.Cassette;
+namespace Content.Client._RuMC14.Cassette;
 
-public sealed class CMUDynamicCassetteSystem : EntitySystem
+public sealed class RuMCDynamicCassetteSystem : EntitySystem
 {
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly IResourceManager _resources = default!;
@@ -17,13 +17,13 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
     private PendingUpload? _pendingUpload;
     private PendingUpload? _uploadInFlight;
 
-    public event Action<CMUCassetteUploadStatus, Guid>? UploadFinished;
+    public event Action<RuMCCassetteUploadStatus, Guid>? UploadFinished;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        _resources.AddRoot(CMUDynamicCassetteLimits.ContentPrefix, _content);
+        _resources.AddRoot(RuMCDynamicCassetteLimits.ContentPrefix, _content);
 
         SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => ClearRoundData());
     }
@@ -36,16 +36,21 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         {
             _pendingUpload = null;
             _uploadInFlight = null;
-            UploadFinished?.Invoke(CMUCassetteUploadStatus.InvalidPermit, default);
+            UploadFinished?.Invoke(RuMCCassetteUploadStatus.InvalidPermit, default);
         }
+    }
+
+    private void ConfirmTrackReady(Guid trackId)
+    {
+        _net.ClientSendMessage(new RuMCCassetteTrackReadyMsg { TrackId = trackId });
     }
 
     public bool TryQueueUpload(EntityUid cassette, string title, byte[] trackData)
     {
         if (_pendingUpload != null ||
             _uploadInFlight != null ||
-            !CMUDynamicCassetteLimits.IsTitleValid(title) ||
-            !CMUDynamicCassetteLimits.IsValidOggVorbis(trackData))
+            !RuMCDynamicCassetteLimits.IsTitleValid(title) ||
+            !RuMCDynamicCassetteLimits.IsValidOggVorbis(trackData))
         {
             return false;
         }
@@ -54,15 +59,15 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         _pendingUpload = new PendingUpload(networkCassette,
             title,
             trackData,
-            _timing.CurTime + CMUDynamicCassetteLimits.UploadPermitLifetime);
-        _net.ClientSendMessage(new CMUCassetteUploadPermitRequestMsg
+            _timing.CurTime + RuMCDynamicCassetteLimits.UploadPermitLifetime);
+        _net.ClientSendMessage(new RuMCCassetteUploadPermitRequestMsg
         {
             Cassette = networkCassette,
         });
         return true;
     }
 
-    internal void OnUploadPermit(CMUCassetteUploadPermitMsg message)
+    internal void OnUploadPermit(RuMCCassetteUploadPermitMsg message)
     {
         if (_pendingUpload is not { } pending || pending.Cassette != message.Cassette)
             return;
@@ -70,19 +75,19 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         _pendingUpload = null;
         _uploadInFlight = pending with
         {
-            ExpiresAt = _timing.CurTime + CMUDynamicCassetteLimits.UploadPermitLifetime,
+            ExpiresAt = _timing.CurTime + RuMCDynamicCassetteLimits.UploadPermitLifetime,
         };
-        _net.ClientSendMessage(new CMUCassetteUploadStartMsg
+        _net.ClientSendMessage(new RuMCCassetteUploadStartMsg
         {
             Permit = message.Permit,
             Title = pending.Title,
             TotalBytes = pending.TrackData.Length,
         });
 
-        for (var offset = 0; offset < pending.TrackData.Length; offset += CMUDynamicCassetteLimits.MaxUploadChunkBytes)
+        for (var offset = 0; offset < pending.TrackData.Length; offset += RuMCDynamicCassetteLimits.MaxUploadChunkBytes)
         {
-            var length = Math.Min(CMUDynamicCassetteLimits.MaxUploadChunkBytes, pending.TrackData.Length - offset);
-            _net.ClientSendMessage(new CMUCassetteUploadChunkMsg
+            var length = Math.Min(RuMCDynamicCassetteLimits.MaxUploadChunkBytes, pending.TrackData.Length - offset);
+            _net.ClientSendMessage(new RuMCCassetteUploadChunkMsg
             {
                 Permit = message.Permit,
                 Offset = offset,
@@ -91,22 +96,23 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         }
     }
 
-    internal void OnTrackData(CMUCassetteTrackDataMsg message)
+    internal void OnTrackData(RuMCCassetteTrackDataMsg message)
     {
-        if (!CMUDynamicCassetteLimits.IsValidOggVorbis(message.Data))
+        if (!RuMCDynamicCassetteLimits.IsValidOggVorbis(message.Data))
             return;
 
-        _content.AddOrUpdateFile(CMUDynamicCassetteLimits.RelativePath(message.TrackId), message.Data);
+        _content.AddOrUpdateFile(RuMCDynamicCassetteLimits.RelativePath(message.TrackId), message.Data);
         RememberTrack(message.TrackId);
+        ConfirmTrackReady(message.TrackId);
     }
 
-    internal static CMUCassetteTrackCacheMsg TrackCacheReply(
-        IEntitySystemManager systems, CMUCassetteTrackCacheRequestMsg request)
+    internal static RuMCCassetteTrackCacheMsg TrackCacheReply(
+        IEntitySystemManager systems, RuMCCassetteTrackCacheRequestMsg request)
     {
         // A server can request the cache before the client starts entity systems.
         // The cache belongs to this session, so there are no tracks to advertise yet.
-        var reply = new CMUCassetteTrackCacheMsg { RequestId = request.RequestId };
-        if (systems.TryGetEntitySystem<CMUDynamicCassetteSystem>(out var cassette))
+        var reply = new RuMCCassetteTrackCacheMsg { RequestId = request.RequestId };
+        if (systems.TryGetEntitySystem<RuMCDynamicCassetteSystem>(out var cassette))
         {
             reply.TrackIds = new Guid[cassette._knownTracks.Count];
             cassette._knownTracks.CopyTo(reply.TrackIds);
@@ -114,14 +120,15 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         return reply;
     }
 
-    internal void OnUploadResult(CMUCassetteUploadResultMsg message)
+    internal void OnUploadResult(RuMCCassetteUploadResultMsg message)
     {
-        if (message.Status == CMUCassetteUploadStatus.Success &&
+        if (message.Status == RuMCCassetteUploadStatus.Success &&
             message.TrackId != Guid.Empty &&
             _uploadInFlight is { } upload)
         {
-            _content.AddOrUpdateFile(CMUDynamicCassetteLimits.RelativePath(message.TrackId), upload.TrackData);
+            _content.AddOrUpdateFile(RuMCDynamicCassetteLimits.RelativePath(message.TrackId), upload.TrackData);
             RememberTrack(message.TrackId);
+            ConfirmTrackReady(message.TrackId);
         }
 
         _pendingUpload = null;
@@ -142,7 +149,7 @@ public sealed class CMUDynamicCassetteSystem : EntitySystem
         if (_knownTracks.Contains(trackId))
             return;
 
-        if (_knownTracks.Count >= CMUDynamicCassetteLimits.MaxTracksPerRound)
+        if (_knownTracks.Count >= RuMCDynamicCassetteLimits.MaxTracksPerRound)
         {
             var forgottenTrack = Guid.Empty;
             foreach (var knownTrack in _knownTracks)

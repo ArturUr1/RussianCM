@@ -1,9 +1,6 @@
 using Content.Shared._RMC14.Cassette;
 using Content.Shared.CCVar;
-using Content.Shared.CMU14.Cassette;
 using Content.Shared.Item;
-using Robust.Client.GameObjects;
-using Robust.Shared.Audio.Components;
 using Robust.Shared.Configuration;
 
 namespace Content.Client.CMU14.Cassette;
@@ -15,24 +12,10 @@ public sealed class CMUCassetteMusicNotesSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private SharedItemSystem _item = default!;
-    [Dependency] private SpriteSystem _sprite = default!;
 
     public override void Initialize()
     {
         Subs.CVar(_cfg, CCVars.CMUHideCassetteMusicNotes, _ => Refresh());
-        SubscribeLocalEvent<CassettePlayerComponent, CassettePlayerStateChangedEvent>(OnPlayerState);
-    }
-
-    private void OnPlayerState(Entity<CassettePlayerComponent> ent, ref CassettePlayerStateChangedEvent args)
-    {
-        if (!HasComp<CMUPublicCassettePlayerComponent>(ent) ||
-            !TryComp(ent, out SpriteComponent? sprite) ||
-            !sprite.LayerMapTryGet("cassette_music", out var layer))
-        {
-            return;
-        }
-
-        _sprite.LayerSetVisible((ent.Owner, sprite), layer, args.State == AudioState.Playing);
     }
 
     private void Refresh()
