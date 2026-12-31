@@ -41,6 +41,7 @@ public sealed class DistressHitscanTest : GameTest
                 SEntMan.EventBus.RaiseLocalEvent(ray, ref hit);
                 Assert.That(hit.CMUDamage.Float(), Is.Positive);
                 Assert.That(probe.Hit, Is.EqualTo(new DistressTelemetrySystem.CombatHit(shooter, gun, false, true)));
+                Assert.That(Server.System<DistressTelemetrySystem>().CombatWeapon(probe.Hit?.Tool), Is.EqualTo("AU14WeaponXM99A"));
                 Assert.That(Server.System<HitscanBasicDamageSystem>().CMUImpactShooter(queen, gun), Is.Null);
 
                 Server.System<MobStateSystem>().ChangeMobState(queen, MobState.Dead);

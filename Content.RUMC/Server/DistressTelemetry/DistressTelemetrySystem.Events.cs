@@ -5,6 +5,7 @@ using Content.Server.CMU14.Threats.Rules;
 using Content.Server.Destructible;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Evacuation;
+using Content.Shared._RMC14.Xenonids;
 using Content.Shared._RMC14.Xenonids.Evolution;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared.CMU14.Fob;
@@ -127,6 +128,9 @@ public sealed partial class DistressTelemetrySystem
             return;
 
         Mark("first_contact");
+        var caste = Comp<XenoComponent>(hit.TargetGovfor ? hit.Attacker : victim).Role.Id;
+        _combat.Hit(victim, _timing.CurTime, hit.TargetGovfor, caste, cents,
+            hit.SourceGovfor ? CombatWeapon(hit.Tool) : null);
     }
 
     private void OnFobReserve(Entity<CMUFobTrialComponent> network, ref CMUFobReserveChangedEvent ev)
@@ -152,6 +156,11 @@ public sealed partial class DistressTelemetrySystem
 
         if (CasualtyCounter(ev.OldMobState, ev.NewMobState, govfor) is not { } counter)
             return;
+
+        if (ev.NewMobState == MobState.Dead)
+            _combat.Death(ev.Target, _timing.CurTime, govfor);
+        else
+            _combat.GovforRevived(ev.Target);
 
         Count(counter);
         if (govfor || ev.NewMobState != MobState.Dead || !HasComp<XenoEvolutionGranterComponent>(ev.Target))

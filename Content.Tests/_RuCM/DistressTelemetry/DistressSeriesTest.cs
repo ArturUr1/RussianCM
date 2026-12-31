@@ -1,4 +1,6 @@
+using System;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Content.Server._RuMC14.DistressTelemetry;
 using NUnit.Framework;
 
@@ -8,6 +10,30 @@ namespace Content.Tests._RuCM.DistressTelemetry;
 [TestFixture]
 public sealed class DistressSeriesTest
 {
+    [Test]
+    public async Task FinalRetryUsesTheFrozenRecordWithoutRepeatingCheckpoints()
+    {
+        var series = new DistressSeries(17, 60, false, "build-123");
+        series.Append(new DistressSnapshot { Seconds = 60 }, false);
+        var prefix = series.Freeze(false, null, null, null);
+        var attempts = 0;
+        Task Write(string payload)
+        {
+            if (++attempts == 1)
+                throw new TimeoutException();
+
+            using var json = JsonDocument.Parse(payload);
+            Assert.That(json.RootElement.GetProperty("complete").GetBoolean(), Is.True);
+            return Task.CompletedTask;
+        }
+
+        Assert.ThrowsAsync<TimeoutException>(() => prefix.SaveAsync(Write));
+        Assert.That(attempts, Is.EqualTo(1));
+        attempts = 0;
+        await series.Freeze(true, null, null, null).SaveAsync(Write);
+        Assert.That(attempts, Is.EqualTo(2));
+    }
+
     [TestCase("DistressSignal", 12, true, true)]
     [TestCase("DistressSignal", 12, false, false)]
     [TestCase("DistressSignal", 0, true, false)]

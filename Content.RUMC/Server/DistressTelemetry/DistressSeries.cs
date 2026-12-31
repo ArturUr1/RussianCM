@@ -1,11 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 
 namespace Content.Server._RuMC14.DistressTelemetry;
 
 // CMU14: the collector reads the latest complete prefix, including rounds interrupted before scoring.
 internal sealed class DistressSeries(int roundId, int? readyPlayers, bool forced, string? build)
 {
-    private const int MaxSamples = 361;
+    internal const int MaxSamples = 361;
     private readonly List<DistressSnapshot> _samples = new();
     internal int RoundId => roundId;
     internal int Sequence { get; private set; }
@@ -34,17 +36,38 @@ internal sealed class DistressSeries(int roundId, int? readyPlayers, bool forced
     }
 
     // Samples never change after append. Copy the mutable collections before background serialization.
-    internal DistressRecord Freeze(bool complete, string? planet, string? platoon, string? threat) =>
-        new(1, "DistressSignal", readyPlayers, forced, build, planet, platoon, threat, complete, Truncated,
-            new(Events), new(Counters), _samples.ToArray());
+    internal DistressRecord Freeze(bool complete, string? planet, string? platoon, string? threat,
+        DistressDetail? detail = null) =>
+        new(detail == null ? 1 : 2, "DistressSignal", readyPlayers, forced, build, planet, platoon, threat,
+            complete, Truncated, new(Events), new(Counters), _samples.ToArray(), detail);
 }
 
 internal sealed record DistressRecord(
     int Schema, string Preset, int? ReadyPlayers, bool Forced, string? Build, string? Planet,
     string? Platoon, string? Threat, bool Complete, bool Truncated, Dictionary<string, int> Events,
-    Dictionary<string, int> Counters, DistressSnapshot[] Samples)
+    Dictionary<string, int> Counters, DistressSnapshot[] Samples,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DistressDetail? Detail)
 {
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public string Serialize() => JsonSerializer.Serialize(this, Options);
+
+    // A later checkpoint replaces a failed one. Only the final write has no
+    // successor. Retrying the same sequence is safe even if the commit succeeded.
+    internal async Task SaveAsync(Func<string, Task> upsert)
+    {
+        var payload = await Task.Run(Serialize);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await upsert(payload);
+                return;
+            }
+            catch (Exception e) when (Complete && attempt < 2 && e is not OperationCanceledException)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 1 : 3));
+            }
+        }
+    }
 }
