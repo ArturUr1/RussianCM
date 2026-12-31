@@ -69722,8 +69722,6 @@ entities:
     - type: Transform
       parent: 1
       pos: -82.5,-246.5
-    - type: TacticalMapComputer
-      map: invalid
 - proto: CMUTrashHotdogWrapper
   entities:
   - uid: 479
@@ -448254,8 +448252,6 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -2.4632344,-240.0361
-    - type: TacticalMapComputer
-      map: invalid
 - proto: RMCOverwatchConsoleGovforRotating
   entities:
   - uid: 27042
@@ -448264,32 +448260,24 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -78.5,-253.5
-    - type: TacticalMapComputer
-      map: invalid
   - uid: 27054
     components:
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -78.5,-250.5
-    - type: TacticalMapComputer
-      map: invalid
   - uid: 27083
     components:
     - type: Transform
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -84.5,-250.5
-    - type: TacticalMapComputer
-      map: invalid
   - uid: 27099
     components:
     - type: Transform
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -84.5,-253.5
-    - type: TacticalMapComputer
-      map: invalid
 - proto: RMCPatchUnitedNationsSquare
   entities:
   - uid: 7306
