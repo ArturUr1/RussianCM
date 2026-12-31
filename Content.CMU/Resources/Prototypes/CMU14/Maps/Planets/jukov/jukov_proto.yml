@@ -7,11 +7,10 @@
   - type: RMCPlanetMapPrototype
     votename: "Complex Jukov"
     mapId: jukovtest0
-    lorePrimer:
-
+    lorePrimer: RuMCPrimerJukov
     allegiance: IndependentSystems
     camouflage: Snow
-    announcement: cmu-planet-jukov-announcement
+    announcement: "Товарищи! Вы прибыли в Промышленно-добывающий комплекс имени Жукова (ОТК №774). Соблюдайте указания Исполнительного комитета и Народной вооружённой милиции. Слава Союзу!"
     platoonsGovfor:
     - UPP
     platoonsOpfor:
@@ -68,19 +67,23 @@
     - ApeThreatCF
     - CMUThreatWorkingJoesShipment
     joboverrides:
-      AU14JobLEOLeaderBase: AU14JobCivilianCMBMarshal
-      AU14JobLEOBase: AU14JobCivilianCMBDeputy
+      AU14JobLEOLeaderBase: AU14JobCivilianPaPOfficer
+      AU14JobLEOBase: AU14JobCivilianPaPOfficer
     jobScalingFof: DefaultGovforOpforScale
     jobScalingIns: DefaultInsurgencyScale
 
+- type: lorePrimer
+  id: RuMCPrimerJukov
+  planetText: cmu-planet-jukov-announcement
+
 - type: gameMap
   id: jukovtest0
-  mapName: complex Jukov
+  mapName: Complex Jukov
   allegiance: IndependentSystems
   mapPath: /Maps/CMU14/Planets/Jukov/jukov1.yml
   mapsAbove:
   - /Maps/CMU14/Planets/Jukov/jukov2.yml
-  minPlayers: 60
+  minPlayers: 0
   maxPlayers: 200
   maxRandomOffset: 0
   randomRotation: false
@@ -89,7 +92,7 @@
       stationProto: StandardUNMCWarship
       components:
         - type: StationNameSetup
-          mapNameTemplate: 'complex Jukov'
+          mapNameTemplate: 'Complex Jukov'
         - type: StationJobs
           availableJobs:
             AU14JobCivilianColonist: [-1, -1]

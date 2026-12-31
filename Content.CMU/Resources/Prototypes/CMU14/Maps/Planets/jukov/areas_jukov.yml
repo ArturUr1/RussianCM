@@ -14,7 +14,7 @@
 
 - type: entity
   parent: jukov
-  id: RuMCAreaJukovOutdoors 
+  id: RuMCAreaJukovOutdoors
   name: JukovComplex - Outdoors # Улица
   abstract: true
   components:
@@ -1344,7 +1344,7 @@
   parent: RuMCAreaZL2JukovCOLEngineeringMain
   id: RuMCAreaZL2JukovCOLEngineeringCabinet
   name: Jukov colony ZL2 engineering cabinet
- 
+
 - type: entity
   parent: RuMCAreaZL2JukovCOLEngineeringMain
   id: RuMCAreaZL2JukovCOLEngineeringTurbine
@@ -1477,7 +1477,7 @@
 - type: entity
   parent: RuMCAreaZL2JukovCOLMedMain
   id: RuMCAreaZL2JukovCOLMedCorridorNorth
-  name: Jukov colony ZL2 med corridor N 
+  name: Jukov colony ZL2 med corridor N
 
 - type: entity
   parent: RuMCAreaZL2JukovCOLMedMain

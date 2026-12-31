@@ -12,4 +12,3 @@ lore-primer-platoon-rmc-info = The Three World Empire Royal Marine Commandos (TW
 cmu-distress-preliminary-report = Preliminary intelligence (unconfirmed) — {$report}
 cmu-planet-jukov-announcement =
     Comrades! Welcome to the Zhukov Industrial & Mining Complex (Special Labor Colony No. 774). Follow the directives of the Executive Committee and the People's Armed Police. Glory to the Union!
-

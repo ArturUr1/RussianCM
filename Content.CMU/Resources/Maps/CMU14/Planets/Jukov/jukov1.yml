@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/31/2026 08:05:00
-  entityCount: 89178
+  entityCount: 89194
 maps:
 - 1
 grids:
@@ -47703,6 +47703,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 30.5,-41.5
+- proto: AU14SpawnPointCivilianEmergencyResponseOfficer
+  entities:
+  - uid: 89179
+    components:
+    - type: Transform
+      parent: 1
+      pos: 54.5,-88.5
 - proto: AU14SpawnPointCivilianEngineer
   entities:
   - uid: 48020
@@ -47769,6 +47776,23 @@ entities:
     - type: Transform
       parent: 1
       pos: 36.5,-41.5
+- proto: AU14SpawnPointCivilianFreightSystemsSpecialist
+  entities:
+  - uid: 89180
+    components:
+    - type: Transform
+      parent: 1
+      pos: 34.5,-44.5
+  - uid: 89181
+    components:
+    - type: Transform
+      parent: 1
+      pos: 35.5,-44.5
+  - uid: 89182
+    components:
+    - type: Transform
+      parent: 1
+      pos: 36.5,-44.5
 - proto: AU14SpawnPointCivilianHeadOfService
   entities:
   - uid: 47999
@@ -48218,6 +48242,38 @@ entities:
     - type: Transform
       parent: 1
       pos: -26.5,-76.5
+- proto: AU14SpawnPointColonyWorkingJoe
+  entities:
+  - uid: 89183
+    components:
+    - type: Transform
+      parent: 1
+      pos: 29.5,-43.5
+  - uid: 89184
+    components:
+    - type: Transform
+      parent: 1
+      pos: 30.5,-43.5
+  - uid: 89185
+    components:
+    - type: Transform
+      parent: 1
+      pos: 108.5,-24.5
+  - uid: 89186
+    components:
+    - type: Transform
+      parent: 1
+      pos: 109.5,-24.5
+  - uid: 89187
+    components:
+    - type: Transform
+      parent: 1
+      pos: 68.5,-62.5
+  - uid: 89188
+    components:
+    - type: Transform
+      parent: 1
+      pos: 70.5,-62.5
 - proto: AU14SpawnPointGOVFORAdjutant
   entities:
   - uid: 47197
@@ -48225,6 +48281,42 @@ entities:
     - type: Transform
       parent: 1
       pos: -67.5,-212.5
+- proto: AU14SpawnPointGOVFORCombatCorrespondent
+  entities:
+  - uid: 89189
+    components:
+    - type: Transform
+      parent: 1
+      pos: -67.5,-213.5
+- proto: AU14SpawnPointGOVFORRadioTelephoneOperator
+  entities:
+  - uid: 89190
+    components:
+    - type: Transform
+      parent: 1
+      pos: -64.5,-223.5
+  - uid: 89191
+    components:
+    - type: Transform
+      parent: 1
+      pos: -63.5,-223.5
+  - uid: 89192
+    components:
+    - type: Transform
+      parent: 1
+      pos: -62.5,-223.5
+- proto: AU14SpawnPointGOVFORWorkingJoe
+  entities:
+  - uid: 89193
+    components:
+    - type: Transform
+      parent: 1
+      pos: -100.5,-266.5
+  - uid: 89194
+    components:
+    - type: Transform
+      parent: 1
+      pos: -100.5,-267.5
 - proto: AU14SpawnPointGOVFORadvisor
   entities:
   - uid: 47027
@@ -48290,6 +48382,9 @@ entities:
     - type: Transform
       parent: 1
       pos: -37.5,-255.5
+    - type: CMUSpawnPointExtraJobs
+      jobs:
+      - AU14JobGOVFORGunshipPilot
   - uid: 46977
     components:
     - type: Transform
@@ -59229,11 +59324,11 @@ entities:
       pos: 27.171091,-55.394146
     - type: Paper
       content: >-
-        компьютер 
+        компьютер
 
         клиент: ЖИРНОВ
 
-        жалоба: не работает клавиатура 
+        жалоба: не работает клавиатура
 
         осмотр: клавиатуру забрызгана кровью похоже ЖИРНОВ бил её кого-то
   - uid: 7358
@@ -64397,7 +64492,7 @@ entities:
     - type: Transform
       parent: 1
       pos: -37.57679,-224.42058
-- proto: CMStampMW
+- proto: AU14StampMP
   entities:
   - uid: 30354
     components:
@@ -69323,7 +69418,7 @@ entities:
 
         [color=#811][color=#931]██[color=#a51]██[color=#a41]██[color=#c92]██[color=#b72]██[color=#931]██[color=#c82]████[color=#941]██[color=#a51]██[color=#921]██[color=#821] №774
 
-        [color=#921][color=#811]██[color=#921]██[color=#a61]██[color=#a51]██[color=#921]██[color=#801]██[color=#931]██[color=#a61]████[color=#921]██[color=#811]██[color=#821] 
+        [color=#921][color=#811]██[color=#921]██[color=#a61]██[color=#a51]██[color=#921]██[color=#801]██[color=#931]██[color=#a61]████[color=#921]██[color=#811]██[color=#821]
 
         [color=#921]██████[color=#a51]████[color=#a52]██[color=#a51]████[color=#921]██████ Комплекс
 
@@ -69336,7 +69431,7 @@ entities:
 
         [color=#700]▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[/color]
 
-        [color=Black]                                          
+        [color=Black]
 
         [bold]Адресат:[/bold] [italic]ОТК-774, комплекс им.Жукова[/italic]
 
@@ -69349,12 +69444,12 @@ entities:
         [italic]В связи с неблагоприятной обстановкой, сложившейся в ходе происшествия в комплексе им.Жукова (Часть ОТК-774), принято нижеследующее:
 
 
-        Незамедлительно прекратить любое авиа-космическое сообщение с комплексом им.Жукова, в том числе гуманитарные и медицинские миссии. 
+        Незамедлительно прекратить любое авиа-космическое сообщение с комплексом им.Жукова, в том числе гуманитарные и медицинские миссии.
 
 
         По[/italic]коряя звёзды,
 
-        [color=#dfc189][italic]Томас Завитобородов, Начальник секторного управления ГККФ[/italic][/color] 
+        [color=#dfc189][italic]Томас Завитобородов, Начальник секторного управления ГККФ[/italic][/color]
 
         [italic]Решение принято коллективно,[/italic]
 
@@ -432427,7 +432522,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 109.5688,-112.47351
-- proto: RMCCableCoil
+- proto: CMUCableThinLVStack
   entities:
   - uid: 5553
     components:
@@ -432446,7 +432541,7 @@ entities:
       pos: 26.906286,-57.296143
     - type: Stack
       count: 15
-- proto: RMCCableCoil1
+- proto: CMUCableThinLVStack1
   entities:
   - uid: 7287
     components:
@@ -432471,7 +432566,7 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 112.33305,-25.573431
-- proto: RMCCableCoil10
+- proto: CMUCableThinLVStack10
   entities:
   - uid: 7285
     components:
@@ -432483,7 +432578,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 132.51765,-10.002355
-- proto: RMCCableCoil20
+- proto: CMUCableThinLVStack20
   entities:
   - uid: 3748
     components:
@@ -448389,7 +448484,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 28.507887,-113.44547
-- proto: RMCPickaxe
+- proto: AU14ToolPickaxe
   entities:
   - uid: 7116
     components:

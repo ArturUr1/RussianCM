@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/31/2026 08:05:06
-  entityCount: 58494
+  entityCount: 58493
 maps:
 - 1
 grids:
@@ -13631,16 +13631,6 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 50.5,-82.5
-- proto: AU14IDCardGOVFORPlatOp
-  entities:
-  - uid: 1048
-    components:
-    - type: Transform
-      parent: 397
-    - type: Physics
-      canCollide: False
-    - type: InsideEntityStorage
-      storage: 397
 - proto: AU14IVFoldable
   entities:
   - uid: 419
@@ -303720,7 +303710,6 @@ entities:
           - 1047
           - 1051
           - 1050
-          - 1048
           showEnts: False
           occludes: True
         paper_label: !type:ContainerSlot
