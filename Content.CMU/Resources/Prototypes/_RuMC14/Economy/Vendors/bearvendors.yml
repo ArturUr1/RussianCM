@@ -420,104 +420,110 @@
       - id: RuMCUPPNavalInfantryBeltMedic
         recommended: true
       - id: AU14BeltMedicBagUPP
-  #  - name: au14-vendor-section-general-medical-supplies
-  #    entries:
-  #    - id: AU14HemostaticGauzePacket
-  #      amount: 60
-  #    - id: AU14Tourniquet
-  #      amount: 60
-  #    - id: CMUSplintItem
-  #      amount: 60
-  #    - id: CMOintment10
-  #      amount: 60
-  #    - id: CMUPlainTraumaDressing10
-  #      amount: 40
-  #    - id: CMUCoagulantPowder
-  #      amount: 30
-  #    - id: CMUBurnGel
-  #      amount: 30
-  #    - id: CMBurnKit10
-  #      amount: 30
-  #    - id: CMTraumaKit10
-  #      amount: 30
-  #  - name: au14-vendor-section-limited-pill-medications
-  #    takeAll: CMULimitedPills
-  #    entries:
-  #    - id: AU14PillCanisterMeralyne
-  #    - id: AU14PillCanisterDermaline
-  #    - id: AU14PillCanisterAlbuterol
-  #  - name: au14-vendor-section-limited-injector-medications
-  #    choices: { CMUPlatoonMedicalLimitedMedicationsInjectors: 6 }
-  #    entries:
-  #    - id: AU14MeraBicAutoInjector
-  #    - id: AU14KeloDermAutoInjector
-  #    - id: AU14AlbuDexAutoInjector
-  #    - id: AU14RevivalMixAutoInjector
-  #  - name: au14-vendor-section-pill-bottles
-  #    entries:
-  #    - id: CMPillCanisterDexalin
-  #      amount: 20
-  #    - id: CMPillCanisterDylovene
-  #      amount: 20
-  #    - id: CMPillCanisterInaprovaline
-  #      amount: 20
-  #    - id: CMPillCanisterBicaridine
-  #      amount: 20
-  #    - id: CMPillCanisterKelotane
-  #      amount: 20
-  #    - id: CMPillCanisterTricordrazine
-  #      amount: 20
-  #    - id: RMCPillCanisterIron
-  #      amount: 20
-  #    - id: AU14PillCanisterParacetamol
-  #      amount: 20
-  #    - id: AU14PillCanisterTramadol
-  #      amount: 20
-  #    - id: AU14PillCanisterOxycodone
-  #      amount: 20
-  #    - id: AU14PillCanisterCardiocaine
-  #      amount: 20
-  #    - id: AU14PillCanisterHepatocytin
-  #      amount: 20
-  #    - id: AU14PillCanisterNephronate
-  #      amount: 20
-  #    - id: AU14PillCanisterOsteoCalc
-  #      amount: 20
-  #    - id: AU14PillCanisterPulmovine
-  #      amount: 20
-  #  - name: au14-vendor-section-injectors
-  #    entries:
-  #    - id: CMEpinephrineAutoInjector
-  #      amount: 40
-  #    - id: AU14NaloxoneAutoInjector
-  #      amount: 40
-  #    - id: RMCIronAutoInjector
-  #      amount: 40
-  #    - id: CMInaprovalineAutoInjector
-  #      amount: 40
-  #    - id: CMDexalinPlusAutoInjector
-  #      amount: 40
-  #    - id: CMTricordrazineAutoInjector
-  #      amount: 40
-  #    - id: CMBicaridineAutoInjector
-  #      amount: 40
-  #    - id: CMKelotaneAutoInjector
-  #      amount: 40
-  #    - id: AU14ParacetamolAutoInjector
-  #      amount: 40
-  #    - id: AU14TramadolAutoInjector
-  #      amount: 40
-  #    - id: AU14OxycodoneAutoInjector
-  #      amount: 40
-  #  - name: au14-vendor-section-medical-gloves
-  #    choices: { CMUPlatoonMedicalGloves: 1 }
-  #    entries:
-  #    - id: CMHandsLatex
-  #    - id: ClothingHandsGlovesNitrile
-  #  - name: au14-vendor-section-medical-masks
-  #    choices: { CMUPlatoonMedicalMasks: 1 }
-  #    entries:
-  #    - id: CMMaskSterile
+    - name: au14-vendor-section-general-medical-supplies
+      entries:
+      - id: CMUSynthBloodPackFull
+        amount: 2
+      - id: CMUSalineBag
+        amount: 3
+      - id: CMUMaskCPR
+        amount: 30
+      - id: AU14HemostaticGauzePacket
+        amount: 60
+      - id: AU14Tourniquet
+        amount: 60
+      - id: CMUSplintItem
+        amount: 60
+      - id: CMOintment10
+        amount: 60
+      - id: CMUPlainTraumaDressing10
+        amount: 40
+      - id: CMUCoagulantPowder
+        amount: 30
+      - id: CMUBurnGel
+        amount: 30
+      - id: CMBurnKit10
+        amount: 30
+      - id: CMTraumaKit10
+        amount: 30
+    - name: au14-vendor-section-limited-pill-medications
+      takeAll: CMULimitedPills
+      entries:
+      - id: AU14PillCanisterMeralyne
+      - id: AU14PillCanisterDermaline
+      - id: AU14PillCanisterAlbuterol
+    - name: au14-vendor-section-limited-injector-medications
+      choices: { CMUPlatoonMedicalLimitedMedicationsInjectors: 6 }
+      entries:
+      - id: AU14MeraBicAutoInjector
+      - id: AU14KeloDermAutoInjector
+      - id: AU14AlbuDexAutoInjector
+      - id: AU14RevivalMixAutoInjector
+    - name: au14-vendor-section-pill-bottles
+      entries:
+      - id: CMPillCanisterDexalin
+        amount: 20
+      - id: CMPillCanisterDylovene
+        amount: 20
+      - id: CMPillCanisterInaprovaline
+        amount: 20
+      - id: CMPillCanisterBicaridine
+        amount: 20
+      - id: CMPillCanisterKelotane
+        amount: 20
+      - id: CMPillCanisterTricordrazine
+        amount: 20
+      - id: RMCPillCanisterIron
+        amount: 20
+      - id: AU14PillCanisterParacetamol
+        amount: 20
+      - id: AU14PillCanisterTramadol
+        amount: 20
+      - id: AU14PillCanisterOxycodone
+        amount: 20
+      - id: AU14PillCanisterCardiocaine
+        amount: 20
+      - id: AU14PillCanisterHepatocytin
+        amount: 20
+      - id: AU14PillCanisterNephronate
+        amount: 20
+      - id: AU14PillCanisterOsteoCalc
+        amount: 20
+      - id: AU14PillCanisterPulmovine
+        amount: 20
+    - name: au14-vendor-section-injectors
+      entries:
+      - id: CMEpinephrineAutoInjector
+        amount: 40
+      - id: AU14NaloxoneAutoInjector
+        amount: 40
+      - id: RMCIronAutoInjector
+        amount: 40
+      - id: CMInaprovalineAutoInjector
+        amount: 40
+      - id: CMDexalinPlusAutoInjector
+        amount: 40
+      - id: CMTricordrazineAutoInjector
+        amount: 40
+      - id: CMBicaridineAutoInjector
+        amount: 40
+      - id: CMKelotaneAutoInjector
+        amount: 40
+      - id: AU14ParacetamolAutoInjector
+        amount: 40
+      - id: AU14TramadolAutoInjector
+        amount: 40
+      - id: AU14OxycodoneAutoInjector
+        amount: 40
+    - name: au14-vendor-section-medical-gloves
+      choices: { CMUPlatoonMedicalGloves: 1 }
+      entries:
+      - id: CMHandsLatex
+      - id: ClothingHandsGlovesNitrile
+    - name: au14-vendor-section-medical-masks
+      choices: { CMUPlatoonMedicalMasks: 1 }
+      entries:
+      - id: CMMaskSterile
 
 - type: entity
   parent: AU14UPPaircrewvendor
