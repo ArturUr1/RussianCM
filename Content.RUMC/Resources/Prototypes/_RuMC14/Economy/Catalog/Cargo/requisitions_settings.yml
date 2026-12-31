@@ -208,11 +208,6 @@
   - CMUWeaponProdigyG3DMR
 
 - type: rumcRequisitions
-  id: UPP
-  exclude:
-  - RMCType88SniperRifle
-
-- type: rumcRequisitions
   id: USCM
   exclude:
   - AU14KitWeaponM41AE2Gunner

@@ -30,6 +30,8 @@ namespace Content.Server.GameTicking
 
         [Dependency] private IPlayerManager _playerManager = default!;
 
+        [Dependency] private Content.Server.Connection.IConnectionManager _admission = default!; // CMU14 RuCM
+
         private void InitializePlayer()
         {
             Subs.CVar(_cfg, CCVars.GameJoinTimingWarnSeconds,
@@ -43,6 +45,16 @@ namespace Content.Server.GameTicking
         private async void PlayerStatusChanged(object? sender, SessionStatusEventArgs args)
         {
             var session = args.Session;
+            // CMU14 RuCM: challenge-only channels never get minds, lobby data or JoinGame.
+            if (_admission.IsDiscordLinkPending(session))
+            {
+                // A reconnect must not inherit the previous session's ready or ghost command permissions.
+                if (args.NewStatus == SessionStatus.Connected
+                    && _playerManager.TryGetSessionById(session.UserId, out var current)
+                    && current == session)
+                    _playerGameStatuses.Remove(session.UserId);
+                return;
+            }
 
             if (_mind.TryGetMind(session.UserId, out var mindId, out var mind))
             {
@@ -74,6 +86,12 @@ namespace Content.Server.GameTicking
                     // timer time must be > tick length
                     Timer.Spawn(0, () =>
                     {
+                        // CMU14 RuCM: the previous connection can close while its join is queued.
+                        if (session.Status != SessionStatus.Connected
+                            || !_playerManager.TryGetSessionById(session.UserId, out var active)
+                            || active != session)
+                            return;
+
                         LogSlowJoinTransition(session, "GameTicker calling JoinGame");
                         _playerManager.JoinGame(args.Session);
                     });
@@ -299,6 +317,9 @@ namespace Content.Server.GameTicking
 
         public void PlayerJoinGame(ICommonSession session, bool silent = false)
         {
+            if (_admission.IsDiscordLinkPending(session)) // CMU14 RuCM
+                return;
+
             LogSlowJoinTransition(session, "GameTicker sending game join");
 
             if (!silent)
@@ -324,6 +345,10 @@ namespace Content.Server.GameTicking
 
         private void PlayerJoinLobby(ICommonSession session, DateTime? initialInGameAt = null)
         {
+            // CMU14 RuCM: round restarts and respawn requests can also send a lobby join.
+            if (_admission.IsDiscordLinkPending(session))
+                return;
+
             if (initialInGameAt != null)
             {
                 LogSlowJoinTransition(session, "GameTicker sending initial lobby join");

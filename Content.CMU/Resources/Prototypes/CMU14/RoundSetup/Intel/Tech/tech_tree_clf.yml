@@ -31,18 +31,6 @@
           icon:
             sprite: _RMC14/Interface/tech_tree.rsi
             state: budget_req
-        - name: cmu-tech-clf-reinforcements
-          description: cmu-tech-clf-reinforcements-desc
-          cost: 40 # RuMC edit 35 -> 40
-          increase: 10 # RuMC edit 6 -> 10
-          repurchasable: true
-          maxPurchases: 2 # RuMC edit 3 -> 2
-          events:
-          - !type:TechPartySpawnEvent
-            thirdPartyId: CLFReinforcementPlatoon
-          icon:
-            sprite: _RMC14/Interface/tech_tree.rsi
-            state: beacon
         # RuMC edit start
         - name: rumc-tech-clf-vanguard
           description: rumc-tech-clf-vanguard-desc
@@ -81,7 +69,7 @@
         # RuMC edit end
         - name: cmu-tech-clf-lasalle-strike-team
           description: cmu-tech-clf-lasalle-strike-team-desc
-          cost: 40
+          cost: 50
           repurchasable: false
           events:
           - !type:TechPartySpawnEvent
@@ -101,3 +89,12 @@
           icon:
             sprite: _RMC14/Interface/tech_tree.rsi
             state: beacon
+        - name: cmu-tech-tier-two
+          description: cmu-tech-tier-unlock-desc
+          cost: 3
+          events:
+          - !type:TechUnlockTierEvent
+            tier: 2
+          icon:
+            sprite: _RMC14/Interface/tech_tree.rsi
+            state: upgrade

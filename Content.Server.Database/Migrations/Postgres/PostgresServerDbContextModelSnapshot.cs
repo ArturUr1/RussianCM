@@ -1102,6 +1102,32 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("cmu_round_outcomes", (string)null);
                 });
 
+            // CMU14: RuCM Distress Signal telemetry.
+            modelBuilder.Entity("Content.Server.Database.RuMCDistressTelemetry", b =>
+                {
+                    b.Property<int>("RoundId")
+                        .HasColumnType("integer")
+                        .HasColumnName("round_id");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payload");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer")
+                        .HasColumnName("sequence");
+
+                    b.HasKey("RoundId")
+                        .HasName("PK_rucm_distress_telemetry");
+
+                    b.ToTable("rucm_distress_telemetry", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.CommunityPoll", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3964,6 +3990,19 @@ namespace Content.Server.Database.Migrations.Postgres
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_cmu_round_outcomes_round_round_id");
+
+                    b.Navigation("Round");
+                });
+
+            // CMU14: RuCM Distress Signal telemetry.
+            modelBuilder.Entity("Content.Server.Database.RuMCDistressTelemetry", b =>
+                {
+                    b.HasOne("Content.Server.Database.Round", "Round")
+                        .WithOne()
+                        .HasForeignKey("Content.Server.Database.RuMCDistressTelemetry", "RoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_rucm_distress_telemetry_round_round_id");
 
                     b.Navigation("Round");
                 });

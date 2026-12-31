@@ -41,6 +41,7 @@ internal sealed record CMUColonySoundscape(
             ["CMULV624"] = new("canopy", "pistons", "leaves", "howler", "drips", ColonyEnvironment.Wild),
             ["portneroid"] = new("breakers", "viaduct", "pistons", "foghorn", "Ship/gantry", ColonyEnvironment.Wild),
             ["Sheperds"] = new("leaves", "woodland", "crickets", "diver", "howler", ColonyEnvironment.Wild),
+            ["jukovtest0"] = new("permafrost", "pistons", "whiteout", "iceshift", "Ship/gantry", ColonyEnvironment.Remote),
             ["auShivas"] = new("permafrost", "borer", "whiteout", "iceshift", "rockfall", ColonyEnvironment.Remote),
             ["SolarisRidge"] = new("mesa", "dunes", "karst", "rockfall", "Ship/strain", ColonyEnvironment.Remote),
             ["au14sorokyne"] = new("leaves", "kilns", "marsh", "drips", "Ship/bleed", ColonyEnvironment.Wild),

@@ -10,6 +10,9 @@ using Content.Shared.CMU14.Clothing.NightVision;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Light.Components;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
 using Content.Shared.StatusEffect;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Verbs;
@@ -26,7 +29,32 @@ public sealed class CMUNightVisionMalfunctionTest : InteractionTest
     private const string Goggles = "CMUHelmetGarbNightVisionM1A1";
 
     [Test]
-    public async Task PoweredScopeReturnsToTheActiveHelmetOptic()
+    public async Task Type23LosesNightVisionWhenItsCellRunsOut()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var coords = SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates;
+            var wearer = SEntMan.SpawnEntity("CMMobHuman", coords);
+            var goggles = SEntMan.SpawnEntity("CMUGlassesJingtiLongType23NightVision", coords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(wearer, goggles, "eyes", silent: true, force: true), Is.True);
+            Assert.That(SEntMan.HasComponent<BatteryComponent>(goggles), Is.False);
+            Assert.That(SEntMan.System<PowerCellSystem>().TryGetBatteryFromSlot(goggles, out var cell), Is.True);
+
+            var vision = SEntMan.System<SharedNightVisionSystem>();
+            var item = SEntMan.GetComponent<NightVisionItemComponent>(goggles);
+            vision.EnableNightVisionItem((goggles, item), wearer);
+            Assert.That(item.User, Is.EqualTo(wearer));
+
+            SEntMan.System<SharedBatterySystem>().SetCharge(cell!.Value.AsNullable(), 0);
+            Assert.That(item.User, Is.Null);
+            vision.EnableNightVisionItem((goggles, item), wearer);
+            Assert.That(item.User, Is.Null);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PoweredScopeReturnsToTheActiveHelmetOptic(bool raiseGoggles)
     {
         EntityUid scope = default, wearer = default, goggles = default;
         await Server.WaitAssertion(() =>
@@ -56,11 +84,22 @@ public sealed class CMUNightVisionMalfunctionTest : InteractionTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<NightVisionItemComponent>(scope).User, Is.EqualTo(wearer));
-            Assert.That(SEntMan.System<SharedScopeSystem>().Unscope((scope, SEntMan.GetComponent<ScopeComponent>(scope))), Is.True);
+            if (raiseGoggles)
+                Assert.That(SEntMan.System<ItemToggleSystem>().TryDeactivate(goggles, predicted: false), Is.True);
+            else
+                Assert.That(SEntMan.System<SharedScopeSystem>().Unscope((scope, SEntMan.GetComponent<ScopeComponent>(scope))), Is.True);
         });
         await RunTicks(5);
         await Server.WaitAssertion(() =>
         {
+            Assert.That(SEntMan.GetComponent<NightVisionItemComponent>(scope).User, Is.Null);
+            if (raiseGoggles)
+            {
+                Assert.That(SEntMan.GetComponent<NightVisionItemComponent>(goggles).User, Is.Null);
+                Assert.That(SEntMan.HasComponent<NightVisionComponent>(wearer), Is.False);
+                return;
+            }
+
             Assert.That(SEntMan.GetComponent<NightVisionComponent>(wearer).State, Is.EqualTo(NightVisionState.Half));
             Assert.That(SEntMan.GetComponent<NightVisionItemComponent>(goggles).User, Is.EqualTo(wearer));
         });

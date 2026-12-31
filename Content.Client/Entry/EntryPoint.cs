@@ -98,8 +98,10 @@ namespace Content.Client.Entry
         {
             Dependencies.BuildGraph();
             Dependencies.InjectDependencies(this);
-            InitializeCMUDynamicCassetteNetwork(); // CMU14
-            InitializeCommunityPollNetwork(_cmuCassetteNet); // RuMC
+            // RuMC edit Start
+            InitializeRuMCDynamicCassetteNetwork();
+            InitializeCommunityPollNetwork(_ruMCCassetteNet);
+            // RuMC edit End
 
             _contentLoc.Initialize();
             _componentFactory.DoAutoRegistrations();
@@ -214,6 +216,11 @@ namespace Content.Client.Entry
 
                 _playbackMan.LastLoad = (null, ReplayConstants.ReplayZipFolder.ToRootedPath());
                 _replayLoad.LoadAndStartReplay(reader);
+            }
+            // CMU14 RuCM: an account challenge survives only the disconnect that delivered it.
+            else if (IoCManager.Resolve<Content.Client._RMC14.LinkAccount.LinkAccountManager>().Admission != null)
+            {
+                _stateManager.RequestStateChange<Content.Client._RuCM.Discord.DiscordLinkState>();
             }
             else if (_gameController.LaunchState.FromLauncher)
             {

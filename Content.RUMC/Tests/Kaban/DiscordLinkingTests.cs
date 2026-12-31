@@ -26,6 +26,29 @@ public sealed partial class KabanEconomyTests
     }
 
     [Test]
+    public async Task DiscordAdmissionRequiresPersistentLinkAndReusesValidCodes()
+    {
+        await using var db = Open();
+        var code = await DiscordAccountLinking.AdmissionCode(db, _user, Now);
+        Assert.That(code, Is.Not.Null.And.Not.EqualTo(Guid.Empty));
+        Assert.That(await DiscordAccountLinking.AdmissionCode(db, _user, Now.AddMinutes(2)), Is.EqualTo(code));
+        Assert.That((await LinkDiscord(code!.Value)).Status, Is.EqualTo(RMCDiscordLinkStatus.Success));
+        Assert.That(await DiscordAccountLinking.AdmissionCode(db, _user, Now), Is.Null);
+        Assert.That(await DiscordAccountLinking.AdmissionCode(db, _manager, Now), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task DiscordAdmissionReplacesExpiredCodes()
+    {
+        var old = await DiscordCode(created: Now.AddDays(-1));
+        await using var db = Open();
+        var code = await DiscordAccountLinking.AdmissionCode(db, _user, Now);
+        Assert.That(code, Is.Not.Null.And.Not.EqualTo(old));
+        Assert.That((await LinkDiscord(old)).Status, Is.EqualTo(RMCDiscordLinkStatus.InvalidCode));
+        Assert.That((await LinkDiscord(code!.Value)).Status, Is.EqualTo(RMCDiscordLinkStatus.Success));
+    }
+
+    [Test]
     public async Task DiscordLinkConsumesCodeAndCreatesPersistentLinkAndAuditOnce()
     {
         var code = await DiscordCode();

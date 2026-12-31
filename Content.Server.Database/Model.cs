@@ -309,6 +309,13 @@ namespace Content.Server.Database
                 .HasForeignKey<CMURoundOutcome>(outcome => outcome.RoundId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // CMU14: RuCM Distress Signal telemetry.
+            modelBuilder.Entity<RuMCDistressTelemetry>()
+                .HasOne(snapshot => snapshot.Round)
+                .WithOne()
+                .HasForeignKey<RuMCDistressTelemetry>(snapshot => snapshot.RoundId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<AdminLogPlayer>()
                 .HasKey(logPlayer => new {logPlayer.RoundId, logPlayer.LogId, logPlayer.PlayerUserId});
 
@@ -1157,7 +1164,8 @@ namespace Content.Server.Database
         /// Results from rejected connections with external API checking tools
         IPChecks = 5,
         /// Results from rejected connections who are authenticated but have no modern hwid associated with them.
-        NoHwid = 6
+        NoHwid = 6,
+        Discord = 7 // CMU14 RuCM
     }
 
     public class ServerBanHit

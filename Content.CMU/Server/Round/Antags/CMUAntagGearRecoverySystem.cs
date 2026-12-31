@@ -39,13 +39,17 @@ public sealed class CMUAntagGearRecoverySystem : EntitySystem
             .SelectMany(Contents)
             .Select(uid => MetaData(uid).EntityPrototype?.ID)
             .ToList();
-        // RuMC edit start: also recover storage gear
-        var items = gear.Equipment.Values.Select(id => id.Id)
-            .Concat(gear.Storage.Values.SelectMany(list => list).Select(id => id.Id));
-        foreach (var item in items)
-        // RuMC edit end
+        // These kits are loose backpack contents, not equipment slots. Recover the
+        // missing case only, never a second copy of one already inside another bag.
+        var required = gear.Equipment.Values.AsEnumerable();
+        if (gear.ID is "AU14GearCLFVeteran" or "CMUGearCLFSaboteur")
+            required = required.Concat(gear.Storage.Values.SelectMany(items => items));
+        else if (gear.ID == "AU14GearCorporateSpy" && gear.Storage.TryGetValue("back", out var backpack))
+            required = required.Concat(backpack.Where(item => item.Id == "RuMCCaseSpyKit"));
+
+        foreach (var item in required)
         {
-            if (carried.Remove(item)) // RuMC edit
+            if (carried.Remove(item.Id))
                 continue;
 
             var spawned = Spawn(item, Transform(antag).Coordinates);

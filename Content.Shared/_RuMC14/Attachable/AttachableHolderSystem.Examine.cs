@@ -64,9 +64,10 @@ public sealed partial class AttachableHolderSystem
             .Where(p => !p.Abstract && p.TryGetComponent<AttachableComponent>(out _))
             .ToArray();
         var message = new FormattedMessage();
+        var allowSling = holder.Comp.AllowSling && !HasCMUSling(holder.Owner);
         foreach (var (id, slot) in holder.Comp.Slots)
         {
-            var names = attachments.Where(p => MatchesAttachmentPrototype(holder.Comp.Slots, id, slot, p))
+            var names = attachments.Where(p => MatchesAttachmentPrototype(holder.Comp.Slots, id, slot, p, allowSling))
                 .Select(p => p.Name);
             AddCompatibilityList(message, Loc.GetString(id), names);
         }
@@ -86,6 +87,9 @@ public sealed partial class AttachableHolderSystem
         {
             if (weapon.Abstract || !weapon.TryGetComponent<AttachableHolderComponent>(out var holder) ||
                 !weapon.TryGetComponent<Content.Shared.Weapons.Ranged.Components.GunComponent>(out _))
+                continue;
+
+            if (sling != null && !holder.AllowSling)
                 continue;
 
             var slots = holder.Slots;
@@ -119,9 +123,12 @@ public sealed partial class AttachableHolderSystem
     }
 
     private bool MatchesAttachmentPrototype(IReadOnlyDictionary<string, AttachableSlot> slots, string id,
-        AttachableSlot slot, EntityPrototype attachment)
+        AttachableSlot slot, EntityPrototype attachment, bool allowSling)
     {
         attachment.TryGetComponent<CMUSlingComponent>(out var sling);
+        if (sling != null && !allowSling)
+            return false;
+
         return IsAttachmentMountCompatible(slots, id, slot, sling?.Mount,
             list => _whitelist.IsWhitelistPass(list, attachment));
     }

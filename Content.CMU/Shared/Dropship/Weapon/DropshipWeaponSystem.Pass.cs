@@ -1,6 +1,7 @@
 using Content.Shared.CMU14.Dropship.Cas;
 using Content.Shared.Popups;
 using Content.Shared.CMU14.Guidance;
+using Content.Shared.CMU14.Fighter;
 using Content.Shared.Explosion.EntitySystems;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
@@ -10,6 +11,10 @@ using Content.Shared.Coordinates.Helpers;
 using System.Numerics;
 
 namespace Content.Shared._RMC14.Dropship.Weapon;
+
+// CMU14: one notification per accepted offensive pass, regardless of volleys and submunitions.
+[ByRefEvent]
+public readonly record struct CMUCasPassCommittedEvent(EntityUid Ship, EntityUid? Operator);
 
 public abstract partial class SharedDropshipWeaponSystem
 {
@@ -24,6 +29,7 @@ public abstract partial class SharedDropshipWeaponSystem
         else if (mark is not { } id || TerminatingOrDeleted(id) || HasComp<CMUCommittedCasMarkComponent>(id) ||
                  HasComp<CMUCasFalloutComponent>(id) || HasComp<CMUAircraftFlareComponent>(id) ||
                  !HasComp<CMUCasReportReferenceComponent>(id) &&
+                 !IsLiveAircraftLaser(ship, id) &&
                  (!TryComp(id, out DropshipTargetComponent? signal) || !signal.IsTargetableByWeapons))
             reason = "cmu-cas-new-mark";
         else if (TryComp(id, out CMUCasReportReferenceComponent? reference) &&
@@ -38,7 +44,17 @@ public abstract partial class SharedDropshipWeaponSystem
         pass.ReadyAt = _timing.CurTime + TimeSpan.FromSeconds(30);
         if (mark is { } target && !HasComp<CMUCasReportReferenceComponent>(target))
             EnsureComp<CMUCommittedCasMarkComponent>(target);
+
+        var committed = new CMUCasPassCommittedEvent(ship, operatorUid);
+        RaiseLocalEvent(ref committed);
         return true;
+    }
+
+    private bool IsLiveAircraftLaser(EntityUid ship, EntityUid mark)
+    {
+        return TryComp(mark, out FighterLaserComponent? laser) && laser.Aircraft == ship &&
+            laser.ExpiresAt > _timing.CurTime && TryComp(laser.Seat, out FighterSeatComponent? seat) &&
+            seat.Aircraft == ship && seat.Occupant != null && seat.Laser == mark;
     }
 
     private static bool CMUUtilityRound(DropshipAmmoComponent ammo)

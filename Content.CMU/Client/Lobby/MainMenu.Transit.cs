@@ -36,6 +36,7 @@ namespace Content.Client.MainMenu.UI
 
         internal void ShowConnecting(bool connecting)
         {
+            Community.Visible = connecting; // RuMC edit
             if (connecting)
             {
                 Failure.Visible = CopyReason.Visible = false;

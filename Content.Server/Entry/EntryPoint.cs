@@ -103,7 +103,7 @@ namespace Content.Server.Entry
             base.Init();
             Dependencies.BuildGraph();
             Dependencies.InjectDependencies(this);
-            InitializeCMUDynamicCassetteNetwork(); // CMU14
+            InitializeRuMCDynamicCassetteNetwork(); // RuMC edit
             InitializeCommunityPollNetwork(); // CMU14
 
             LoadConfigPresets(_cfg, _res, _log.GetSawmill("configpreset"));
@@ -222,6 +222,9 @@ namespace Content.Server.Entry
             {
                 _playTimeTracking.Shutdown();
                 _performanceDiagnostics.Shutdown();
+                // CMU14: saved loadouts still being written.
+                if (_entSys.TryGetEntitySystem(out Content.Server.CMU14.Vendors.Loadouts.CMULoadoutStorageSystem? loadouts))
+                    loadouts.Flush();
                 _dbManager.Shutdown();
             }
 
