@@ -1,0 +1,139 @@
+- type: entity
+  id: jukovtest0
+  name: Complex Jukov
+  components:
+  - type: CMUColonyLanguage
+    defaultLanguage: Russian
+  - type: RMCPlanetMapPrototype
+    votename: "Complex Jukov"
+    mapId: jukovtest0
+    lorePrimer: |
+      Carved deep beneath a frozen mountain range, the Zhukov Industrial & Mining Complex is a self-sustaining frontier settlement operating under UPP oversight.
+
+      On the surface, a fortified GOVFOR garrison guards the snow-swept plateau, landing zones, and supply roads against harsh blizzards and outside threats. Deep below the rock, workers of the Tartarus Industrial Association extract rare ores and run waste-recycling plants, while the Executive Committee, local bureaucracy, and the People's Armed Police (PAP) maintain strict order across the residential blocks and subterranean tunnels.
+
+    allegiance: IndependentSystems
+    camouflage: Snow
+    announcement: "jukov"
+    platoonsGovfor:
+    - UPP
+    platoonsOpfor:
+    - HAZOPS
+    - USCM
+    defaultgovfor: UPP
+    defaultopfor: HAZOPS
+    govforinship: false
+    opforinship: true
+    daycycleenabled: true
+    thirdpartyinterval: 1800
+    thirdparties:
+    - ICRCReliefParty
+    - TimeSharesSalesman
+    - NewsCrewThirdParty
+    - UPPGROM
+    - UPPGROMAlt
+    - UPPGROMAlt2
+    - USArmyTank
+    - UACGLostTeam
+    - LACNSniperteam
+    - cultistThirdParty
+    - CMBInvestigationParty
+    - CMBInvestigationPartyAlt
+    - cultistThirdPartyNoQueen
+    - ProfessorVonBandolier
+    - XenoParasiteRunnerParty
+    - ApeThirdParty
+    - IPIE
+    - IPIESynth
+    - WYHT
+    - WYPMCParty
+    - WYPMCPartyAlt
+    - biomorphThirdParty
+    - tribalThirdParty
+    - DrugSmuggler
+    - CMBParoleeTransport
+    - CMBParoleeTransportBig
+    - ForeignCrimeGang
+    - MigratingCivs
+    - MigratingCivsMedium
+    - MigratingCivsLarge
+    - MissionariesParty
+    - MissionariesPartyMedium
+    threats:
+    - XenoThreat
+    - NeomorphsThreat
+    - XenoThreatCF
+    - NeomorphsThreatCF
+    - CultistThreatCF
+    - WendigoThreatCF
+    - BiomorphsThreatCF
+    - TribalsThreatCF
+    - ApeThreatCF
+    - CMUThreatWorkingJoesShipment
+    joboverrides:
+      AU14JobLEOLeaderBase: AU14JobCivilianCMBMarshal
+      AU14JobLEOBase: AU14JobCivilianCMBDeputy
+    jobScalingFof: DefaultGovforOpforScale
+    jobScalingIns: DefaultInsurgencyScale
+
+- type: gameMap
+  id: jukovtest0
+  mapName: complex Jukov
+  allegiance: IndependentSystems
+  mapPath: /Maps/CMU14/Planets/Jukov/jukov1.yml
+  mapsAbove:
+  - /Maps/CMU14/Planets/Jukov/jukov2.yml
+  minPlayers: 60
+  maxPlayers: 200
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    Jukov:
+      stationProto: StandardUNMCWarship
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'complex Jukov'
+        - type: StationJobs
+          availableJobs:
+            AU14JobCivilianColonist: [-1, -1]
+            AU14JobCivilianJournalist: [1, 1]
+
+            # Colony Service
+            AU14JobCivilianHeadOfService: [1, 1]
+            AU14JobCivilianFoodServiceWorker: [3, 3]
+            AU14JobCivilianWasteManagementSpecialist: [3, 3]
+
+            AU14JobCivilianColonySynthetic: [2, 2]
+            AU14JobColonyWorkingJoe: [6, 6]
+
+            # Colony Command
+            AU14JobCivilianColonyAdministrator: [1, 1]
+            AU14JobCivilianColonyAdminAssistant: [1, 1]
+
+            # Ambassadors
+            AU14JobCivilianAmbassadorUPP: [1, 1]
+
+            # Engineering / Logistic
+            AU14JobCivilianForeman: [1, 1]
+            AU14JobCivilianFreightSystemsSpecialist: [3, 3]
+            AU14JobCivilianHeadOfEngineering: [1, 1]
+            AU14JobCivilianEngineer: [4, 4]
+            AU14JobCivilianMiner: [-1, -1]
+
+            # Security / PAP
+            AU14JobCivilianPaPOfficer: [7, 7]
+
+            # Medical
+            AU14JobCivilianHeadPhysician: [1, 1]
+            AU14JobCivilianPhysician: [4, 6]
+            AU14JobCivilianNurse: [4, 4]
+            AU14JobCivilianEthicsAndWellnessAdvisor: [1, 1]
+            AU14JobCivilianEmergencyResponseOfficer: [1, 1]
+
+            # Orbital / Tribunal
+            AU14JobCivilianOrbitalArbiter: [1, 1]
+            AU14JobCivilianOrbitalLawyer: [2, 2]
+
+            # Other
+            AU14JobMobBoss: [1, 1]
+            AU14JobMobGoon: [6, 6]
