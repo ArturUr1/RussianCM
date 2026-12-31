@@ -82,6 +82,7 @@
     - Alive
     - Dead
   - type: MobThresholds
+    currentThresholdState: Alive
     thresholds:
       0: Alive
       150: Dead
