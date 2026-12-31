@@ -85,6 +85,9 @@ public sealed partial class DiscordCommunityPanel : PanelContainer
 
     private sealed partial class StripedHeader : Control
     {
+        // Reuse the vertices across frames. The client sandbox rejects stackalloc in drawing code.
+        private readonly Vector2[] _quad = new Vector2[4];
+
         public StripedHeader() => RectClipContent = true;
 
         protected override void Draw(DrawingHandleScreen handle)
@@ -95,14 +98,13 @@ public sealed partial class DiscordCommunityPanel : PanelContainer
             handle.DrawRect(PixelSizeBox, Color.FromHex("#222225"));
             var stripe = Color.FromHex("#29292C");
             var d = 15 * UIScale;
-            Span<Vector2> quad = stackalloc Vector2[4];
             for (float x = -h - d; x < w; x += 32 * UIScale)
             {
-                quad[0] = new Vector2(x, 0);
-                quad[1] = new Vector2(x + d, 0);
-                quad[2] = new Vector2(x + h, h);
-                quad[3] = new Vector2(x + h + d, h);
-                handle.DrawPrimitives(DrawPrimitiveTopology.TriangleStrip, quad, stripe);
+                _quad[0] = new Vector2(x, 0);
+                _quad[1] = new Vector2(x + d, 0);
+                _quad[2] = new Vector2(x + h, h);
+                _quad[3] = new Vector2(x + h + d, h);
+                handle.DrawPrimitives(DrawPrimitiveTopology.TriangleStrip, _quad, stripe);
             }
             var border = Color.FromHex("#545456");
             handle.DrawRect(new UIBox2(0, 0, w, 2 * UIScale), border);
