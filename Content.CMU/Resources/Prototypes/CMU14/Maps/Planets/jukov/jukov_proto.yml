@@ -7,9 +7,9 @@
   - type: RMCPlanetMapPrototype
     votename: "Complex Jukov"
     mapId: jukovtest0
-    lorePrimer: cmu-planet-jukov-lore
+    lorePrimer:
 
-    allegiance: IndependentSystems
+    allegiance: UnionProgressivePeople
     camouflage: Snow
     announcement: cmu-planet-jukov-announcement
     platoonsGovfor:
