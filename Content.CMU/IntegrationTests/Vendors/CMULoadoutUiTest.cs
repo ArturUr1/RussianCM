@@ -423,7 +423,9 @@ public sealed class CMULoadoutUiTest : InteractionTest
             kit = HandSys.EnumerateHeld(SPlayer)
                 .FirstOrDefault(i => SEntMan.GetComponent<MetaDataComponent>(i).EntityPrototype?.ID == "CMULoadoutKitCase");
             Assert.That(kit.IsValid(), Is.True, "no case was handed over");
-            Assert.That(SEntMan.GetComponent<MetaDataComponent>(kit).EntityName, Is.EqualTo($"Breacher kit ({SEntMan.GetComponent<MetaDataComponent>(SPlayer).EntityName})"));
+            var owner = SEntMan.GetComponent<MetaDataComponent>(SPlayer).EntityName;
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(kit).EntityName,
+                Is.EqualTo(Loc.GetString("cmu-loadout-kit-name", ("name", "Breacher"), ("owner", owner))));
         });
         await RunTicks(5);
 
