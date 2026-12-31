@@ -87,7 +87,13 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
     private void Off()
     {
         _overlay.RemoveOverlay<NightVisionOverlay>();
-        _overlay.RemoveOverlay<NightVisionFilterOverlay>();
+        // RuMC edit start
+        if (_overlay.TryGetOverlay<NightVisionFilterOverlay>(out var filter))
+        {
+            _overlay.RemoveOverlay(filter);
+            filter.Dispose();
+        }
+        // RuMC edit end
         _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
         _light.DrawLighting = true;
         SetExperimentalMesons(false);
@@ -100,9 +106,12 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         else // RuMC edit
             _overlay.RemoveOverlay<NightVisionOverlay>(); // RuMC edit
 
-        if (ent.Comp.Green)
+        // RuMC edit start
+        if (ent.Comp.Green && !_overlay.HasOverlay<NightVisionFilterOverlay>())
             _overlay.AddOverlay(new NightVisionFilterOverlay());
 
+        _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
+        // RuMC edit end
         _overlay.AddOverlay(new HalfNightVisionBrightnessOverlay());
 
         _light.DrawLighting = true;
@@ -116,10 +125,17 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         else // RuMC edit
             _overlay.RemoveOverlay<NightVisionOverlay>(); // RuMC edit
 
-        if (ent.Comp.Green)
+        // RuMC edit start
+        if (ent.Comp.Green && !_overlay.HasOverlay<NightVisionFilterOverlay>())
             _overlay.AddOverlay(new NightVisionFilterOverlay());
 
-        _light.DrawLighting = false;
+        // Keep real lamps and flashes in the image for adaptive optics.
+        var adaptive = ent.Comp.Optics is CMUNightVisionOptics.Circular or CMUNightVisionOptics.LifeOutline;
+        _light.DrawLighting = adaptive;
+        _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
+        if (adaptive)
+            _overlay.AddOverlay(new HalfNightVisionBrightnessOverlay(0.78f));
+        // RuMC edit end
         SetExperimentalMesons(ent.Comp.ExperimentalMesonFov);
     }
 }

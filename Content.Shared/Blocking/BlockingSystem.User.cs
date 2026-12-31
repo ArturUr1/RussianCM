@@ -52,7 +52,7 @@ public sealed partial class BlockingSystem
             return;
         // RuMC edit start: every shield covers only the side its holder faces
         TryComp<YautjaSourceShieldBlockComponent>(item, out var sourceBlock);
-        if (!RuMCShieldCovers(entity, args, sourceBlock))
+        if (RuMCHasRaisedBallisticShield(entity) || !RuMCShieldCovers(entity, args, sourceBlock)) // RuMC edit
             return;
         // RuMC edit end
 

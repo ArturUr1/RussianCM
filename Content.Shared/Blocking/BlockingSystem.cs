@@ -167,7 +167,7 @@ public sealed partial class BlockingSystem : EntitySystem
     /// <returns></returns>
     public bool RaiseShield(Entity<BlockingComponent> entity, EntityUid user)
     {
-        if (entity.Comp.IsRaised)
+        if (entity.Comp.IsRaised || !RuMCCheckShieldRaise(user, entity.Owner)) // RuMC edit
             return false;
 
         var xform = Transform(user);

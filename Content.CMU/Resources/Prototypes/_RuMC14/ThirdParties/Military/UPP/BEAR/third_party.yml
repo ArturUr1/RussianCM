@@ -13,6 +13,7 @@
 
 - type: thirdParty
   id: CHTORM_PMC_BEAR #ШТУРМ
+  allegiance: UPP
   displayName: BEAR CHTORM
   announceAsSurvivors: true
   allowSavedCharacters: true
@@ -43,7 +44,8 @@
   spawnTogether: true
 
 - type: thirdParty
-  id:  GROZA_PMC_BEAR #ОБОРОНА
+  id: GROZA_PMC_BEAR #ОБОРОНА
+  allegiance: UPP
   displayName: BEAR GROZA
   announceAsSurvivors: true
   allowSavedCharacters: true
@@ -75,17 +77,19 @@
 
 - type: thirdParty
   id: SKALA_PMC_BEAR #СОПРОВОЖДЕНИЕ
+  allegiance: UPP
   displayName: BEAR SKALA
   announceAsSurvivors: true
   allowSavedCharacters: true
   partyspawn: BEARSpawnAlt2
   whitelistedGamemodes:
     - insurgency
+    - forceonforce
     - colonyfall
   entrymethod: shuttle
   dropshippath: /Maps/CMU14/Dropships/rmc_ert_spp_shuttle.yml
   weight: 0
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 4
+  ghostsNeeded: 3
   roundstart: false

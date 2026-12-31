@@ -447,7 +447,7 @@
   # The platoon's own satchel in place of the standard one.
   startingGearOverrides:
     CMSatchelMarine: RuMCUPPNavalInfantrySatchel
-  showInVote: false
+  showInVote: true
   lorePrimer: RuMCPrimerPlatoonBEAR
   Allegiance: UPP
   defaultLanguage: Russian
