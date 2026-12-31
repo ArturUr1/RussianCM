@@ -1,7 +1,7 @@
 using System.Linq;
 using Content.Client._RMC14.Xenonids.UI;
 using Content.Client.Message;
-using Content.Shared._RMC14.Onboarding;
+using Content.Shared._RMC14.Onboarding; // CMU14
 using Content.Shared._RMC14.Xenonids.Evolution;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared._RMC14.Xenonids.Strain;
@@ -183,8 +183,8 @@ public sealed partial class XenoEvolutionBui : BoundUserInterface
                                     _window.StrainsContainer.Children.Any(child => child.Visible);
 
         // CMU14: the A.R.E.S. larva already has its points and never depends on a live queen.
-        var lackingOvipositor = State is XenoEvolveBuiState { LackingOvipositor: true } &&
-                                !EntMan.HasComponent<CMUTrainingLarvaComponent>(Owner);
+        var lackingOvipositor = State is XenoEvolveBuiState { LackingOvipositor: true }
+                                && !EntMan.HasComponent<CMUTrainingLarvaComponent>(Owner);
 
         // Determine which "lacking" label to show
         bool showOviLabel = false;

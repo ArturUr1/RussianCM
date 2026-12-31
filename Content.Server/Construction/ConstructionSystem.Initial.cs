@@ -563,7 +563,7 @@ namespace Content.Server.Construction
             }
 
             var coordinates = GetCoordinates(ev.Location);
-            // CMU14: the builder is told to the event (the zoning of the city asks who builds).
+            // CMU14: zoning checks the builder and A.R.E.S. checks the direction before placement.
             var attempt = new RMCConstructionAttemptEvent(coordinates, constructionPrototype,
                 User: args.SenderSession.AttachedEntity, Facing: ev.Angle.GetCardinalDir());
             RaiseLocalEvent(ref attempt);

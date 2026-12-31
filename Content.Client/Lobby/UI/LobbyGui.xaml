@@ -487,6 +487,7 @@
                   MouseFilter="Ignore" />
     <!-- CMU14 Window and display layers. -->
     <lineup:CmuDesktopWorkspace Name="DesktopWindows" MouseFilter="Ignore" Visible="False" />
+    <!-- CMU14: defer the A.R.E.S. invitation until the terminal intro has ended. -->
     <lineup:CmuDesktopBoot Name="DesktopBoot" Visible="False" Access="Internal" />
     <lineup:CmuDesktopGlass Name="Glass" MouseFilter="Ignore" Visible="False" />
 </lobbyUi:LobbyGui>

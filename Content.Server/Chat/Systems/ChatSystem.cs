@@ -259,6 +259,7 @@ public sealed partial class ChatSystem : SharedChatSystem
             !CultureInfo.CurrentCulture.IsNeutralCulture && CultureInfo.CurrentCulture.Parent.Name == "en" ||
             CultureInfo.CurrentCulture.IsNeutralCulture && CultureInfo.CurrentCulture.Name == "en";
 
+        // CMU14 A.R.E.S. Begin: use the normal radio parser to identify the student's practice channel.
         var training = HasComp<Content.Server._RMC14.Onboarding.RMCTrainingActorComponent>(source);
         if (checkRadioPrefix)
         {
@@ -268,12 +269,13 @@ public sealed partial class ChatSystem : SharedChatSystem
         }
 
         var radioText = message;
-        RadioChannelPrototype? trainingChannel = null; // CMU14: retain the channel resolved by the normal radio parser.
+        RadioChannelPrototype? trainingChannel = null;
         var isRadioMessage = checkRadioPrefix &&
                              TryProcessRadioMessage(source, message, out radioText, out trainingChannel) &&
                              !string.IsNullOrWhiteSpace(radioText);
         if (isRadioMessage && training)
             message = radioText;
+        // CMU14 End
 
         message = SanitizeInGameICMessage(
             source,

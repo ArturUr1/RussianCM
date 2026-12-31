@@ -307,7 +307,7 @@ public sealed partial class ChatSystem
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"LOOC from {player:Player}: {message}");
     }
 
-    // A student can use either keyboard layout. Only consider channels on their actual training headset.
+    // CMU14: a student can use either keyboard layout. Only consider channels on their actual training headset.
     private string NormalizeTrainingRadioKey(EntityUid source, string message)
     {
         if (message.Length < 2 || message[0] is not (RadioChannelPrefix or RadioChannelAltPrefix) ||

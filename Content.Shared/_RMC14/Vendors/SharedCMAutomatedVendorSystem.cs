@@ -819,6 +819,7 @@ public abstract partial class SharedCMAutomatedVendorSystem : EntitySystem
     public bool TryVendFromStock(Entity<CMAutomatedVendorComponent> vendor, EntityUid actor, int sectionIndex, int entryIndex,
         Robust.Shared.Map.EntityCoordinates? dropAt = null)
     {
+        // CMU14: keep real stock orders out of the A.R.E.S. training rack.
         if (_net.IsClient || HasComp<CMUTrainingVendorComponent>(vendor) ||
             sectionIndex < 0 || sectionIndex >= vendor.Comp.Sections.Count ||
             entryIndex < 0 || entryIndex >= vendor.Comp.Sections[sectionIndex].Entries.Count)
