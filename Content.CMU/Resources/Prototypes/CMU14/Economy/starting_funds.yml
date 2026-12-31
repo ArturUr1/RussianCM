@@ -14,6 +14,7 @@
   - AU14JobGOVFORWorkingJoe
   - AU14JobOPFORAuxSupportSynth
   - AU14JobOPFORWorkingJoe
+  - RuMCJobCorporateSynthetic # RuMC edit
 
 - type: cmuStartingFunds
   id: CMUStartingFundsMinimal
@@ -55,6 +56,8 @@
   - AU14JobGOVFORPlatCo
   - AU14JobGOVFORAdjutant
   - AU14JobGOVFORadvisor
+  - CMUJobGOVFORSeniorInstructor
+  - CMUJobGOVFORChiefInstructor
   - AU14JobOPFORPlatCo
   - AU14JobOPFORAdjutant
   - AU14JobOPFORadvisor
@@ -130,9 +133,9 @@
   - AU14JobGOVFORDCC
   - AU14JobGOVFORVehicleCrewman
   - AU14JobGOVFORRadioTelephoneOperator
-  - AU14JobGOVFORRadioTrafficOperator
   - AU14JobGOVFORWeaponsSpecialist
   - CMUJobGOVFORDroneOperator
+  - CMUJobGOVFORMortarOperator
   - AU14JobGOVFORCombatCorrespondent
   - AU14JobOPFORSectionSergeant
   - AU14JobOPFORSquadSergeant
@@ -144,9 +147,9 @@
   - AU14JobOPFORDCC
   - AU14JobOPFORVehicleCrewman
   - AU14JobOPFORRadioTelephoneOperator
-  - AU14JobOPFORRadioTrafficOperator
   - AU14JobOPFORWeaponsSpecialist
   - CMUJobOPFORDroneOperator
+  - CMUJobOPFORMortarOperator
   - AU14JobOPFORCombatCorrespondent
 
 # Colonists, service and labour workers, rank-and-file troops and anyone else.

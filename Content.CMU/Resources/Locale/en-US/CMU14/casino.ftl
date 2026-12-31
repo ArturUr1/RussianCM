@@ -26,7 +26,7 @@ cmu-slot-machine-ui-payout = + ${$amount}
 cmu-slot-machine-ui-jackpot-hit = JACKPOT!
 cmu-slot-machine-ui-hands = Hands
 cmu-slot-machine-ui-symbols = Symbols
-cmu-slot-machine-ui-rules = Five lines: 3 rows and 2 Vs. Score = chips × mult, paid ÷ {$divisor}. Five 7s on the middle row wins the jackpot.
+cmu-slot-machine-ui-rules = Five lines: 3 rows and 2 Vs. Score = chips × mult. Payout grows with the pull price and shrinks with divisor {$divisor}. Five 7s on the middle row wins the jackpot.
 
 cmu-slot-hand-five = Five of a Kind
 cmu-slot-hand-four = Four of a Kind
@@ -56,11 +56,11 @@ cmu-slot-machine-claimed = You register {THE($machine)} under your name.
 cmu-slot-machine-deposit-no-cash = Hold the cash you want to add to the jackpot.
 cmu-slot-machine-deposit = Added ${$amount} to the jackpot.
 
-cmu-slot-machine-owner-controls = Owner controls
-cmu-slot-machine-owner-title = Slot Machine Owner Controls
+cmu-slot-machine-owner-controls = Manage slot machine
+cmu-slot-machine-owner-title = Slot Machine Management
 cmu-slot-machine-owner-claim = Claim
 cmu-slot-machine-owner-colony = Owned by the colony administration.
-cmu-slot-machine-owner-unclaimed = Unclaimed. The first to claim it owns it.
+cmu-slot-machine-owner-unclaimed = Unclaimed. A Colony or Neroid mob member can claim this machine.
 cmu-slot-machine-owner-private = Owned by {$name}.
 cmu-slot-machine-owner-price = Spin price ($):
 cmu-slot-machine-owner-set = Set
@@ -82,3 +82,12 @@ cmu-slot-machine-owner-deposit-pool = Add held cash to the prize pool
 cmu-slot-machine-owner-withdraw = Take out all the money
 cmu-slot-machine-owner-withdraw-amount = Take out all the money (${$amount})
 cmu-slot-machine-owner-relinquish = Relinquish ownership
+
+cmu-flatpack-restricted = You don't know how to assemble this flatpack.
+cmu-slot-machine-examine = A pull costs ${$price}. Credit: ${$balance}. Jackpot bonus: ${$jackpot}. Payout grows with the pull price and shrinks with divisor {$divisor}. Use the machine to spin, or right-click to cash out.
+cmu-slot-machine-points-per-dollar = Payout divisor (10-100)
+cmu-slot-machine-jackpot-percent = Jackpot paid (0-100%)
+cmu-slot-machine-search = Find a player by name
+cmu-slot-machine-ledger-total = Machine totals: {$spins} spins, {$jackpots} jackpots, ${$wagered} wagered, ${$paid} paid
+cmu-slot-machine-ledger-player = {$name}: {$spins} spins, {$jackpots} jackpots, ${$wagered} wagered, ${$paid} paid, net ${$net}
+cmu-slot-machine-no-players = No matching players.

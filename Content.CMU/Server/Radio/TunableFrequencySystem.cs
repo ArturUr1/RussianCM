@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
+using Content.Server.CMU14.Language;
 using Content.Server._RMC14.Language.Systems;
 using Content.Server.Chat.Systems;
 using Content.Server.Radio.EntitySystems;
@@ -30,6 +31,7 @@ public sealed partial class TunableFrequencySystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private IChatManager _chatManager = default!;
+    [Dependency] private MaskedVoiceSystem _maskedVoice = default!;
     [Dependency] private INetManager _netManager = default!;
     [Dependency] private IReplayRecordingManager _replay = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -153,6 +155,7 @@ public sealed partial class TunableFrequencySystem : EntitySystem
             return;
 
         var spokenLanguage = language ?? SharedLanguageSystem.CommonLanguage;
+        senderName ??= _maskedVoice.GetMaskedName(sender);
 
         var senderPos = _transform.GetWorldPosition(sender);
         var senderMap = Transform(sender).MapID;
@@ -296,7 +299,7 @@ public sealed partial class TunableFrequencySystem : EntitySystem
         _adminLogger.Add(
             LogType.Chat,
             LogImpact.Low,
-            $"Tunable frequency message from {ToPrettyString(sender):user} on {FormatFreq(frequency)} MHz: {message}");
+            $"Tunable frequency message from {ToPrettyString(sender):user} on {FormatFreq(frequency)} MHz: {new Content.Server.Administration.Logs.CMULogSpeech(message, message, Channel: $"FREQ {FormatFreq(frequency)}", Accent: "#5B9BD5"):spoken}");
 
         var chat = BuildChatMessage(sender, message, frequency, senderName, spokenLanguage);
         _replay.RecordServerMessage(chat);
@@ -445,6 +448,7 @@ public sealed partial class TunableFrequencySystem : EntitySystem
 
         var chat = BuildChatMessage(sender, message, frequency, senderName, spokenLanguage);
         _netManager.ServerSendMessage(new MsgChatMessage { Message = chat }, actor.PlayerSession.Channel);
+        EntityManager.System<Content.Server.Administration.Logs.CMUIncidentSceneSystem>().RecordHeard(receiver, chat);
     }
 
     /// <summary>Language pass that leaves a radio emote's action readable and only scrambles its quoted speech.</summary>

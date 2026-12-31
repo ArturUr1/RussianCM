@@ -18,6 +18,7 @@
     - CMBCIU
     - HAZOPS
     - VAIPO
+    - ProdigySF
     platoonsOpfor:
     - UPP
     defaultgovfor: HAZOPS
@@ -62,7 +63,7 @@
   maxRandomOffset: 0
   randomRotation: false
   stations:
-    solaris:
+    Solaris: # RuMC edit
       stationProto: StandardUNMCWarship
       components:
         - type: StationNameSetup

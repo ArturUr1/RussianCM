@@ -4,6 +4,7 @@ using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
 using Content.Shared.CMU14.ZLevels.Core.Components;
 using Content.Shared.CMU14.Radio;
+using Content.Shared.CMU14.Threats.Mobs.CLF;
 using Content.Shared.Ghost.Components;
 using Content.Shared._RMC14.Chat;
 using Content.Shared._RMC14.Deafness;
@@ -79,6 +80,15 @@ public sealed partial class ANPRCRangeSystem : EntitySystem
 
     private void OnSendAttempt(ref RadioSendAttemptEvent args)
     {
+        // RuMC: a captured earpiece or handset does not make its user a cell member.
+        // Automated sources (e.g. sapper alarms) still transmit.
+        if (AU14CommsToggleSystem.IsClf(args.Channel) && HasComp<ActorComponent>(args.MessageSource)
+            && !HasComp<CLFMemberComponent>(args.MessageSource))
+        {
+            args.Cancelled = true;
+            return;
+        }
+
         // automated clear transmissions ignore towers, range and jamming
         if (HasComp<CMUClearRadioTransmissionComponent>(args.RadioSource))
         {
@@ -119,7 +129,18 @@ public sealed partial class ANPRCRangeSystem : EntitySystem
         // only combat nets are relay-gated, support and civilian channels keep stock
         // behavior. gated nets with no live anchor on the map are dead air, not unlimited
         if (!args.Channel.AnchorGated)
+        {
+            // CMU14: a live pack carrying an ungated net (Lasalle) stands in for the comms
+            // tower for anyone in its range. stock tower behaviour otherwise
+            if (args.Cancelled &&
+                GetRangeTier(args.RadioSource, args.Channel.ID, out _) != ANPRCRangeTier.OutOfRange &&
+                _garble.GetJamIntensity(args.RadioSource) == RadioJamIntensity.None)
+            {
+                args.Cancelled = false;
+            }
+
             return;
+        }
 
         var tier = GetRangeTier(args.RadioSource, args.Channel.ID, out var quality);
 
@@ -164,6 +185,19 @@ public sealed partial class ANPRCRangeSystem : EntitySystem
 
     private void OnReceiveAttempt(ref RadioReceiveAttemptEvent args)
     {
+        // RuMC: check the actual listener before any range or comms-toggle exemptions.
+        if (AU14CommsToggleSystem.IsClf(args.Channel) && !HasComp<GhostHearingComponent>(args.RadioReceiver))
+        {
+            var listener = HasComp<IntrinsicRadioReceiverComponent>(args.RadioReceiver)
+                ? args.RadioReceiver
+                : Transform(args.RadioReceiver).ParentUid;
+            if (!HasComp<CLFMemberComponent>(listener))
+            {
+                args.Cancelled = true;
+                return;
+            }
+        }
+
         // automated clear transmissions reach everyone on the net, except listeners who are deaf
         if (HasComp<CMUClearRadioTransmissionComponent>(args.RadioSource))
         {
@@ -195,7 +229,16 @@ public sealed partial class ANPRCRangeSystem : EntitySystem
         }
 
         if (!args.Channel.AnchorGated)
+        {
+            // CMU14: as above, a live pack carrying an ungated net covers listeners in its range
+            if (args.Cancelled &&
+                GetRangeTier(args.RadioReceiver, args.Channel.ID, out _) != ANPRCRangeTier.OutOfRange)
+            {
+                args.Cancelled = false;
+            }
+
             return;
+        }
 
         // observers hear everything regardless of coverage. the telephone system may
         // already have cancelled this receive for want of a comms tower, so un-cancel

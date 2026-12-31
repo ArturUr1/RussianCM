@@ -32,16 +32,18 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
         _favorites = favorites;
         RobustXamlLoader.Load(this);
         SearchBar.OnTextChanged += _ => RebuildList();
+        EnglishRecordings.OnToggled += _ => UpdateLanguage(); // RuMC edit
     }
 
-    public event Action<string>? OnLineSelected;
+    // RuMC edit start: favorites and recent lines use the full list across languages.
+    public event Action<WorkingJoeVoiceLine>? OnLineSelected;
 
     public void SetLines(List<WorkingJoeVoiceLine> lines)
     {
         _allLines = lines.OrderBy(l => l.Category).ThenBy(l => l.DisplayName).ToList();
-        RebuildCategories();
-        RebuildList();
+        SetLanguages();
     }
+    // RuMC edit end
 
     private void RebuildCategories()
     {
@@ -98,14 +100,14 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
         };
         CategoryList.AddChild(recentButton);
 
-        List<string> nonQuestionCategories = _allLines
+        List<string> nonQuestionCategories = LanguageLines // RuMC edit
             .Select(l => l.Category)
             .Distinct()
             .Where(c => !QuestionCategories.Contains(c))
             .OrderBy(c => c)
             .ToList();
 
-        List<string> questionCategories = _allLines
+        List<string> questionCategories = LanguageLines // RuMC edit
             .Select(l => l.Category)
             .Distinct()
             .Where(c => QuestionCategories.Contains(c))
@@ -147,7 +149,10 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
     {
         var button = new Button
         {
-            Text = category,
+            // RuMC edit start: keep the category ID separate from its translated label.
+            Name = category,
+            Text = Loc.GetString($"cmu-joe-voice-category-{category.ToLowerInvariant()}"),
+            // RuMC edit end
             HorizontalExpand = true,
             ToggleMode = true,
             Pressed = _selectedCategory == category
@@ -176,7 +181,7 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
             else if (btn.Name == RecentButtonName)
                 btn.Pressed = _selectedCategory == "__recent";
             else
-                btn.Pressed = btn.Text == _selectedCategory;
+                btn.Pressed = btn.Name == _selectedCategory; // RuMC edit
         }
     }
 
@@ -191,7 +196,7 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
         if (_selectedCategory == "__recent")
         {
             filtered = _recentIds
-                .Select(id => _allLines.FirstOrDefault(l => l.EmoteId == id))
+                .Select(id => _allLines.FirstOrDefault(l => l.RecordingId == id)) // RuMC edit
                 .Where(l => l != null)
                 .Where(l => string.IsNullOrEmpty(search) || l!.DisplayName.ToLowerInvariant().Contains(search))
                 .ToList()!;
@@ -199,13 +204,13 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
         else if (_showFavorites)
         {
             filtered = _allLines
-                .Where(l => _favorites.Contains(l.EmoteId))
+                .Where(l => _favorites.Contains(l.RecordingId)) // RuMC edit
                 .Where(l => string.IsNullOrEmpty(search) || l.DisplayName.ToLowerInvariant().Contains(search))
                 .ToList();
         }
         else
         {
-            filtered = _allLines
+            filtered = LanguageLines // RuMC edit
                 .Where(l => _selectedCategory == null || l.Category == _selectedCategory)
                 .Where(l => string.IsNullOrEmpty(search) || l.DisplayName.ToLowerInvariant().Contains(search))
                 .ToList();
@@ -220,7 +225,7 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
                 SeparationOverride = 4
             };
 
-            bool isFav = _favorites.Contains(line.EmoteId);
+            bool isFav = _favorites.Contains(line.RecordingId); // RuMC edit
             var favButton = new Button
             {
                 Text = isFav ? "★" : "☆",
@@ -230,24 +235,25 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
                     ? "working-joe-voice-favorite-remove"
                     : "working-joe-voice-favorite-add")
             };
-            string emoteId = line.EmoteId;
             favButton.OnPressed += _ =>
             {
-                _favorites.Toggle(emoteId);
+                _favorites.Toggle(line.RecordingId); // RuMC edit
                 RebuildList();
             };
             row.AddChild(favButton);
 
             var lineButton = new Button
             {
-                Text = line.DisplayName,
+                Text = LineText(line), // RuMC edit
                 HorizontalExpand = true,
                 StyleClasses = { "OpenRight" }
             };
             lineButton.OnPressed += _ =>
             {
-                OnLineSelected?.Invoke(emoteId);
-                AddRecent(emoteId);
+                // RuMC edit start
+                OnLineSelected?.Invoke(line);
+                AddRecent(line.RecordingId);
+                // RuMC edit end
             };
             row.AddChild(lineButton);
 
@@ -266,11 +272,13 @@ public sealed partial class WorkingJoeVoiceWindow : DefaultWindow
         }
     }
 
-    private void AddRecent(string emoteId)
+    // RuMC edit start
+    private void AddRecent(string recordingId)
     {
-        _recentIds.Remove(emoteId);
-        _recentIds.Insert(0, emoteId);
+        _recentIds.Remove(recordingId);
+        _recentIds.Insert(0, recordingId);
         if (_recentIds.Count > MaxRecent)
             _recentIds.RemoveAt(_recentIds.Count - 1);
     }
+    // RuMC edit end
 }

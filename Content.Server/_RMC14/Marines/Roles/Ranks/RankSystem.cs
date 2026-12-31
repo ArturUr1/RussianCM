@@ -1,3 +1,5 @@
+using Content.Server.CMU14.Qualifications; // CMU14
+using Content.Shared.CMU14.Intel; // CMU14
 using System.Linq;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared._RMC14.Marines.Roles.Ranks;
@@ -61,6 +63,9 @@ public sealed partial class RankSystem : SharedRankSystem
 
     private void OnSpeakerNameTransform(Entity<RankComponent> ent, ref TransformSpeakerNameEvent args)
     {
+        if (EntityManager.IsUndercover(ent.Owner)) // CMU14
+            return;
+
         var name = GetSpeakerRankName(ent);
         if (name == null)
             return;
@@ -103,6 +108,13 @@ public sealed partial class RankSystem : SharedRankSystem
 
         if (!_prototypes.TryIndex<JobPrototype>(ev.JobId, out var jobPrototype))
             return;
+
+        // CMU14: an instructor's grade is independent of playtime and platoon.
+        if (TryComp<CMUInstructorGradeComponent>(mob, out var instructor))
+        {
+            SetRank(mob, instructor.Grade.Rank);
+            return;
+        }
 
         if (jobPrototype.Ranks == null)
             return;

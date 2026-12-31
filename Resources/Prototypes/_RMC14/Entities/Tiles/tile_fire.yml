@@ -27,6 +27,8 @@
       state: red_4
   - type: Clickable
   - type: InteractionOutline
+  - type: CMUCinematicEmitter # CMU14
+    profile: CMUOpenFlame
   - type: PointLight
     radius: 5
     color: "#bf6d02"
@@ -766,3 +768,6 @@
           Two: { state: dynamic_2 }
           Three: { state: dynamic_3 }
           Four: { state: dynamic_4 }
+
+# CMU14: Heatshield Fuel Jump and Fire Sweep tiles moved to
+# Content.CMU/Resources/Prototypes/CMU14/Entities/Tiles/tile_fire_heatshield.yml.

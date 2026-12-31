@@ -1,3 +1,4 @@
+using Content.Shared.CMU14.Boats; // CMU14
 using Content.Shared._RMC14.Xenonids.Weeds;
 using System;
 using System.Collections.Generic;
@@ -61,15 +62,18 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             mover.PushDirection = Vector2i.Zero;
         }
 
-        // CMU14: apply terrain drag to both cardinal and analog driving.
-        if (!pushing)
-            ApplyTerrainSlowdown(uid, mover, frameTime);
+        // CMU14: both driving modes use the terrain limits from this step.
+        // if (!pushing)
+        //     ApplyTerrainSlowdown(uid, mover, frameTime);
+        var profile = pushing ? default : ApplyTerrainSlowdown(uid, mover, frameTime);
 
         var moved = pushing
             ? UpdatePushMovement(uid, mover, grid, gridComp, input.Direction, frameTime)
             : input.CardinalSteering
-                ? UpdateDriveMovement(uid, mover, grid, gridComp, input.Direction, frameTime)
-                : UpdateDynamicDriveMovement(uid, mover, grid, gridComp, input.Throttle, input.Steering, frameTime);
+                // CMU14: ? UpdateDriveMovement(uid, mover, grid, gridComp, input.Direction, frameTime)
+                //        : UpdateDynamicDriveMovement(uid, mover, grid, gridComp, input.Throttle, input.Steering, frameTime);
+                ? UpdateDriveMovement(uid, mover, grid, gridComp, input.Direction, frameTime, profile)
+                : UpdateDynamicDriveMovement(uid, mover, grid, gridComp, input.Throttle, input.Steering, frameTime, profile);
 
         UpdateDerivedTileState(grid, gridComp, mover);
         var movingLinearly = MathF.Abs(mover.CurrentSpeed) > MinVehicleSpeed;
@@ -108,7 +112,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         MapGridComponent gridComp,
         float throttle,
         float steering,
-        float frameTime)
+        // CMU14: float frameTime)
+        float frameTime,
+        GridVehicleMotionSimulator.DriveProfile profile)
     {
         var immobilized = _timing.CurTime < mover.ImmobileUntil;
         if (immobilized)
@@ -179,7 +185,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         mover.CurrentDirection = rotation.GetCardinalDir().ToIntVec();
 
         var hasThrottle = throttle != 0f;
-        var profile = GetDriveProfile(uid, mover);
+        // CMU14: var profile = GetDriveProfile(uid, mover);
         // CMU14: preserve analog throttle from aircraft taxi assistance.
         var throttleScale = Math.Clamp(MathF.Abs(throttle), 0, 1);
         profile = profile with { MaxSpeed = profile.MaxSpeed * throttleScale, MaxReverseSpeed = profile.MaxReverseSpeed * throttleScale };
@@ -239,7 +245,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         return moved;
     }
 
-    private void ApplyTerrainSlowdown(EntityUid uid, GridVehicleMoverComponent mover, float frameTime)
+    // CMU14: private void ApplyTerrainSlowdown(EntityUid uid, GridVehicleMoverComponent mover, float frameTime)
+    private GridVehicleMotionSimulator.DriveProfile ApplyTerrainSlowdown(EntityUid uid, GridVehicleMoverComponent mover, float frameTime)
     {
         if (mover.WeedsSpeedFactor < 1f)
         {
@@ -248,16 +255,21 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                 mover.CurrentSpeed *= MathF.Pow(mover.WeedsSpeedFactor, frameTime);
         }
 
+        var profile = GetDriveProfile(uid, mover); // CMU14
         var waterCoords = Transform(uid).Coordinates;
-        if (_rmcMap.HasAnchoredEntityEnumerator<VehicleWaterSlowTileComponent>(waterCoords, out var waterTile) &&
+        // CMU14: boats ignore the land vehicles' water drag.
+        if (!HasComp<BoatComponent>(uid) &&
+            _rmcMap.HasAnchoredEntityEnumerator<VehicleWaterSlowTileComponent>(waterCoords, out var waterTile) &&
             _rmcWater.IsActiveWater(waterTile.Owner, uid) &&
             waterTile.Comp.SpeedFactors.TryGetValue(mover.WeightClass, out var waterFactor) &&
             waterFactor < 1f)
         {
             mover.CurrentSpeed *= MathF.Pow(waterFactor, frameTime * CMUTyreWaterDrag(uid)); // CMU14: tyres drag more or less in water
+            profile = CMUApplyWaterSpeedCap(mover, profile, waterFactor); // CMU14
         }
 
         CMULavaSlowdown(uid, mover, frameTime); // CMU14: lava drags vehicles down
+        return profile; // CMU14
     }
 
     private bool UpdatePushMovement(
@@ -332,7 +344,9 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         EntityUid grid,
         MapGridComponent gridComp,
         Vector2i inputDir,
-        float frameTime)
+        // CMU14: float frameTime)
+        float frameTime,
+        GridVehicleMotionSimulator.DriveProfile profile)
     {
         var hasInput = inputDir != Vector2i.Zero;
         var facing = mover.CurrentDirection;
@@ -417,7 +431,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return false;
         }
 
-        var profile = GetDriveProfile(uid, mover);
+        // CMU14: var profile = GetDriveProfile(uid, mover);
         var speedResult = hasInput
             ? GridVehicleMotionSimulator.StepDriveSpeed(
                 mover.CurrentSpeed,
@@ -1374,6 +1388,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         if (TryComp<VehicleMovementSpeedGearComponent>(uid, out var gear_speed_mod))
             maxSpeed *= gear_speed_mod.GearSpeedMultiplier;
 
+        maxSpeed *= BoatSpeedMultiplier(uid); // CMU14
         maxSpeed *= GetBlackfootAirSpeedMultiplier(uid);
         if (TryGetBlackfootTowTaxiMultiplier(uid, out var taxiMultiplier))
             maxSpeed *= taxiMultiplier.Speed;
@@ -1399,6 +1414,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         if (TryComp<VehicleMovementSpeedGearComponent>(uid, out var gear_speed_mod))
             maxSpeed *= gear_speed_mod.GearSpeedMultiplier;
 
+        maxSpeed *= BoatSpeedMultiplier(uid); // CMU14
         maxSpeed *= GetBlackfootAirSpeedMultiplier(uid);
         if (TryGetBlackfootTowTaxiMultiplier(uid, out var taxiMultiplier))
             maxSpeed *= taxiMultiplier.Speed;

@@ -1,3 +1,5 @@
+using Content.Server.CMU14.Qualifications;
+using Content.Shared.CMU14.Roles.Ranks;
 using System.Linq;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Server._RMC14.Marines.Roles.Ranks;
@@ -55,6 +57,13 @@ public sealed partial class ChevronSystem : EntitySystem
 
         if (jobPrototype.Chevrons == null || jobPrototype.Chevrons.Count == 0)
             return;
+
+        if (TryComp<CMUInstructorGradeComponent>(ev.Mob, out var instructor))
+        {
+            if (!HasComp<ChevronSpawnedComponent>(ev.Mob))
+                SpawnChevron(new ChevronDefinition { Entity = instructor.Grade.Chevron }, ev.Mob);
+            return;
+        }
 
         if (!_tracking.TryGetTrackerTimes(ev.Player, out var playTimes))
         {
@@ -142,7 +151,7 @@ public sealed partial class ChevronSystem : EntitySystem
         var profile = pending.Profile;
         var platoon = ResolvePlatoonFromMobFaction(mob);
         var chevronMap = ResolveChevronMapForPlatoon(jobPrototype, platoon);
-        TrySpawnFirstValidChevron(chevronMap, profile, playTimes, mob, pending.JobId, platoon?.ID);
+        TrySpawnFirstValidChevron(chevronMap, profile, playTimes, mob, pending.JobId, CMURankPreferences.Agency(jobPrototype) ?? platoon?.ID);
         RemComp<ChevronPendingComponent>(mob);
     }
 
@@ -171,7 +180,7 @@ public sealed partial class ChevronSystem : EntitySystem
 
         if (HasEquippedJumpsuit(mob))
         {
-            TrySpawnFirstValidChevron(chevronMap, profile, playTimes, mob, jobId, platoon?.ID);
+            TrySpawnFirstValidChevron(chevronMap, profile, playTimes, mob, jobId, CMURankPreferences.Agency(jobPrototype) ?? platoon?.ID);
         }
         else
         {
@@ -375,6 +384,9 @@ public sealed partial class ChevronSystem : EntitySystem
     /// </summary>
     public RankPrototype? ResolveIntendedRank(EntityUid mob, string jobId, HumanoidCharacterProfile? profile, Dictionary<string, TimeSpan> playTimes)
     {
+        if (TryComp<CMUInstructorGradeComponent>(mob, out var instructor))
+            return _prototypes.Index(instructor.Grade.Rank);
+
         if (!_prototypes.TryIndex<JobPrototype>(jobId, out var jobPrototype))
             return null;
 
@@ -388,7 +400,8 @@ public sealed partial class ChevronSystem : EntitySystem
             return null;
 
         // Try preferred rank first
-        var preferredRankId = platoon != null ? profile?.GetRankPreference(jobId, platoon.ID) : null;
+        var key = CMURankPreferences.Agency(jobPrototype) ?? platoon?.ID;
+        var preferredRankId = key != null ? profile?.GetRankPreference(jobId, key) : null;
         if (preferredRankId != null &&
             chevronMap.TryGetValue(preferredRankId, out var preferredDef) &&
             IsChevronValid(preferredDef, profile, playTimes) &&

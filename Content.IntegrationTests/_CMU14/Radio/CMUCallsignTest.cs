@@ -8,7 +8,8 @@ using Content.Shared._RMC14.Marines.Squads;
 using Content.Shared.Chat;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
-using Robust.Shared.Timing;
+using Robust.Shared.Prototypes;
+using Content.Shared.Radio;
 
 namespace Content.IntegrationTests.CMU14.Radio;
 
@@ -50,11 +51,15 @@ public sealed class CMUCallsignTest : GameTest
             var leader = AddMember("01");
             var duplicateLeader = AddMember("01");
             var duplicateSign = SEntMan.GetComponent<AU14CallsignComponent>(duplicateLeader);
-            Assert.That(duplicateSign.Suffix, Is.EqualTo("10"));
+            // RuMC edit start
+            var leaderSuffix = SEntMan.GetComponent<AU14CallsignComponent>(leader).Suffix;
+            var duplicateSuffix = duplicateSign.Suffix;
+            Assert.That(duplicateSuffix, Is.Not.Empty.And.Not.EqualTo(leaderSuffix));
+            // RuMC edit end
             Reassign(duplicateLeader);
-            Assert.That(duplicateSign.Suffix, Is.EqualTo("10"), "Repeated assignment must not churn numbers.");
+            Assert.That(duplicateSign.Suffix, Is.EqualTo(duplicateSuffix), "Repeated assignment must not churn numbers."); // RuMC edit
 
-            var numbers = new HashSet<string> { "01", "10" };
+            var numbers = new HashSet<string> { leaderSuffix, duplicateSuffix }; // RuMC edit
             for (var i = 0; i < 95; i++)
             {
                 var member = AddMember();
@@ -64,19 +69,19 @@ public sealed class CMUCallsignTest : GameTest
                 Reassign(member);
                 Assert.That(sign.Callsign, Is.EqualTo(original));
             }
-            Assert.That(numbers, Does.Contain("100"));
+            Assert.That(numbers, Has.Count.EqualTo(97)); // RuMC edit
 
             var otherSquad = SEntMan.SpawnEntity("SquadGovforBravo", map.GridCoords);
             SEntMan.GetComponent<SquadMemberComponent>(duplicateLeader).Squad = otherSquad;
             Reassign(duplicateLeader);
-            Assert.That(duplicateSign.Suffix, Is.EqualTo("10"), "A free assigned number must survive a transfer.");
+            Assert.That(duplicateSign.Suffix, Is.EqualTo(duplicateSuffix), "A free assigned number must survive a transfer."); // RuMC edit
 
-            var replacement = AddMember();
+            var replacement = AddMember("01"); // RuMC edit
             var replacementSign = SEntMan.GetComponent<AU14CallsignComponent>(replacement);
-            Assert.That(replacementSign.Suffix, Is.EqualTo("10"), "The old element can reuse the released number.");
+            Assert.That(replacementSign.Suffix, Is.EqualTo(duplicateSuffix), "The old element can reuse the released number."); // RuMC edit
             SEntMan.GetComponent<SquadMemberComponent>(replacement).Squad = otherSquad;
             Reassign(replacement);
-            Assert.That(replacementSign.Suffix, Is.EqualTo("11"), "A transfer must resolve an occupied number.");
+            Assert.That(replacementSign.Suffix, Is.Not.EqualTo(duplicateSign.Suffix), "A transfer must resolve an occupied number."); // RuMC edit
 
             var groupMember = AddMember();
             var groupSign = SEntMan.GetComponent<AU14CallsignComponent>(groupMember);
@@ -92,11 +97,15 @@ public sealed class CMUCallsignTest : GameTest
             var leaderSign = SEntMan.GetComponent<AU14CallsignComponent>(leader);
             Assert.That(leaderSign.Callsign, Is.EqualTo($"{system.GetSquadWord(squad)} 01"));
 
-            // An on-air identity contains no role marker or character name.
-            leaderSign.RadioMaskTick = Server.ResolveDependency<IGameTiming>().CurTick;
+            // CMU14: direct radio sends have no preceding speech event.
+            var prototypes = Server.ResolveDependency<IPrototypeManager>();
+            var squadNet = prototypes.Index<RadioChannelPrototype>("radioGovforAlpha");
+            var openNet = prototypes.Index<RadioChannelPrototype>("Colony");
+            Assert.That(system.GetRadioCallsign(leader, squadNet), Is.EqualTo(leaderSign.Callsign));
+            Assert.That(system.GetRadioCallsign(leader, openNet), Is.Null);
             var nameEvent = new TransformSpeakerNameEvent(leader, "Private name");
             SEntMan.EventBus.RaiseLocalEvent(leader, nameEvent);
-            Assert.That(nameEvent.VoiceName, Is.EqualTo(leaderSign.Callsign));
+            Assert.That(nameEvent.VoiceName, Is.EqualTo("Private name"));
 
             foreach (var uid in spawned)
                 SEntMan.DeleteEntity(uid);

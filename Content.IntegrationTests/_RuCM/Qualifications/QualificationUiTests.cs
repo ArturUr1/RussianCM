@@ -23,6 +23,68 @@ public sealed class QualificationUiTests : GameTest
 {
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
+    // CMU14 method: verify account actions with long Russian names and scaled viewports
+    [TestCase(1280, 720, 1f)]
+    [TestCase(1280, 720, 1.5f)]
+    [TestCase(1920, 1080, 1f)]
+    [TestCase(1920, 1080, 1.5f)]
+    public async Task LongNameKeepsAccountActionsUsableInsideViewport(int width, int height, float scale)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            Client.ResolveDependency<ILocalizationManager>().DefaultCulture =
+                CultureInfo.GetCultureInfo("ru-RU", predefinedOnly: false);
+            var view = QualificationPreviewCommand.CreateView(Client.ResolveDependency<IPrototypeManager>());
+            var sent = new List<(QualificationAction Action, QualificationRequest Request)>();
+            var window = new QualificationWindow((action, request) => sent.Add((action, request)));
+            window.Open();
+            try
+            {
+                window.Update(view);
+                view.OnlinePlayers[view.Target] =
+                    "Старший инструктор по военно-полевой подготовке Александр Константинович Рождественский";
+                window.Update(view);
+                // The headless client has no physical display. Supply the logical parent dimensions.
+                var viewport = new Vector2(width, height) / scale;
+                window.FitViewport(viewport);
+                Layout(window, window.SetSize);
+                Assert.That(window.Height, Is.LessThanOrEqualTo(viewport.Y));
+                Assert.That(window.Width, Is.LessThanOrEqualTo(viewport.X));
+                var page = Descendants(window).Single(c => c.Name == "page-scroll");
+                Assert.That(page.Height, Is.GreaterThan(150));
+
+                Button Find(string name)
+                    => Descendants(window).OfType<Button>().Single(b => b.Name == name);
+                foreach (var button in new[] { Find("choose-player"), Find("open-self") })
+                {
+                    Assert.That(button.Disabled, Is.False);
+                    Assert.That(button.VisibleInTree, Is.True);
+                    var caption = new Label { Text = button.Text, FontOverride = button.Label.FontOverride };
+                    caption.Measure(new Vector2(float.PositiveInfinity));
+                    Assert.That(caption.DesiredSize.X, Is.Positive);
+                    Assert.That(button.Label.Width, Is.GreaterThanOrEqualTo(caption.DesiredSize.X), button.Name);
+                    Assert.That(button.GlobalRect.Left, Is.GreaterThanOrEqualTo(window.GlobalRect.Left));
+                    Assert.That(button.GlobalRect.Right, Is.LessThanOrEqualTo(window.GlobalRect.Right));
+                    Assert.That(button.GlobalRect.Bottom, Is.LessThanOrEqualTo(page.GlobalRect.Top));
+                }
+
+                Click(Find("choose-player"));
+                // Navigation rebuilds the header. Give the replacement buttons their hit regions.
+                Layout(window, window.SetSize);
+                Assert.That(Find("nav-players").Pressed, Is.True);
+                Assert.That(sent, Is.Empty);
+                Click(Find("open-self"));
+                Assert.That(sent, Has.Count.EqualTo(1));
+                Assert.That(sent[0].Action, Is.EqualTo(QualificationAction.View));
+                Assert.That(sent[0].Request.Target, Is.EqualTo(view.Viewer));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     [TestCase("ru-RU", 760, 550)]
     [TestCase("ru-RU", 1080, 740)]
     [TestCase("en-US", 760, 550)]
@@ -127,6 +189,8 @@ public sealed class QualificationUiTests : GameTest
             var view = QualificationPreviewCommand.CreateView(Client.ResolveDependency<IPrototypeManager>());
             var recruit = view.Target;
             view.Target = view.Viewer; view.Management = false;
+            view.InstructorOnDuty = false;
+            view.InstructorInLobby = true;
             view.Store.Instructors[view.Viewer] = new(true, InstructorRank.Instructor, view.Viewer, DateTimeOffset.UtcNow, view.Viewer, DateTimeOffset.UtcNow);
             var sent = new List<(QualificationAction Action, QualificationRequest Request)>();
             using var window = new QualificationWindow((a, r) => sent.Add((a, r)));
@@ -145,7 +209,7 @@ public sealed class QualificationUiTests : GameTest
             var complete = Descendants(window).OfType<Button>().First(b => b.Name.StartsWith("complete-"));
             Assert.That(complete.Disabled, Is.True);
             Descendants(window).OfType<LineEdit>().Single(e => e.Name == "action-reason").SetText("Practical check", true);
-            Click(Descendants(window).OfType<CheckBox>().Single(c => c.Name == "action-confirm"));
+            Assert.That(Descendants(window).OfType<CheckBox>().Any(c => c.Name == "action-confirm"), Is.False);
             Assert.That(complete.Disabled, Is.False); Click(complete);
             Assert.That(sent.Last().Request.Target, Is.EqualTo(recruit));
             Assert.That(sent.Last().Action, Is.EqualTo(QualificationAction.Complete));
@@ -154,10 +218,27 @@ public sealed class QualificationUiTests : GameTest
             view.ResponseId = sent.Last().Request.RequestId; view.TargetOnline = false;
             window.Update(view); Layout(window);
             Descendants(window).OfType<LineEdit>().Single(e => e.Name == "action-reason").SetText("Stale assessment", true);
-            Click(Descendants(window).OfType<CheckBox>().Single(c => c.Name == "action-confirm"));
+            Assert.That(Descendants(window).OfType<CheckBox>().Any(c => c.Name == "action-confirm"), Is.False);
             Assert.That(Descendants(window).OfType<Button>().First(b => b.Name.StartsWith("complete-")).Disabled, Is.True);
             Descendants(window).OfType<LineEdit>().Single(e => e.Name == "note-text").SetText("Stale note", true);
             Assert.That(Descendants(window).OfType<Button>().Single(b => b.Name == "save-note").Disabled, Is.True);
+
+            // Reopen the completed checklist in the lobby. Credit and certification both use one click.
+            view.TargetOnline = true;
+            var programme = view.Store.Definitions[sent.Last().Request.Qualification];
+            var context = new TrainingContext(view.Viewer, "", "", 1, "lobby", DateTimeOffset.UtcNow);
+            view.Store.Players[recruit].Progress[programme.Id] = programme.Items.ToDictionary(
+                item => item.Id, item => new ChecklistCompletion(programme.Id, item.Id, context, "checked"));
+            view.Store.Revision++;
+            window.Update(view); Layout(window);
+            Descendants(window).OfType<LineEdit>().Single(e => e.Name == "action-reason").SetText("Final assessment", true);
+            Assert.That(Descendants(window).OfType<CheckBox>().Any(c => c.Name == "action-confirm"), Is.False);
+            var certify = Descendants(window).OfType<Button>().Single(b => b.Name == "certify");
+            Assert.That(certify.Disabled, Is.False);
+            Click(certify);
+            Assert.That(sent.Last().Action, Is.EqualTo(QualificationAction.Certify));
+            Assert.That(sent.Last().Request.Target, Is.EqualTo(recruit));
+            Assert.That(sent.Last().Request.Qualification, Is.EqualTo(programme.Id));
         });
     }
 
@@ -179,7 +260,7 @@ public sealed class QualificationUiTests : GameTest
             Assert.That(sent.Single().Request.Configuration.ScanAllHistorical, Is.True);
             Assert.That(sent.Single().Request.Configuration.Roster, Is.Null);
             view.ResponseId = sent.Last().Request.RequestId;
-            view.Preview = new() { AccountsScanned = 10003, PlayersReceiving = 2, Records = 3, Counts = new() { ["enlisted"] = 2, ["medical"] = 1 } };
+            view.Preview = new() { AccountsScanned = 10003, PlayersReceiving = 2, Records = 3, Counts = new() { ["sergeant"] = 2, ["medical"] = 1 } };
             view.PreviewToken = "verified-token";
             window.Update(view); Layout(window);
             var execute = Descendants(window).OfType<Button>().Single(b => b.Name == "execute-migration");
@@ -196,9 +277,14 @@ public sealed class QualificationUiTests : GameTest
         });
     }
 
+    // CMU14 Begin: retain the standard layout for existing cases
     private static void Layout(QualificationWindow window)
+        => Layout(window, new Vector2(1080, 740));
+
+    private static void Layout(QualificationWindow window, Vector2 size)
     {
-        var size = new Vector2(1080, 740);
+        // var size = new Vector2(1080, 740);
+        // CMU14 End
         foreach (var control in Descendants(window).Prepend(window))
         { control.InvalidateMeasure(); control.InvalidateArrange(); }
         window.SetSize = size; window.Measure(size); window.Arrange(new UIBox2(Vector2.Zero, size));

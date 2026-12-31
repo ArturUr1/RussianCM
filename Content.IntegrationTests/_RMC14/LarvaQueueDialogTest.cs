@@ -78,7 +78,7 @@ public sealed class LarvaQueueJoinXenoUiTest
         await server.WaitAssertion(() =>
         {
             Assert.That(player.AttachedEntity, Is.EqualTo(ghost));
-            AssertConfirmDialog(entMan, ghost, "a burrowed larva");
+            AssertConfirmDialog(entMan, ghost, Loc.GetString("rmc-xeno-larva-queue-burrowed-larva")); // RuMC edit
         });
 
         await ConfirmDialog(pair, ghostNet);
@@ -499,7 +499,13 @@ public sealed class LarvaQueueJoinXenoUiTest
     [TestCase(true)]
     [TestCase(null)]
     [TestCase(null, false, TestName = "BurstLarvaGoesToQueueWhenInfectorClosedPrompt")] // CMU14: BUG-1059
-    public async Task BurstLarvaRespectsInfectorPriority(bool? wantsLarva, bool promptOpen = true) // CMU14: queue must not offer a reserved larva
+    // CMU14: a ready queue follows the same infector claim rules for small hosts.
+    // public async Task BurstLarvaRespectsInfectorPriority(bool? wantsLarva, bool promptOpen = true)
+    [TestCase(true, true, "CMMobSmallHostMonkey")]
+    [TestCase(null, true, "CMMobSmallHostMonkey")]
+    [TestCase(false, true, "CMMobSmallHostMonkey")]
+    [TestCase(null, false, "CMMobSmallHostMonkey")]
+    public async Task BurstLarvaRespectsInfectorPriority(bool? wantsLarva, bool promptOpen = true, string host = "CMMobHuman")
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings
         {
@@ -562,7 +568,8 @@ public sealed class LarvaQueueJoinXenoUiTest
 
         await server.WaitAssertion(() =>
         {
-            victim = entMan.SpawnEntity("CMMobHuman", map.GridCoords.Offset(new Vector2(2, 0)));
+            // CMU14: victim = entMan.SpawnEntity("CMMobHuman", map.GridCoords.Offset(new Vector2(2, 0)));
+            victim = entMan.SpawnEntity(host, map.GridCoords.Offset(new Vector2(2, 0)));
             var infected = entMan.EnsureComponent<VictimInfectedComponent>(victim);
 #pragma warning disable RA0002
             infected.InfectorUser = infector.UserId;
@@ -1094,9 +1101,15 @@ public sealed class LarvaQueueJoinXenoUiTest
     private static void AssertConfirmDialog(IEntityManager entMan, EntityUid ghost, string xenoName)
     {
         Assert.That(entMan.TryGetComponent<DialogComponent>(ghost, out var dialog), Is.True);
-        Assert.That(dialog!.Title, Is.EqualTo("Join as Xeno"));
+        Assert.That(dialog!.Title, Is.EqualTo(Loc.GetString("rmc-xeno-larva-queue-confirm-title"))); // RuMC edit
         Assert.That(dialog.Message.Text, Does.Contain(xenoName));
-        Assert.That(dialog.Options.Select(o => o.Text), Is.EqualTo(new[] { "Click here to confirm", "Decline" }));
+        // RuMC edit start
+        Assert.That(dialog.Options.Select(o => o.Text), Is.EqualTo(new[]
+        {
+            Loc.GetString("rmc-xeno-larva-queue-confirm-option"),
+            Loc.GetString("rmc-xeno-larva-queue-confirm-decline-option"),
+        }));
+        // RuMC edit end
     }
 
     private static async Task ConfirmDialog(TestPair pair, NetEntity ghostNet)

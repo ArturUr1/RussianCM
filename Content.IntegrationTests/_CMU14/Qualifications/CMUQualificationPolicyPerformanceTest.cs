@@ -18,6 +18,7 @@ namespace Content.IntegrationTests.CMU14.Qualifications;
 [TestFixture]
 public sealed class CMUQualificationPolicyPerformanceTest : GameTest
 {
+    // RuMC edit: changes qualifications, CVars
     public override PoolSettings PoolSettings => new() { Connected = true, Destructive = true };
 
     [Test]
@@ -29,9 +30,9 @@ public sealed class CMUQualificationPolicyPerformanceTest : GameTest
             var admins = Server.ResolveDependency<IAdminManager>();
             if (admins.GetAdminData(ServerSession) != null) admins.DeAdmin(ServerSession);
             var seed = new QualificationStore();
-            seed.Definitions["enlisted"] = new() { Id = "enlisted" };
+            seed.Definitions["sergeant"] = new() { Id = "sergeant" };
             foreach (var job in SProtoMan.EnumeratePrototypes<JobPrototype>())
-                seed.Roles[job.ID] = new() { JobId = job.ID, MinimumLevel = MilitaryLevel.Enlisted };
+                seed.Roles[job.ID] = new() { JobId = job.ID, MinimumLevel = MilitaryLevel.Sergeant };
             SEntMan.System<QualificationSystem>().ConfigureRepository(new MemoryQualificationRepository(), seed);
         });
         await Pair.RunTicksSync(5);
@@ -72,7 +73,7 @@ public sealed class CMUQualificationPolicyPerformanceTest : GameTest
             var system = SEntMan.System<QualificationSystem>();
             var context = new TrainingContext(Guid.NewGuid(), "admin", "", 1, "test", DateTimeOffset.UtcNow);
             mutation = system.Service.Apply(new(context, true, false, false, false, false), QualificationAction.Grant,
-                new() { Target = ServerSession.UserId, Qualification = "enlisted", Reason = "test" });
+                new() { Target = ServerSession.UserId, Qualification = "sergeant", Reason = "test" });
         });
         await mutation;
         await Server.WaitPost(() => SEntMan.System<QualificationSystem>().Update(1));

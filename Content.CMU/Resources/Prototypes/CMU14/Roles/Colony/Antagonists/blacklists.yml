@@ -2,6 +2,7 @@
   id: AllCLFJobs
   jobs:
     - AU14JobCLFGuerilla
+    - AU14JobCLFMachineGunner
     - AU14JobCLFSapper
     - AU14JobCLFCellLeader
     - AU14JobCLFRadioOperator
@@ -16,6 +17,7 @@
     - AU14JobCivilianCorporateAssistant
     - AU14JobWYGuard
     - AU14JobCivilianScientist
+    - RuMCJobCorporateSynthetic # RuMC edit
 
 - type: antagJobBlacklist
   id: AllColonyDepartmentHeadJobs
@@ -49,6 +51,8 @@
     - AU14JobLEOBase
     - AU14JobLEOLeaderBase
     - AU14JobCivilianCMBDeputy
+    - CMUJobCMBWarden
+    - CMUJobCMBGuard
     - AU14JobCivilianCMBDetective
     - AU14JobCivilianCMBMarshal
     - AU14JobCivilianCWPSRanger
@@ -83,6 +87,7 @@
     - AU14JobOPFORAuxSupportSynth
     - AU14JobGOVFORWorkingJoe
     - AU14JobOPFORWorkingJoe
+    - RuMCJobCorporateSynthetic # RuMC edit
 
 - type: antagJobBlacklist
   id: AllGovforJobs
@@ -95,6 +100,8 @@
     - CMUJobGOVFORBrigadierGeneral
     - CMUJobGOVFORVipEscort
     - AU14JobGOVFORadvisor
+    - CMUJobGOVFORSeniorInstructor
+    - CMUJobGOVFORChiefInstructor
     - AU14JobGOVFOROfficerEngi
     - AU14JobGOVFORAuxTech
     - AU14JobGOVFOROfficerIntel
@@ -114,6 +121,7 @@
     - AU14JobGOVFOREngineeringTech
     - AU14JobGOVFORSquadRifleman
     - CMUJobGOVFORDroneOperator
+    - CMUJobGOVFORMortarOperator
     - AU14JobGOVFORAuxSupportSynth
     - AU14JobGOVFORWorkingJoe
     - AU14JobGOVFORDSPilot
@@ -149,6 +157,7 @@
     - AU14JobOPFORPlatoonCorpsman
     - AU14JobOPFORSquadRifleman
     - CMUJobOPFORDroneOperator
+    - CMUJobOPFORMortarOperator
     - AU14JobOPFOREngineeringTech
     - AU14JobOPFORNurse
     - AU14JobOPFORCombatCorrespondent
@@ -175,6 +184,8 @@
     - CMUJobGOVFORBrigadierGeneral
     - CMUJobGOVFORVipEscort
     - AU14JobGOVFORadvisor
+    - CMUJobGOVFORSeniorInstructor
+    - CMUJobGOVFORChiefInstructor
 #   - AU14JobGOVFOROfficerEngi
 #   - AU14JobGOVFOROfficerIntel
 #   - AU14JobGOVFOROfficerLogistics
@@ -225,21 +236,34 @@
   jobs:
     - AU14JobCivilianColonyAdministrator
     - AU14JobCivilianCMBMarshal
+    - AU14JobCivilianCMBDeputy
+    - AU14JobCivilianCMBDetective
+    - AU14JobCivilianCWPSRanger
+    - AU14JobCivilianCWPSMarshal
     - AU14JobCivilianNSPAInspector
+    - AU14JobCivilianNSPAConstable
+    - AU14JobCivilianColonySecurityOfficer
+    - AU14JobCivilianColonySecurityLeader
     - AU14JobCivilianAmbassadorCCA
     - AU14JobCivilianAmbassadorICSC
     - AU14JobCivilianAmbassadorTWE
     - AU14JobCivilianAmbassadorUA
     - AU14JobCivilianAmbassadorUPP
     - AU14JobCivilianColonySynthetic
+    - RuMCJobCorporateSynthetic
     - AU14JobGOVFORAuxSupportSynth
     - AU14JobGOVFORAuxSupportSynthRMC
     - AU14JobGOVFORAuxSupportSynthUPP
     - AU14JobOPFORAuxSupportSynth
+    - AU14JobColonyWorkingJoe
+    - AU14JobGOVFORWorkingJoe
+    - AU14JobOPFORWorkingJoe
     - AU14JobGOVFORPlatCo
     - AU14JobGOVFORAdjutant
     - AU14JobGOVFORPlatOp
     - AU14JobGOVFORadvisor
+    - CMUJobGOVFORSeniorInstructor
+    - CMUJobGOVFORChiefInstructor
     - AU14JobGOVFOROfficerIntel
     - AU14JobGOVFOROfficerLogistics
     - AU14JobGOVFOROfficerEngi
@@ -278,12 +302,4 @@
     - AU14JobGOVFOROfficerMPUPP
     - AU14JobGOVFOROfficerMPWYPMC
     - AU14JobCivilianCorporateLiaison
-# RuMC edit end
-
-# RuMC edit start
-- type: antagJobBlacklist
-  id: RuMCLawJobs
-  jobs:
-    - AU14JobCivilianCMBDeputy
-    - AU14JobCivilianNSPAConstable
 # RuMC edit end

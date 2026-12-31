@@ -80,6 +80,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private RMCMapSystem _rmcMap = default!;
     [Dependency] private PlatoonSpawnRuleSystem _platoons = default!;
+    [Dependency] private CMUSurvivorScaledSpawnSystem _survivorSpawns = default!;
     [Dependency] private SurvivorSupplementSystem _survivorSupplement = default!; // CMU14
     [Dependency] private Content.Server.Administration.Logs.IAdminLogManager _adminLogs = default!;
     private static readonly ProtoId<JobPrototype> ThirdPartyLeaderJobId = new("AU14JobThirdPartyLeader");
@@ -115,10 +116,12 @@ public sealed partial class ThirdPartySystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        InitializeForcedNightmare();
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
+        _blackoutUntil = default;
         _spawningActive = false;
         _thirdPartyList = null;
         _currentThreat = null;
@@ -235,6 +238,10 @@ public sealed partial class ThirdPartySystem : EntitySystem
         string? summoningFaction = null, RuMCReinforcementCall? call = null, // RuMC edit
         ThirdPartyCaller? caller = null)
     {
+        if (!roundStart && party.ID == "UNISCTeamParty" && IsColonyFall &&
+            _prototypeManager.TryIndex<PartySpawnPrototype>("CMUColonyFallUNISCSpawn", out var team))
+            spawnProto = team;
+
         if (caller is { } calledBy)
             LogThirdPartyCall(party, calledBy);
 
@@ -515,6 +522,14 @@ public sealed partial class ThirdPartySystem : EntitySystem
             spawnProto.EntitiesToSpawn);
         int leaderReq = leaderBodies.Values.Sum();
         int gruntReq = gruntBodies.Values.Sum();
+        if (roundStart && _auRoundSystem.GetLockedSurvivorSlots(party) is { } slots)
+        {
+            if (slots == 0)
+                yield break;
+
+            gruntReq = Math.Clamp(slots - leaderReq, 0, gruntReq);
+        }
+
         int entityReq = entityBodies.Values.Sum();
         var seatedLeaders = Math.Min(leaderReq, dropshipSeats.Count);
         var leaderMarkerReq = leaderReq - seatedLeaders;
@@ -765,11 +780,26 @@ public sealed partial class ThirdPartySystem : EntitySystem
                         reusableUnsafeLeaderMarkers, spawnedLeaders, parachuteMode, useDropship, "leader",
                         !roundStart, ref lastUsedMarker))
                     _sawmill.Warning($"[ThirdPartySystem] Failed to spawn leader {protoId}");
-                else if (!roundStart && party.AllowSavedCharacters)
+                else if (party.AllowSavedCharacters)
                     EnsureComp<CMUCallInCharacterComponent>(spawnedLeaders[^1]);
 
                 yield return ForceDeploymentStep.Spawned;
             }
+        }
+
+        var objectives = new HashSet<EntProtoId>();
+        Queue<Entity<CMUSurvivorScaledSpawnerComponent>>? replacements = null;
+        if (roundStart && party.SurvivorReplacementGroup is { } group)
+        {
+            if ((useDropship ? GetGroundMarkerMap() : mapId) is { } groundMap)
+            {
+                replacements = _survivorSpawns
+                    .GetMarkers(group, groundMap, Math.Min(gruntReq, (leaderReq + gruntReq) / 2));
+            }
+
+            var pool = gruntBodies.SelectMany(pair => Enumerable.Repeat(pair.Key, pair.Value)).ToList();
+            _random.Shuffle(pool);
+            gruntBodies = pool.Take(gruntReq).GroupBy(id => id).ToDictionary(roles => roles.Key, roles => roles.Count());
         }
 
         // Spawn grunts
@@ -778,12 +808,19 @@ public sealed partial class ThirdPartySystem : EntitySystem
         {
             for (var i = 0; i < count; i++)
             {
+                if (replacements is { Count: > 0 } &&
+                    _survivorSpawns.TrySpawnNext(replacements, objectives))
+                {
+                    yield return ForceDeploymentStep.Spawned;
+                    continue;
+                }
+
                 if (!TrySpawnBuckledInSeat(protoId, dropshipSeats, spawnedGrunts, "grunt", !roundStart)
                     && !TrySpawnAtMarker(protoId, gruntMarkers, unsafeGruntMarkers, reusableGruntMarkers,
                         reusableUnsafeGruntMarkers, spawnedGrunts, parachuteMode, useDropship, "grunt",
                         !roundStart, ref lastUsedMarker))
                     _sawmill.Warning($"[ThirdPartySystem] Failed to spawn grunt {protoId}");
-                else if (!roundStart && party.AllowSavedCharacters)
+                else if (party.AllowSavedCharacters)
                     EnsureComp<CMUCallInCharacterComponent>(spawnedGrunts[^1]);
 
                 yield return ForceDeploymentStep.Spawned;
@@ -793,6 +830,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
         // Deployment yields between spawns; a previously spawned member may have been deleted meanwhile.
         spawnedLeaders.RemoveAll(uid => _entityManager.Deleted(uid));
         spawnedGrunts.RemoveAll(uid => _entityManager.Deleted(uid));
+
+        AssignDeploymentOrders(party, spawnedLeaders.Concat(spawnedGrunts));
 
         // In Force on Force a party whose allegiance matches exactly one side's platoon is part
         // of that side: identification treats its members as teammates of it.
@@ -928,6 +967,8 @@ public sealed partial class ThirdPartySystem : EntitySystem
 
             // CMU14: lets survivor-scaled extras (colony Working Joe slots) join the party
             var survivorsSpawned = new CMUSurvivorPartySpawnedEvent(party, spawnedLeaders.Concat(spawnedGrunts).ToList());
+            if (objectives.Count > 0)
+                _survivorSpawns.BriefSurvivors(survivorsSpawned.Survivors, objectives);
             RaiseLocalEvent(ref survivorsSpawned);
         }
 
@@ -1149,6 +1190,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
     {
         _currentThreat = threat;
         _thirdPartyList = _auRoundSystem.SelectedThirdParties.ToList();
+        ApplyForcedSurvivorParty(_thirdPartyList);
         _nextThirdPartyIndex = 0;
         _spawnTimer = 0f;
         _spawnInterval = TimeSpan.FromSeconds(Math.Max(1, intervalSeconds));

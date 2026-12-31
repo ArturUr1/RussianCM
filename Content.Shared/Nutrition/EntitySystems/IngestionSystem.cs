@@ -442,6 +442,7 @@ public sealed partial class IngestionSystem : EntitySystem
         var afterEv = new IngestedEvent(args.User, entity, split, forceFed, beforeEv.Transfer >= beforeEv.Max);
         RaiseLocalEvent(food, ref afterEv);
 
+        var cmuSensitive = CMU14.Medical.CMUResearchAlerts.SensitiveReagent(split); // CMU14
         var transferred = directBloodstream
             ? _bloodstream.TryAddToBloodstream((entity, bloodstream), split)
             : _stomach.TryTransferSolution((stomachToUse.Value, stomachToUse.Value.Comp), split);
@@ -452,6 +453,11 @@ public sealed partial class IngestionSystem : EntitySystem
             _solutionContainer.TryAddSolution(solution.Value, split);
             return;
         }
+
+        // CMU14: alert only after the food or pill has actually transferred.
+        if (cmuSensitive != null)
+            _adminLogger.Add(LogType.Ingestion, LogImpact.Extreme,
+                $"{ToPrettyString(args.User):user} administered {cmuSensitive:reagent} to {ToPrettyString(entity):target} via {ToPrettyString(food):food}");
 
         if (!afterEv.Destroy)
         {
@@ -468,7 +474,8 @@ public sealed partial class IngestionSystem : EntitySystem
             return;
 
         // Tell the food that it's time to die.
-        var finishedEv = new FullyEatenEvent(args.User);
+        // CMU14: var finishedEv = new FullyEatenEvent(args.User);
+        var finishedEv = new FullyEatenEvent(args.User) { Eater = entity };
         RaiseLocalEvent(food, ref finishedEv);
 
         var eventArgs = new DestructionEventArgs();

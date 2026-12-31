@@ -1,6 +1,7 @@
 using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Linq;
 using System.Numerics;
+using Content.Server._RuMC14.Insurgency;
 using Content.Shared.Access.Systems;
 using Content.Shared.CMU14.Ambassador;
 using Content.Shared.CMU14.TacticalMap.Reconstruction;
@@ -127,9 +128,24 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
     private bool CanUse(EntityUid console, EntityUid actor) => !TerminatingOrDeleted(console) &&
         !TerminatingOrDeleted(actor) && (HasComp<TacticalMapUserComponent>(console)
             ? console == actor
-            : _access.IsAllowed(actor, console) && _interaction.InRangeUnobstructed(actor, console));
+            : _access.IsAllowed(actor, console) && _interaction.InRangeUnobstructed(actor, console) &&
+              CanUseCellMap(console, actor, false));
+
+    // CMU14 (RuMC): reconstruction must honor the same cell permissions as the classic map.
+    private bool CanUseCellMap(EntityUid source, EntityUid actor, bool write)
+    {
+        if (TryComp<TacticalMapUserComponent>(source, out var user))
+            return !write || !user.Clf || !EntityManager.System<InsurgentBoardSystem>().Active;
+        if (!TryComp<TacticalMapComputerComponent>(source, out var computer) ||
+            SharedTacticalMapSystem.NormalizeMapFaction(computer.Faction) != SharedTacticalMapSystem.ClfFaction)
+            return true;
+
+        var board = EntityManager.System<InsurgentBoardSystem>();
+        return !board.Active || (write ? board.CanWriteMap(source, actor) : board.CanReadMap(source, actor));
+    }
 
     private bool CanOrder(EntityUid console, EntityUid actor) => !HasComp<GhostComponent>(actor) && !HasComp<AmbassadorComponent>(actor) && CanUse(console, actor) &&
+        CanUseCellMap(console, actor, true) &&
         (TryComp<TacticalMapUserComponent>(console, out var user) ? user.CanDraw && (user.Marines || user.Xenos || user.Govfor || user.Opfor || user.Clf || user.WeYu) :
             TryComp<TacticalMapComputerComponent>(console, out var computer) &&
             HasDrawingFaction(SharedTacticalMapSystem.NormalizeMapFaction(computer.Faction)) &&
@@ -200,8 +216,9 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
     private CMUReconSnapshotMessage Snapshot(Survey survey, EntityUid actor, bool canOrder, bool includeCells)
     {
         var a = survey.Atlas;
-        var pos = _transform.GetWorldPosition(actor);
-        var operatorLevel = Array.IndexOf(a.Maps, Transform(actor).MapUid);
+        var positionSource = _tacticalMaps.GetMapPositionSource(actor);
+        var pos = _transform.GetWorldPosition(positionSource);
+        var operatorLevel = Array.IndexOf(a.Maps, Transform(positionSource).MapUid);
         return new CMUReconSnapshotMessage(survey.Generation, a.Origin, a.MinDepth, a.Maps.Length,
             includeCells ? a.Cells.ToArray() : [], Orders(survey).ToArray(), canOrder, a.Width, a.Height)
         {
