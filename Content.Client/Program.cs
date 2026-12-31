@@ -13,6 +13,9 @@ namespace Content.Client
                 MountOptions = new MountOptions(
                     dirMounts: new List<string> { "../../Content.CMU/Resources", "../../Content.RUMC/Resources" },
                     zipMounts: new List<string>()),
+#if !FULL_RELEASE // RuMC edit
+                Sandboxing = false, // RuMC edit: temporary until engine fix, sandbox loads Content.Shared twice
+#endif
             });
         }
     }
