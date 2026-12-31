@@ -15,6 +15,29 @@ public sealed partial class HitscanBasicDamageSystem
 {
     [Dependency] private SharedTransformSystem _cmuTransform = default!;
 
+    // Damage keeps the gun as Origin for wound and armor processing. Let observers
+    // identify the shooter of this specific ray, including a reflected shot.
+    private HitscanRaycastFiredData? _cmuImpact;
+
+    public EntityUid? CMUImpactShooter(EntityUid target, EntityUid gun)
+        => _cmuImpact is { } hit && hit.Gun == gun && hit.HitEntity == target ? hit.Shooter : null;
+
+    private bool CMUApplyRayDamage(in HitscanRaycastFiredData hit, EntityUid ray, DamageSpecifier damage,
+        int armorPiercing, out DamageSpecifier applied)
+    {
+        var previous = _cmuImpact;
+        try
+        {
+            _cmuImpact = hit;
+            return _damage.TryChangeDamage(hit.HitEntity!.Value, damage, out applied,
+                origin: hit.Gun, tool: CMUTool(ray), armorPiercing: armorPiercing);
+        }
+        finally
+        {
+            _cmuImpact = previous;
+        }
+    }
+
     /// <summary>
     /// The shot, when the armor system reads its armor piercing or the hit particles need to know it was a laser or
     /// other energy shot; otherwise none.

@@ -25,8 +25,7 @@ public sealed partial class HitscanBasicDamageSystem : EntitySystem
         // dmg = CMUApplyFalloff(ent, args.Data, dmg);
         // if(!_damage.TryChangeDamage(args.Data.HitEntity.Value, dmg, out var damageDealt, origin: args.Data.Gun, tool: CMUTool(ent)))
         var dmg = CMUHitDamage(ent, args.Data, ent.Comp.Damage, out var armorPiercing);
-        if (!_damage.TryChangeDamage(args.Data.HitEntity.Value, dmg, out var damageDealt,
-                origin: args.Data.Gun, tool: CMUTool(ent), armorPiercing: armorPiercing)) // CMU14 end
+        if (!CMUApplyRayDamage(args.Data, ent.Owner, dmg, armorPiercing, out var damageDealt)) // CMU14 end
             return;
 
         args.CMUDamage += damageDealt.GetTotal(); // CMU14
