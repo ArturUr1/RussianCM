@@ -1,7 +1,7 @@
 # CMU14: start disabled; configure and validate on a disposable database first.
 [rmc]
 discord_token = "" # Existing game bot token, stored locally. No separate account-link bot.
-discord_account_linking_required = true # Use false only for development without an account-link bot.
+discord_account_linking_required = false # Set to true to require a linked account before lobby entry.
 discord_account_linking_channel = "1563896614769131552" # Text channel containing the RuCM link button.
 
 [rucm.kaban]
