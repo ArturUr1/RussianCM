@@ -386,8 +386,6 @@
   id: BulletRifle556x45mmM16AP
   categories: [ HideSpawnMenu ]
   components:
-  - type: CMURicochetProjectile # CMU14
-    remaining: 3
   - type: Projectile
     damage:
       types:

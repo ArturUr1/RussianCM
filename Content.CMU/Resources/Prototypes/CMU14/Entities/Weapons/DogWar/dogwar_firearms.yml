@@ -191,8 +191,6 @@
   id: CMUBulletLMG12x30HEAP
   categories: [ HideSpawnMenu ]
   components:
-  - type: CMURicochetProjectile # CMU14
-    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -518,8 +516,6 @@
   id: CMUBulletRifle6x38AP
   categories: [ HideSpawnMenu ]
   components:
-  - type: CMURicochetProjectile # CMU14
-    remaining: 3
   - type: Projectile
     damage:
       types:

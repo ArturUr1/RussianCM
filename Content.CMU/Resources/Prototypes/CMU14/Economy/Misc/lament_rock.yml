@@ -47,7 +47,6 @@
   description: Your mining efforts were not in vain, you have struck gold- er, iron!
   suffix: Mining, Steel
   components:
-  - type: CMURicochetSurface
   - type: Sprite
     sprite: CMU14/Structures/Walls/steelore.rsi
   - type: Icon

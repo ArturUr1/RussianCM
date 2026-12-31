@@ -1,6 +1,5 @@
 - type: entity
-  id: CMUBaseMineableWall
-  abstract: true
+  id: mineablesolarisrock
   name: mineablerock
   parent: BaseWall
   placement:
@@ -43,11 +42,7 @@
     index: 0
     base: stone
 
-- type: entity
-  id: mineablesolarisrock
-  parent: CMUBaseMineableWall
-  components:
-  - type: CMURicochetSurface
+
 
 - type: entity
   id: mineablesolarisrocksteel

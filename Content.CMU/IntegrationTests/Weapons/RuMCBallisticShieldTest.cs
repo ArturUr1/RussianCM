@@ -53,27 +53,18 @@ public sealed class RuMCBallisticShieldTest : GameTest
 
     private float Damage(EntityUid uid) => Server.System<DamageableSystem>().GetTotalDamage(uid).Float();
 
-    private void Fire(float degrees, float damage = 40, bool bounce = false)
+    private void Fire(float degrees, float damage = 40, bool armorPiercing = false)
     {
         var forward = Server.System<SharedTransformSystem>().GetWorldRotation(_user).ToWorldVec();
         var direction = Angle.FromDegrees(degrees).RotateVec(-forward);
-        var bullet = SSpawnAtPosition(bounce ? "BulletRifle10x24mmAP" : "BulletRifle10x24mm",
+        var bullet = SSpawnAtPosition(armorPiercing ? "BulletRifle10x24mmAP" : "BulletRifle10x24mm",
             SComp<TransformComponent>(_user).Coordinates);
-        if (bounce)
-            SComp<CMURicochetProjectileComponent>(bullet).Chance = 1f;
         Server.System<SharedGunSystem>().ShootProjectile(bullet, direction, Vector2.Zero, null);
         var projectile = SComp<ProjectileComponent>(bullet);
         projectile.Damage *= damage / projectile.Damage.GetTotal().Float();
         var body = SComp<PhysicsComponent>(bullet);
         Server.System<SharedProjectileSystem>().ProjectileCollide((bullet, projectile, body), _user);
-        if (bounce)
-        {
-            Assert.That(Vector2.Dot(forward, body.LinearVelocity), Is.Positive);
-            Assert.That(projectile.ProjectileSpent, Is.False);
-            Assert.That(projectile.Damage.GetTotal().Float(), Is.EqualTo(damage / 2).Within(0.1));
-        }
-        else
-            Assert.That(projectile.ProjectileSpent, Is.True);
+        Assert.That(projectile.ProjectileSpent, Is.True);
         SEntMan.DeleteEntity(bullet);
     }
 
@@ -101,11 +92,11 @@ public sealed class RuMCBallisticShieldTest : GameTest
             Fire(0, 10);
             Fire(0, heavy ? 35 : 20);
             Assert.That(Damage(_shield), Is.Zero);
-            Fire(65, bounce: true);
-            Assert.That(Damage(_shield), Is.Zero);
+            Fire(65, armorPiercing: true);
+            Assert.That(Damage(_shield), Is.EqualTo(heavy ? 5 : 20).Within(0.1));
             Fire(-45);
             Assert.That(Damage(_user), Is.Zero);
-            Assert.That(Damage(_shield), Is.EqualTo(heavy ? 5 : 20).Within(0.1));
+            Assert.That(Damage(_shield), Is.EqualTo(heavy ? 10 : 40).Within(0.1));
             if (!heavy)
                 Server.System<SharedHandsSystem>().SwapHands(_user);
             Use();

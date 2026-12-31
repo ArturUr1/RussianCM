@@ -1716,7 +1716,7 @@
 
 - type: entity
   abstract: true
-  parent: CMUBaseMaterialWallInvincible # CMU14
+  parent: CMBaseWallInvincible
   id: CMUYautjaStructureHunterShuttleWindowBase
   components:
     - type: Occluder

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._RMC14.Projectiles;
 using Content.Shared._RMC14.Weapons.Ranged;
 using Content.Shared.CMU14.Particles;
 using Content.Shared.CMU14.Weapons.Shields;
@@ -10,6 +11,8 @@ namespace Content.Shared.Projectiles;
 
 public abstract partial class SharedProjectileSystem
 {
+    [Dependency] private RMCProjectileSystem _cmuProjectiles = default!;
+
     private static readonly SoundSpecifier ShieldImpact = new SoundCollectionSpecifier("MetalBulletImpact");
 
     // Skip contact altogether so a shot through the formation retains its range and penetration.
@@ -25,7 +28,7 @@ public abstract partial class SharedProjectileSystem
             if (!TryComp<RuMCBallisticShieldComponent>(item, out var shield) || !shield.Raised || shield.Broken)
                 continue;
 
-            if (!Exists(shooter) || TryComp<CMURicochetProjectileComponent>(uid, out var bounce) && bounce.LastSurface != null)
+            if (!Exists(shooter))
                 return false;
 
             var (position, rotation) = _transform.GetWorldPositionRotation(target);
@@ -60,12 +63,6 @@ public abstract partial class SharedProjectileSystem
             var incidence = -Vector2.Dot(velocity, normal) / speed;
             if (incidence <= 0 || incidence < MathF.Cos(shield.Arc * MathF.PI / 360f))
                 continue;
-
-            // The holder is the physical contact for penetrating rounds.
-            if (TryComp<CMURicochetProjectileComponent>(uid, out var bounce) &&
-                CanRicochet(uid, target, bounce) &&
-                incidence <= MathF.Sin(bounce.MaxAngle * MathF.PI / 180f))
-                return ApplyRicochet(projectile, target, bounce, velocity, Vector2.Reflect(velocity, normal));
 
             bullet.ProjectileSpent = true;
             Dirty(uid, bullet);

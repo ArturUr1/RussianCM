@@ -9,7 +9,6 @@
   parent: BaseWall
   id: BaseAsteroidRock
   components:
-  - type: CMURicochetSurface # CMU14
   - type: Transform
     noRot: true
   - type: IconSmooth
@@ -468,8 +467,7 @@
 # Rocks and ore veins
 - type: entity
   parent: [ BaseWall, StructureHealthWallWeak ]
-  id: CMUBaseMineralWall # CMU14: shared construction, independent of surface material
-  abstract: true
+  id: WallRock
   name: rock
   suffix: planetmap
   components:
@@ -499,13 +497,6 @@
   - type: MiningScannerViewable
   - type: Sprite
     sprite: Structures/Walls/stone-dirt.rsi
-
-# CMU14
-- type: entity
-  parent: CMUBaseMineralWall
-  id: WallRock
-  components:
-  - type: CMURicochetSurface # CMU14
 
 # Ore veins
 - type: entity
@@ -622,7 +613,7 @@
 #region Wall Rock (Snow)
 
 - type: entity
-  parent: CMUBaseMineralWall # CMU14
+  parent: WallRock
   id: WallRockSnow
   name: snowdrift
   components:
@@ -676,7 +667,7 @@
 #region Wall Rock (Sand)
 
 - type: entity
-  parent: CMUBaseMineralWall # CMU14
+  parent: WallRock
   id: WallRockSand
   name: sandstone
   components:

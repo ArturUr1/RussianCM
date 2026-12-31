@@ -398,8 +398,6 @@
   id: Bullet10x20mmAP
   categories: [ HideSpawnMenu ]
   components:
-  - type: CMURicochetProjectile # CMU14
-    remaining: 3
   - type: Projectile
     damage:
       types:
@@ -412,8 +410,6 @@
   id: RMCBullet10x20mmHEAP
   categories: [ HideSpawnMenu ]
   components:
-  - type: CMURicochetProjectile # CMU14
-    remaining: 3
   - type: Projectile
     damage:
       types:
