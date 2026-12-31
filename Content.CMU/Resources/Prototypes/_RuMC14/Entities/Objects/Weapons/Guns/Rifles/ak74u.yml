@@ -37,7 +37,7 @@
     - SemiAuto
     - FullAuto
     soundGunshot:
-      path: /Audio/_RuMC14/Weapons/Guns/Gunshots/ak.ogg
+      path: /Audio/_RMC14/Weapons/Guns/Gunshots/gun_ak4047.ogg
       params:
         volume: -4
   - type: RMCSelectiveFire
