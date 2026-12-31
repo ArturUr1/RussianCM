@@ -254,7 +254,7 @@
     actionId:
     toggleable: false
     enableOnEquip: false
-    canChangeMode: false
+    canChangeMode: true
     slotFlags: HEAD
     defaultState: Full
     green: false

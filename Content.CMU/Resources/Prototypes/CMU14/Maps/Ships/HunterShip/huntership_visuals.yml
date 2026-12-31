@@ -106,6 +106,7 @@
     - type: Mask
     - type: Tag
     - type: YautjaMask
+    - type: NightVisionItem # RuMC edit
     - type: ParasiteResistance
     - type: EyeProtection
     - type: PressureProtection

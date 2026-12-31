@@ -475,7 +475,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
         Dirty(item);
 
         if (item.Comp.User is { } activeUser && TryComp(activeUser, out NightVisionComponent? nightVision))
-            SetState((activeUser, nightVision), nextState);
+            SetState((activeUser, nightVision), nextState, item.Comp.IgnoreUserOnlyHalf); // RuMC edit
     }
 
     private static NightVisionState GetNextItemNightVisionState(NightVisionState current)
@@ -496,12 +496,12 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
         Dirty(ent);
     }
 
-    public void SetState(Entity<NightVisionComponent?> ent, NightVisionState state)
+    public void SetState(Entity<NightVisionComponent?> ent, NightVisionState state, bool ignoreOnlyHalf = false) // RuMC edit
     {
         if (!Resolve(ent, ref ent.Comp))
             return;
 
-        if (ent.Comp.OnlyHalf && state == NightVisionState.Full)
+        if (!ignoreOnlyHalf && ent.Comp.OnlyHalf && state == NightVisionState.Full) // RuMC edit
             state = NightVisionState.Half;
 
         if (ent.Comp.State == state)
