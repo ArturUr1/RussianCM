@@ -7,6 +7,7 @@ cmu-ahelp-when-now = Произошло сейчас
 cmu-ahelp-when-ago = { $minutes } мин. назад
 cmu-ahelp-new = Новое обращение
 cmu-ahelp-adding = №{ $id } · Дополнение к обращению
+cmu-ahelp-expired = №{ $id } · Срок дополнения истёк. Черновик сохранён.
 cmu-ahelp-closed = №{ $id } · Закрыто. Ввод откроет новое
 cmu-ahelp-need-reply = №{ $id } · Администратор ждёт вашего ответа
 cmu-ahelp-in-progress = №{ $id } · В работе

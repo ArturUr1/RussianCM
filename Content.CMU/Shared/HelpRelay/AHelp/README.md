@@ -16,7 +16,9 @@ notice. An urgent staff message can open AHelp. Reconnecting restores the curren
 and the public lines still in the channel history.
 
 After closure, check the outcome and explanation. Select **Follow up** before sending
-within five minutes to reopen the same ticket. A normal message opens a new ticket.
+within five minutes to reopen the same ticket. If the time expires while writing a
+follow-up, Enter keeps the draft. Select **New ticket** to send it as a new report.
+A normal message opens a new ticket.
 Reopening returns just that report to the queue, outside its previous incident.
 
 ## Staff

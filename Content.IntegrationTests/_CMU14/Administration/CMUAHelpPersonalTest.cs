@@ -63,6 +63,21 @@ public sealed class CMUAHelpPersonalTest : GameTest
             for (var i = 0; i < 4; i++)
                 frame(new FrameEventArgs(1f / 60));
             Assert.That(panel.Width, Is.LessThanOrEqualTo(width), "The explanation belongs in the scrollable history");
+            var followUp = Descendants(ui.WindowRoot).OfType<Button>().Single(b =>
+                b.VisibleInTree && b.Text == Robust.Shared.Localization.Loc.GetString("cmu-ahelp-follow-up"));
+            followUp.Pressed = true;
+            var draft = panel.FindControl<LineEdit>("SenderLineEdit");
+            draft.Text = "An additional detail";
+            var expired = player.FollowUp! with { ReopenUntilUtc = DateTime.UtcNow.AddSeconds(-1) };
+            player.ApplyPersonalTicket(new CMUPersonalTicketEvent(expired));
+            Assert.That(player.FollowUp, Is.EqualTo(expired), "Expiry must not switch a draft to a new ticket.");
+            Assert.That(panel.CMUFollowUpExpired, Is.True);
+            Assert.That(followUp.Visible, Is.True);
+            followUp.Pressed = false;
+            player.ApplyPersonalTicket(new CMUPersonalTicketEvent(expired));
+            Assert.That(panel.CMUFollowUpExpired, Is.False);
+            Assert.That(player.FollowUp, Is.Null);
+            Assert.That(draft.Text, Is.EqualTo("An additional detail"));
             player.Close();
             player.Receive(new SharedBwoinkSystem.BwoinkTextMessage(user, SharedBwoinkSystem.SystemUserId, "Closed"));
             Assert.That(player.IsOpen, Is.False);

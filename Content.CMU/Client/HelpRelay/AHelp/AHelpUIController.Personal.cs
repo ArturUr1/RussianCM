@@ -107,7 +107,6 @@ public sealed partial class UserAHelpUIHandler
             _when.AddItem(Loc.GetString("cmu-ahelp-when-ago", ("minutes", minutes)), minutes);
         _when.SelectId(0);
         _when.OnItemSelected += item => _when.SelectId(item.Id);
-        _followUp.ToolTip = Loc.GetString("cmu-ahelp-follow-up-hint", ("minutes", CMUTicketLimits.ReopenMinutes));
         _followUp.OnPressed += _ => RefreshStatus();
         header.AddChild(_when);
         header.AddChild(_followUp);
@@ -165,13 +164,20 @@ public sealed partial class UserAHelpUIHandler
     {
         var closed = _ticket?.Status == CMUTicketStatus.Closed;
         var followUp = closed && _ticket?.ReopenUntilUtc > DateTime.UtcNow;
-        _followUp.Visible = followUp;
-        if (!followUp)
-            _followUp.Pressed = false;
+        // Expiring a selected follow-up must never turn a draft into a new ticket on Enter.
+        // Keep the toggle available so the player can explicitly switch to a new report.
+        var expired = _followUp.Pressed && !followUp;
+        _followUp.Visible = followUp || expired;
+        _followUp.Text = Loc.GetString(expired ? "cmu-ahelp-new" : "cmu-ahelp-follow-up");
+        _followUp.ToolTip = expired ? Loc.GetString("cmu-ahelp-expired", ("id", _ticket?.Id ?? 0))
+            : Loc.GetString("cmu-ahelp-follow-up-hint", ("minutes", CMUTicketLimits.ReopenMinutes));
+        if (_chatPanel != null)
+            _chatPanel.CMUFollowUpExpired = expired;
         _when.Visible = _ticket == null || closed && !_followUp.Pressed;
         var key = _ticket switch
         {
             null => "cmu-ahelp-new",
+            { Status: CMUTicketStatus.Closed } when expired => "cmu-ahelp-expired",
             { Status: CMUTicketStatus.Closed } when _followUp.Pressed => "cmu-ahelp-adding",
             { Status: CMUTicketStatus.Closed } => "cmu-ahelp-closed",
             { WaitingForPlayer: true } => "cmu-ahelp-need-reply",

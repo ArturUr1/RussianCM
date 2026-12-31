@@ -7,6 +7,7 @@ cmu-ahelp-when-now = Happened just now
 cmu-ahelp-when-ago = { $minutes } min ago
 cmu-ahelp-new = New ticket
 cmu-ahelp-adding = #{ $id } · Adding details
+cmu-ahelp-expired = #{ $id } · Follow-up expired. Your draft is still here.
 cmu-ahelp-closed = #{ $id } · Closed. Sending opens a new ticket
 cmu-ahelp-need-reply = #{ $id } · Staff are waiting for your reply
 cmu-ahelp-in-progress = #{ $id } · In progress
