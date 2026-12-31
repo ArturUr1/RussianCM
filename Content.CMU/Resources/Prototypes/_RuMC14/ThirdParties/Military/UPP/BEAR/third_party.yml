@@ -14,8 +14,6 @@
 - type: thirdParty
   id: CHTORM_PMC_BEAR #ШТУРМ
   allegiance: UPP
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/chtorm_pmc_bear.ogg
   displayName: BEAR CHTORM
   announceAsSurvivors: true
   allowSavedCharacters: true
@@ -48,8 +46,6 @@
 - type: thirdParty
   id: GROZA_PMC_BEAR #ОБОРОНА
   allegiance: UPP
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/groza_pmc_bear.ogg
   displayName: BEAR GROZA
   announceAsSurvivors: true
   allowSavedCharacters: true
@@ -82,8 +78,6 @@
 - type: thirdParty
   id: SKALA_PMC_BEAR #СОПРОВОЖДЕНИЕ
   allegiance: UPP
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/skala_pmc_bear.ogg
   displayName: BEAR SKALA
   announceAsSurvivors: true
   allowSavedCharacters: true

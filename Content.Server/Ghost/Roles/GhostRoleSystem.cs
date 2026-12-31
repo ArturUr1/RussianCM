@@ -42,15 +42,11 @@ using Robust.Shared.Random;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
-using Robust.Shared.Audio;
-using Robust.Shared.Audio.Systems;
-
 namespace Content.Server.Ghost.Roles;
 
 [UsedImplicitly]
 public sealed partial class GhostRoleSystem : EntitySystem
 {
-    [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private JobWhitelistManager _jobWhitelist = default!;
     [Dependency] private IBanManager _ban = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -723,9 +719,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
             }
         }
 
-        if (role.Comp.JoinSound is { } sound)
-            _audio.PlayGlobal(sound, player);
-
         CloseEui(player);
         return true;
     }
@@ -1120,11 +1113,6 @@ public sealed partial class GhostRoleSystem : EntitySystem
             Category = VerbCategory.SelectType,
             Act = () => SetMode(uid, prototype, verbText, component, userUid)
         };
-    }
-
-    internal static void SetJoinSound(GhostRoleComponent role, SoundSpecifier sound)
-    {
-        role.JoinSound = sound;
     }
 
     public void SetMode(EntityUid uid, GhostRolePrototype prototype, string verbText, GhostRoleMobSpawnerComponent? component, EntityUid? userUid = null)

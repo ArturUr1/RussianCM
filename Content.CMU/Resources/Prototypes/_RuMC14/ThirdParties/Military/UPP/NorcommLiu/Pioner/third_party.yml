@@ -13,8 +13,6 @@
 
 - type: thirdParty
   id: Hephaestus
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/hephaestus.ogg
   announceAsSurvivors: true
   partyspawn: HephaestusSpawn
   whitelistedGamemodes:
@@ -42,8 +40,6 @@
 
 - type: thirdParty
   id: Hippocrates
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/hippocrates.ogg
   announceAsSurvivors: true
   partyspawn: HippocratesSpawn
   whitelistedGamemodes:
@@ -71,8 +67,6 @@
 
 - type: thirdParty
   id: Hoplite
-  joinSound:
-    path: /Audio/_RuMC14/Music/UPP/hoplite.ogg
   announceAsSurvivors: true
   partyspawn: HopliteSpawn
   whitelistedGamemodes:

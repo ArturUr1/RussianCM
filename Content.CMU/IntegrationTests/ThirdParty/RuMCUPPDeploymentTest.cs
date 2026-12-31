@@ -1,10 +1,8 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
-using Content.Server.CMU14.Ops.ThirdParty;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Humanoid.Components;
 using Content.Shared.CMU14.Threats;
-using Robust.Shared.Audio;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -14,15 +12,10 @@ namespace Content.IntegrationTests.CMU14.ThirdParty;
 public sealed class RuMCUPPDeploymentTest : GameTest
 {
     [Test]
-    public async Task PartySelectsIntroEvenForSharedRoles()
+    public async Task UnionPartyMembersCanBeClaimedAsGhostRoles()
     {
-        var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
         {
-            var parties = Server.System<ThirdPartySystem>();
-            var member = SSpawnAtPosition("CMMobHuman", map.GridCoords);
-            var role = SEntMan.EnsureComponent<GhostRoleComponent>(member);
-            Assert.That(role.JoinSound, Is.Null);
             foreach (var id in new[]
                      {
                          "CHTORM_PMC_BEAR", "GROZA_PMC_BEAR", "SKALA_PMC_BEAR", "Moskva", "Zvezda",
@@ -31,15 +24,12 @@ public sealed class RuMCUPPDeploymentTest : GameTest
             {
                 var party = Server.ProtoMan.Index<ThirdPartyPrototype>(id);
                 var spawn = Server.ProtoMan.Index(party.PartySpawn);
+                Assert.That(spawn.LeadersToSpawn.Count + spawn.GruntsToSpawn.Count, Is.Positive, id);
                 foreach (var body in spawn.LeadersToSpawn.Keys.Concat(spawn.GruntsToSpawn.Keys))
                 {
                     var prototype = Server.ProtoMan.Index<EntityPrototype>(body);
                     Assert.That(prototype.TryComp<GhostRoleComponent>(out _, SEntMan.ComponentFactory), Is.True, body);
                 }
-
-                parties.ConfigurePartyRole(member, party, false);
-                var intro = role.JoinSound as SoundPathSpecifier;
-                Assert.That(intro?.Path.ToString(), Is.EqualTo($"/Audio/_RuMC14/Music/UPP/{id.ToLowerInvariant()}.ogg"));
             }
         });
     }
