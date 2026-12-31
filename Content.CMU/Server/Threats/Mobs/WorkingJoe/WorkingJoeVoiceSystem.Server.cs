@@ -51,10 +51,26 @@ public sealed partial class WorkingJoeVoiceSystem : EntitySystem
         args.Handled = true;
     }
 
+    // RuMC edit start: NPCs and default requests prefer the Russian recording.
     private void OnPlayLine(Entity<WorkingJoeVoiceComponent> ent, ref WorkingJoePlayLineMessage args)
     {
-        if (!_proto.TryIndex(args.EmoteId, out EmotePrototype? emote))
-            return;
+        if (args.Actor == ent.Owner)
+            TryPlayLine(ent, args.EmoteId, args.English);
+    }
+
+    public bool TryPlayLine(Entity<WorkingJoeVoiceComponent> ent, ProtoId<EmotePrototype> id, bool english = false)
+    {
+        if (!_proto.TryIndex(id, out var emote) || emote.Whitelist?.Tags?.Contains(ent.Comp.VoiceTag) != true)
+            return false;
+
+        if (english || !_proto.Index(WorkingJoeVoiceComponent.RussianSounds).Sounds.TryGetValue(id, out var sound))
+        {
+            var collection = ent.Comp.SoundPrefix + emote.ID;
+            if (!_proto.HasIndex<SoundCollectionPrototype>(collection))
+                return false;
+
+            sound = new SoundCollectionSpecifier(collection);
+        }
 
         if (emote.ChatMessages.Count > 0)
         {
@@ -66,10 +82,10 @@ public sealed partial class WorkingJoeVoiceSystem : EntitySystem
                 nameOverride: null);
         }
 
-        string soundId = ent.Comp.SoundPrefix + args.EmoteId;
-        var sound = new SoundCollectionSpecifier(soundId);
         _audio.PlayPvs(sound, ent.Owner);
+        return true;
     }
+    // RuMC edit end
 
     private void OnMobStateChanged(Entity<WorkingJoeVoiceComponent> ent, ref MobStateChangedEvent args)
     {

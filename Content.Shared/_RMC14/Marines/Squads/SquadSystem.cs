@@ -1,4 +1,5 @@
 using Content.Shared.CMU14.Intel; // CMU14
+using Content.Shared.CMU14.Threats.Mobs.CLF; // CMU14 (RuMC)
 using System.Collections.Immutable;
 using System.Linq;
 using Content.Shared._RMC14.Admin;
@@ -11,6 +12,7 @@ using Content.Shared._RMC14.Pointing;
 using Content.Shared._RMC14.Recommendation;
 using Content.Shared._RMC14.Roles;
 using Content.Shared._RMC14.Tracker;
+using Content.Shared._RuMC14.Insurgency; // CMU14 (RuMC)
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Chat;
@@ -281,10 +283,9 @@ public sealed partial class SquadSystem : EntitySystem
 
     private void OnSquadLeaderGetMarineIcon(Entity<SquadLeaderComponent> ent, ref GetMarineIconEvent args)
     {
-        // cmu edit start: auxiliary squad leaders keep their job icon
-        if (HasComp<CMUKeepJobIconComponent>(ent))
+        // CMU14 (RuMC): cell commanders use the squad compass without the marine leader badge.
+        if (HasComp<CMUKeepJobIconComponent>(ent) || HasComp<RuMCCellCommanderComponent>(ent))
             return;
-        // cmu edit end
 
         args.Icon = ent.Comp.Icon;
     }
@@ -562,16 +563,20 @@ public sealed partial class SquadSystem : EntitySystem
         member.BlacklistedSquadArmor = team.Comp.BlacklistedSquadArmor;
         Dirty(marine, member);
 
-        var grant = EnsureComp<SquadGrantAccessComponent>(marine);
-        grant.AccessLevels = team.Comp.AccessLevels;
+        // RuMC: joining the cell must not expose an insurgent on their civilian ID.
+        if (team.Comp.Group != "CLF")
+        {
+            var grant = EnsureComp<SquadGrantAccessComponent>(marine);
+            grant.AccessLevels = team.Comp.AccessLevels;
 
-        if (_prototypes.TryIndex(job, out var jobProto))
-            grant.RoleName = $"{Name(team)} {jobProto.LocalizedName}";
-        else if (_mind.TryGetMind(marine, out var mindId, out _)
-            && _job.MindTryGetJobName(mindId, out var name))
-            MarineSetTitle(marine, $"{Name(team)} {name}");
+            if (_prototypes.TryIndex(job, out var jobProto))
+                grant.RoleName = $"{Name(team)} {jobProto.LocalizedName}";
+            else if (_mind.TryGetMind(marine, out var mindId, out _)
+                && _job.MindTryGetJobName(mindId, out var name))
+                MarineSetTitle(marine, $"{Name(team)} {name}");
 
-        Dirty(marine, grant);
+            Dirty(marine, grant);
+        }
 
         team.Comp.Members.Add(marine);
         if (role != null)
@@ -594,6 +599,9 @@ public sealed partial class SquadSystem : EntitySystem
 
         if (Prototype(team)?.ID is { } squadProto)
             _appearance.SetData(marine, SquadVisuals.Squad, squadProto);
+
+        if (team.Comp.Group == "CLF") // RuMC: keep civilian gear, keys and credentials.
+            return;
 
         UpdateSquadTitle(marine);
 
@@ -727,6 +735,10 @@ public sealed partial class SquadSystem : EntitySystem
 
     public void MarineSetTitle(EntityUid marine, string title)
     {
+        // RuMC: vendors and skill pamphlets can refresh the title long after joining the cell.
+        if (TryGetMemberSquad(marine, out var squad) && squad.Comp.Group == "CLF")
+            return;
+
         foreach (var item in _inventory.GetHandOrInventoryEntities(marine))
         {
             if (TryComp(item, out IdCardComponent? idCard))
@@ -1029,7 +1041,8 @@ public sealed partial class SquadSystem : EntitySystem
     {
         color = default;
 
-        if (EntityManager.IsUndercover(entity)) // CMU14: hide squad colors in speech
+        // CMU14 / RuMC: both local speech bubbles and chat names must preserve civilian cover.
+        if (EntityManager.IsUndercover(entity) || HasComp<CLFMemberComponent>(entity))
             return false;
 
         if (!TryComp(entity, out SquadMemberComponent? comp))
