@@ -1,14 +1,19 @@
 using Content.Server.CMU14.Dropship;
 using Content.Server.CMU14.Fob;
+using Content.Server.CMU14.Medical.Anatomy.BodyParts;
 using Content.Server.CMU14.Threats.Rules;
+using Content.Server.Destructible;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Evacuation;
 using Content.Shared._RMC14.Xenonids.Evolution;
 using Content.Shared._RMC14.Xenonids.Hive;
 using Content.Shared.CMU14.Fob;
-using Content.Shared.CMU14.Mobs;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.NPC.Components;
+using Content.Shared.Weapons.Hitscan.Systems;
 using Robust.Shared.Player;
 
 namespace Content.Server._RuMC14.DistressTelemetry;
@@ -16,7 +21,12 @@ namespace Content.Server._RuMC14.DistressTelemetry;
 // CMU14: RuCM Distress Signal telemetry.
 public sealed partial class DistressTelemetrySystem
 {
+    [Dependency] private HitscanBasicDamageSystem _hitscan = default!;
     [Dependency] private SharedDropshipSystem _evtDropships = default!;
+
+    // Robust requires the same order for all of a system's subscriptions to DamageChangedEvent.
+    private static readonly Type[] DamageObservationOrder =
+        [typeof(BodyPartHealthSystem), typeof(MobThresholdSystem), typeof(DestructibleSystem)];
 
     private bool _evtLanded;
     private bool _evtHijackStarted;
@@ -25,7 +35,9 @@ public sealed partial class DistressTelemetrySystem
     private void InitializeEvents()
     {
         SubscribeLocalEvent<DropshipLandedOnPlanetEvent>(OnPlanetLanding);
-        SubscribeLocalEvent<CMUMobDamageChangedEvent>(OnMobDamage);
+        // A single lethal hit can synchronously close the round in a damage handler.
+        // Observe the applied delta before either the limb or threshold path can kill the target.
+        SubscribeLocalEvent<NpcFactionMemberComponent, DamageChangedEvent>(OnMobDamage, before: DamageObservationOrder);
         // BeginTrial attaches this component to the network before its first notification.
         SubscribeLocalEvent<CMUFobTrialComponent, CMUFobReserveChangedEvent>(OnFobReserve);
         SubscribeLocalEvent<XenoHiveQueenChangedEvent>(OnQueenChanged);
@@ -67,33 +79,54 @@ public sealed partial class DistressTelemetrySystem
         }
     }
 
-    private void OnMobDamage(ref CMUMobDamageChangedEvent ev)
-    {
-        if (!IsTracking || !ev.Args.DamageIncreased || ev.Args.Origin is not { } attacker
-            || ev.Mob.Owner == attacker || ev.Args.DamageDelta == null)
-            return;
+    internal readonly record struct CombatHit(EntityUid Attacker, EntityUid? Tool, bool TargetGovfor, bool SourceGovfor);
 
-        var victim = ev.Mob.Owner;
+    internal CombatHit? ResolveCombatHit(EntityUid victim, in DamageChangedEvent ev)
+    {
+        if (!ev.DamageIncreased || ev.Origin is not { } origin || ev.DamageDelta == null
+            || !TryComp<MobStateComponent>(victim, out var mob)
+            || mob.CurrentState is not (MobState.Alive or MobState.Critical))
+            return null;
+
         var targetGovfor = IsTelemetryGovfor(victim);
         if (!targetGovfor && !IsTelemetryXeno(victim))
-            return;
+            return null;
 
-        // Count applied positive changes in FixedPoint2 hundredths. Healing and unassigned
-        // environmental damage cannot establish contact between the two combatants.
+        // For hitscan, the gun is the origin and the transient beam may be the tool.
+        var shooter = _hitscan.CMUImpactShooter(victim, origin);
+        var attacker = shooter ?? origin;
+        if (attacker == victim)
+            return null;
+
         var sourceGovfor = IsTelemetryGovfor(attacker);
         if (!sourceGovfor && (!targetGovfor || !IsTelemetryXeno(attacker)))
+            return null;
+
+        return new CombatHit(attacker, shooter != null ? origin : ev.Tool, targetGovfor, sourceGovfor);
+    }
+
+    private void OnMobDamage(Entity<NpcFactionMemberComponent> target, ref DamageChangedEvent ev)
+    {
+        var victim = target.Owner;
+        if (!IsTracking || ev.DamageDelta == null || ResolveCombatHit(victim, ev) is not { } hit)
             return;
 
-        foreach (var change in ev.Args.DamageDelta.DamageDict.Values)
+        long cents = 0;
+        foreach (var change in ev.DamageDelta.DamageDict.Values)
         {
-            if (change > 0)
-                Count(targetGovfor
-                    ? (sourceGovfor ? "friendly_damage_cents" : "xeno_damage_cents")
-                    : "govfor_damage_cents", change.Value);
+            if (change <= 0)
+                continue;
+
+            cents += change.Value;
+            Count(hit.TargetGovfor
+                ? (hit.SourceGovfor ? "friendly_damage_cents" : "xeno_damage_cents")
+                : "govfor_damage_cents", change.Value);
         }
 
-        if (targetGovfor != sourceGovfor)
-            Mark("first_contact");
+        if (hit.TargetGovfor == hit.SourceGovfor || cents == 0)
+            return;
+
+        Mark("first_contact");
     }
 
     private void OnFobReserve(Entity<CMUFobTrialComponent> network, ref CMUFobReserveChangedEvent ev)

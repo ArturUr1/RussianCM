@@ -33,7 +33,7 @@ public sealed partial class DistressTelemetrySystem : EntitySystem
     private TimeSpan _start;
     private TimeSpan _next;
     private Task _checkpoint = Task.CompletedTask;
-    private bool IsTracking => _series != null;
+    private bool IsTracking => _series != null && _ticker.RunLevel == GameRunLevel.InRound;
     private int Seconds => Math.Max(0, (int) (_timing.CurTime - _start).TotalSeconds);
 
     public override void Initialize()
