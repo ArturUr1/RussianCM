@@ -89,8 +89,10 @@ public sealed partial class AddJobsRuleSystem : GameRuleSystem<AddJobsRuleCompon
             }
         }
 
-        // If the platoon has a jobSlotOverride, use ONLY those jobs and skip all other job logic
-        if (platoon != null && platoon.JobSlotOverride.Count > 0)
+        // The extra Insurgency rule sets fixed colony mob slots only. Running station
+        // scaling here would apply population bonuses to previously added jobs again.
+        var mobJobsOnly = component.Jobs is { Count: > 0 } jobs && jobs.Keys.All(IsCMUMobJob);
+        if (!mobJobsOnly && platoon != null && platoon.JobSlotOverride.Count > 0)
         {
             var jobsToAdd = new Dictionary<ProtoId<JobPrototype>, int>();
             var team = component.ShipFaction != null && component.ShipFaction.Equals("opfor", StringComparison.OrdinalIgnoreCase)
@@ -145,7 +147,7 @@ public sealed partial class AddJobsRuleSystem : GameRuleSystem<AddJobsRuleCompon
                     protoMgr.TryIndex<JobScalePrototype>(planet.JobScalingIns.Value, out scaleDef);
             }
 
-            if (scaleDef != null)
+            if (!mobJobsOnly && scaleDef != null)
             {
                 component.Jobs ??= new Dictionary<ProtoId<JobPrototype>, int>();
 
