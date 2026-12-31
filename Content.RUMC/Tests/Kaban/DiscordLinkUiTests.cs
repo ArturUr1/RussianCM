@@ -37,6 +37,10 @@ namespace Content.IntegrationTests._RuCM.Kaban;
 
 public sealed class DiscordAdmissionMessageTests
 {
+    [Test]
+    public void DiscordLinkingIsOptionalByDefault()
+        => Assert.That(DiscordLinkingCVars.Required.DefaultValue, Is.False);
+
     [TestCase("", 1564779316913373194UL)]
     [TestCase("https://example.com/123", 1564779316913373194UL)]
     [TestCase("https://discord.com/channels/1/2/3", 1564779316913373194UL)]

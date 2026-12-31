@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/31/2026 08:05:00
-  entityCount: 89194
+  entityCount: 89196
 maps:
 - 1
 grids:
@@ -69744,6 +69744,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 26.097935,-23.63923
+- proto: CMUVMarkerGovforLoadoutVendor
+  entities:
+  - uid: 89195
+    components:
+    - type: Transform
+      parent: 1
+      pos: -54.5,-218.5
 - proto: CMUWallLamentRockDark
   entities:
   - uid: 3
@@ -505207,6 +505214,13 @@ entities:
     - type: Transform
       parent: 1
       pos: -42.5,-230.5
+- proto: VMarkerGovforRifleman
+  entities:
+  - uid: 89196
+    components:
+    - type: Transform
+      parent: 1
+      pos: -54.5,-216.5
 - proto: VMarkerGovforsectionSergeant
   entities:
   - uid: 47194
