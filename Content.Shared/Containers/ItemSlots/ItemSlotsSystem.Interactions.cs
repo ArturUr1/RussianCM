@@ -98,6 +98,7 @@ public sealed partial class ItemSlotsSystem
             return;
         }
 
+        // RuMC edit start
         slots.Sort(SortEmpty);
 
         // CMU14: a detached heavy weapon uses the same belt delay as its mount.
@@ -109,6 +110,7 @@ public sealed partial class ItemSlotsSystem
 
         if (!_handsSystem.TryDrop(args.User, args.Used))
             return;
+        // RuMC edit end
 
         foreach (var slot in slots)
         {

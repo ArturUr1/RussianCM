@@ -69,12 +69,14 @@ public sealed partial class RandomHumanoidAppearanceSystem : EntitySystem
                 .WithVoice(species.DefaultSoundsBySex[(int) sex]);
         }
 
+        // RuMC edit start
         var palette = whitelist.AlternateSkinChance > 0
             ? whitelist.SkinPalette(_random.NextFloat())
             : whitelist.AllowedSkinColorsHex;
         if (palette is { Count: > 0 })
         {
             var skin = Color.FromHex(_random.Pick(palette));
+        // RuMC edit end
             if (ProtoMan.TryIndex<SpeciesPrototype>(profile.Species, out var skinSpecies) &&
                 ProtoMan.TryIndex(skinSpecies.SkinColoration, out var coloration))
             {

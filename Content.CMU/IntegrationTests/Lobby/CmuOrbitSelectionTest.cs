@@ -155,6 +155,7 @@ public sealed class CmuOrbitSelectionTest : GameTest
             });
 
             await CheckChange(() => console.ExecuteCommand("setopfor BEAR"), orbit =>
+            // RuMC edit start
             {
                 Assert.That(orbit.Opfor.PlatoonId, Is.EqualTo("BEAR"));
                 Assert.That(orbit.Opfor.PlatoonName, Is.Not.Null.And.Not.Empty);
@@ -163,6 +164,7 @@ public sealed class CmuOrbitSelectionTest : GameTest
 
             // A hidden platoon must clear both the visible unit and the previous ship.
             await CheckChange(() => console.ExecuteCommand("setopfor ProdigySF"), orbit =>
+            // RuMC edit end
             {
                 Assert.That(orbit.Opfor, Is.EqualTo(new LobbyOrbitSide()));
                 Assert.That(Field(opShip), Is.EqualTo(none));

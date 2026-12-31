@@ -1,6 +1,6 @@
 using Content.Shared.CMU14.Allegiance;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array; // RuMC edit
 using Content.Shared.NPC.Prototypes;
 using Robust.Shared.Utility;
 using Content.Shared._RMC14.Language.Prototypes;
@@ -11,6 +11,7 @@ using Content.Shared.Roles;
 namespace Content.Shared.CMU14.util;
 
 [Prototype]
+// RuMC edit start
 public sealed partial class PlatoonPrototype : IPrototype, IInheritingPrototype
 {
     [ParentDataField(typeof(AbstractPrototypeIdArraySerializer<PlatoonPrototype>))]
@@ -19,6 +20,7 @@ public sealed partial class PlatoonPrototype : IPrototype, IInheritingPrototype
     [NeverPushInheritance]
     [AbstractDataField]
     public bool Abstract { get; private set; }
+// RuMC edit end
 
     [IdDataField]
     public string ID { get; private set; } = default!;

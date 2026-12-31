@@ -27,13 +27,13 @@ public sealed partial class YautjaArmorStackSystem : EntitySystem
         var slots = _inventory.GetSlotEnumerator(ent.Owner, args.TargetSlots);
         while (slots.MoveNext(out var slot))
         {
-            if (slot.ContainedEntity is not { } item || !TryComp(item, out CMArmorComponent? piece) ||
+            if (slot.ContainedEntity is not { } item || !TryComp(item, out CMArmorComponent? piece) || // RuMC edit
                 !_armor.AppliesTo(piece, args.TargetPart, args.TargetZone))
             {
                 continue;
             }
 
-            var physical = _armor.PhysicalArmor((item, piece), args.TargetPart, args.TargetZone);
+            var physical = _armor.PhysicalArmor((item, piece), args.TargetPart, args.TargetZone); // RuMC edit
             Track(physical.Melee, ref meleeSum, ref meleeBest);
             Track(physical.Bullet, ref bulletSum, ref bulletBest);
             Track(piece.Bio, ref bioSum, ref bioBest);

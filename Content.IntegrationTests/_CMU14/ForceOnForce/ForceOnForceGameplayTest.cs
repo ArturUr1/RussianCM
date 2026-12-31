@@ -362,7 +362,7 @@ public sealed class ForceOnForceGameplayTest : GameTest
 
     [TestCase("govfor", "opfor", "USCM", "UPP", "CMJumpsuitXOFormal", "AU14FatiguesUPP")]
     [TestCase("opfor", "govfor", "UPP", "USCM", "AU14ServiceFatiguesUPP", "AU14CamoUSCMFatigues")]
-    [TestCase("opfor", "govfor", "BEAR", "USCM", "RuMCUniformBEAR", "AU14CamoUSCMFatigues")]
+    [TestCase("opfor", "govfor", "BEAR", "USCM", "RuMCUniformBEAR", "AU14CamoUSCMFatigues")] // RuMC edit
     [TestCase("govfor", "opfor", "BEAR", "USCM", "RuMCUniformBEAR_Black", "AU14DesertFatigues")]
     [TestCase("govfor", "opfor", "USCM", "BEAR", "AU14DesertFatigues", "RuMCUniformBEAR_Gray")]
     public async Task UniformMarkerRecognizesVendorStockOnTheClient(

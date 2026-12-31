@@ -24,7 +24,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
 
     private readonly Dictionary<DropshipButton, string> _destinations = new();
     private NetEntity? _selected;
-    private bool? _flyByExitsOpen;
+    private bool? _flyByExitsOpen; // RuMC edit
     private bool _tacticalLandActive;
     private bool _tacticalHoverActive;
 
@@ -43,6 +43,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
     {
         OpenWindow();
 
+        // RuMC edit start
         _flyByExitsOpen = (state as DropshipNavigationTravellingBuiState)?.FlyByExitsOpen;
         if (_window != null)
         {
@@ -55,6 +56,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
                 null => "Lock All Doors Open",
             };
         }
+        // RuMC edit end
 
         switch (state)
         {
@@ -123,6 +125,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
 
         _window.LockdownButton.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.None));
         // cmu edit start
+        // RuMC edit start
         _window.CMULockDoorsOpenButton.Button.OnPressed += _ =>
         {
             if (_flyByExitsOpen is { } open)
@@ -130,6 +133,7 @@ public sealed partial class DropshipNavigationBui : BoundUserInterface
             else
                 SendPredictedMessage(new CMUDropshipLockDoorsOpenMsg());
         };
+        // RuMC edit end
         // cmu edit end
         _window.LockdownButtonAft.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Aft));
         _window.LockdownButtonPort.Button.OnPressed += _ => SendPredictedMessage(new DropshipLockdownMsg(DoorLocation.Port));

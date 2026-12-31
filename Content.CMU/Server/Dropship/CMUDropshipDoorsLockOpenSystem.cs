@@ -45,6 +45,7 @@ public sealed class CMUDropshipDoorsLockOpenSystem : EntitySystem
             return;
 
         ent.Comp.LastUsed = now;
+        // RuMC edit start
         OpenDoors(grid, false);
     }
 
@@ -53,6 +54,7 @@ public sealed class CMUDropshipDoorsLockOpenSystem : EntitySystem
 
     internal void OpenDoors(EntityUid grid, bool exitsOnly)
     {
+        // RuMC edit end
 
         TryComp(grid, out MohawkMechanismsComponent? mechanisms);
         _doors.Clear();
@@ -60,10 +62,12 @@ public sealed class CMUDropshipDoorsLockOpenSystem : EntitySystem
         var children = Transform(grid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
+            // RuMC edit start
             if (TryComp<DockingComponent>(child, out var dock) &&
                 TryComp(child, out DoorBoltComponent? bolt) &&
                 TryComp(child, out DoorComponent? door) &&
                 (!exitsOnly || IsFlyByExit(dock, door)))
+            // RuMC edit end
             {
                 _doors.Add((child, door));
                 _bolts.Add(bolt);

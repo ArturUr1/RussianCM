@@ -47,6 +47,7 @@ namespace Content.Server.Humanoid.Components
         [DataField]
         public List<string>? AllowedSkinColorsHex;
 
+        // RuMC edit start
         /// <summary>Optional second palette, rolled once per generated character.</summary>
         [DataField]
         public List<string>? AlternateSkinColorsHex;
@@ -58,6 +59,7 @@ namespace Content.Server.Humanoid.Components
             AlternateSkinColorsHex is { Count: > 0 } && roll < AlternateSkinChance
                 ? AlternateSkinColorsHex
                 : AllowedSkinColorsHex;
+        // RuMC edit end
 
         [DataField]
         public int? Age;

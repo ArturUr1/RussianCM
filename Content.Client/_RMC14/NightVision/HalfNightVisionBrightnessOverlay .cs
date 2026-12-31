@@ -4,7 +4,7 @@ using Robust.Shared.Maths;
 
 namespace Content.Client._RMC14.NightVision;
 
-public sealed class HalfNightVisionBrightnessOverlay(float brightness = 0.45f) : Overlay
+public sealed class HalfNightVisionBrightnessOverlay(float brightness = 0.45f) : Overlay // RuMC edit
 {
     public override OverlaySpace Space => OverlaySpace.BeforeLighting;
 
@@ -14,7 +14,7 @@ public sealed class HalfNightVisionBrightnessOverlay(float brightness = 0.45f) :
             return;
 
         var worldBounds = args.WorldAABB;
-        var brightnessColor = new Color(brightness, brightness, brightness, 1.0f);
+        var brightnessColor = new Color(brightness, brightness, brightness, 1.0f); // RuMC edit
 
         worldHandle.DrawRect(worldBounds, brightnessColor);
     }

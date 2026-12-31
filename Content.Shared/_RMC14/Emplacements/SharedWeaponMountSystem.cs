@@ -148,6 +148,7 @@ public abstract partial class SharedWeaponMountSystem : EntitySystem
             _slots.TryGetSlot(ent.Comp.MountedEntity.Value, MagazineKey, out var itemSlot) &&
             TryComp(args.Used, out BallisticAmmoProviderComponent? ballistic))
         {
+            // RuMC edit start
             if (args.Handled || !TryComp(args.User, out HandsComponent? hands) ||
                 !_slots.CanInsert(ent.Comp.MountedEntity.Value, itemSlot, args.Used, args.User, true))
                 return;
@@ -160,6 +161,7 @@ public abstract partial class SharedWeaponMountSystem : EntitySystem
             }
 
             if (!_hands.TryDrop(args.User, args.Used))
+            // RuMC edit end
                 return;
 
             if (itemSlot.Item != null)

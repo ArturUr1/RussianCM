@@ -71,6 +71,7 @@ public sealed partial class CMUFlagAuraSystem : EntitySystem
         InitializeReinforcements();
     }
 
+    // RuMC edit start
     public bool IsHostilePlantedFlag(EntityUid flag, EntityUid user,
         HashSet<EntProtoId<IFFFactionComponent>> userFactions)
     {
@@ -95,6 +96,7 @@ public sealed partial class CMUFlagAuraSystem : EntitySystem
         return (_rallied.Count > 0 || reinforcements != null) &&
                !ShouldRally(user, userFactions, _rallied, reinforcements);
     }
+    // RuMC edit end
 
     private void OnGotEquippedHand(Entity<CMUFlagAuraComponent> ent, ref GotEquippedHandEvent args)
     {

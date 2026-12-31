@@ -17,7 +17,7 @@ public sealed partial class NightVisionFilterOverlay : Overlay
     [Dependency] private IConfigurationManager _config = default!;
 
     private static readonly ProtoId<ShaderPrototype> ShaderId = "RMCNightVision";
-    private static readonly ProtoId<ShaderPrototype> CircularShaderId = "RuMCCircularNightVision"; // CMU14
+    private static readonly ProtoId<ShaderPrototype> CircularShaderId = "RuMCCircularNightVision"; // RuMC edit
 
     private readonly ShaderInstance _shader;
 
@@ -41,6 +41,7 @@ public sealed partial class NightVisionFilterOverlay : Overlay
         var handle = args.WorldHandle;
         if (nightVision.Green && ScreenTexture != null)
         {
+            // RuMC edit start
             // CMU14: use the actual viewport aspect for circular optics.
             var shader = _shader;
             if (nightVision.Optics is CMUNightVisionOptics.Circular or CMUNightVisionOptics.LifeOutline)
@@ -52,18 +53,21 @@ public sealed partial class NightVisionFilterOverlay : Overlay
                 shader.SetParameter("aspect", (float) size.X / Math.Max(1, size.Y));
             }
             shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
+            // RuMC edit end
 
             var colorVal = _config.GetCVar(RMCCVars.RMCNightVisionColor);
             var color = nightVision.Tint ?? ((NightVisionColor) colorVal).ToColor();
+            // RuMC edit start
             shader.SetParameter("nv_color", new Vector3(color.R, color.G, color.B));
             shader.SetParameter("noise_strength", nightVision.NoiseStrength);
             shader.SetParameter("vignette_strength", nightVision.VignetteStrength);
 
             handle.UseShader(shader);
+            // RuMC edit end
             handle.DrawRect(args.WorldBounds, Color.White);
             handle.UseShader(null);
         }
     }
 
-    private ShaderInstance? _circular; // CMU14
+    private ShaderInstance? _circular; // RuMC edit
 }

@@ -87,11 +87,13 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
     private void Off()
     {
         _overlay.RemoveOverlay<NightVisionOverlay>();
+        // RuMC edit start
         if (_overlay.TryGetOverlay<NightVisionFilterOverlay>(out var filter))
         {
             _overlay.RemoveOverlay(filter);
             filter.Dispose();
         }
+        // RuMC edit end
         _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
         _light.DrawLighting = true;
         SetExperimentalMesons(false);
@@ -102,10 +104,12 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         if (ent.Comp.Overlay)
             _overlay.AddOverlay(new NightVisionOverlay());
 
+        // RuMC edit start
         if (ent.Comp.Green && !_overlay.HasOverlay<NightVisionFilterOverlay>())
             _overlay.AddOverlay(new NightVisionFilterOverlay());
 
         _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
+        // RuMC edit end
         _overlay.AddOverlay(new HalfNightVisionBrightnessOverlay());
 
         _light.DrawLighting = true;
@@ -117,6 +121,7 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         if (ent.Comp.Overlay)
             _overlay.AddOverlay(new NightVisionOverlay());
 
+        // RuMC edit start
         if (ent.Comp.Green && !_overlay.HasOverlay<NightVisionFilterOverlay>())
             _overlay.AddOverlay(new NightVisionFilterOverlay());
 
@@ -126,6 +131,7 @@ public sealed partial class NightVisionSystem : SharedNightVisionSystem
         _overlay.RemoveOverlay<HalfNightVisionBrightnessOverlay>();
         if (adaptive)
             _overlay.AddOverlay(new HalfNightVisionBrightnessOverlay(0.78f));
+        // RuMC edit end
         SetExperimentalMesons(ent.Comp.ExperimentalMesonFov);
     }
 }

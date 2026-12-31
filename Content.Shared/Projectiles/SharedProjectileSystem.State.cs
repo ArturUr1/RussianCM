@@ -15,7 +15,7 @@ public abstract partial class SharedProjectileSystem
         {
             Angle = ent.Comp.Angle,
             Shooter = shooter,
-            RuMCFiredWalking = ent.Comp.RuMCFiredWalking,
+            RuMCFiredWalking = ent.Comp.RuMCFiredWalking, // RuMC edit
             Weapon = weapon,
             DelayToAcknowledgeShooter = ent.Comp.DelayToAcknowledgeShooter,
             ProjectileSpent = ent.Comp.ProjectileSpent,
@@ -30,7 +30,7 @@ public abstract partial class SharedProjectileSystem
 
         ent.Comp.Angle = state.Angle;
         ent.Comp.Shooter = EnsureEntity<ProjectileComponent>(state.Shooter, ent);
-        ent.Comp.RuMCFiredWalking = state.RuMCFiredWalking;
+        ent.Comp.RuMCFiredWalking = state.RuMCFiredWalking; // RuMC edit
         ent.Comp.Weapon = EnsureEntity<ProjectileComponent>(state.Weapon, ent);
         ent.Comp.DelayToAcknowledgeShooter = state.DelayToAcknowledgeShooter;
         ent.Comp.ProjectileSpent = state.ProjectileSpent;
@@ -43,7 +43,7 @@ public sealed class ProjectileComponentState : ComponentState
 {
     public Angle Angle { get; init; }
     public NetEntity? Shooter { get; init; }
-    public bool RuMCFiredWalking { get; init; }
+    public bool RuMCFiredWalking { get; init; } // RuMC edit
     public NetEntity? Weapon { get; init; }
     public TimeSpan DelayToAcknowledgeShooter { get; init; }
     public bool ProjectileSpent { get; init; }

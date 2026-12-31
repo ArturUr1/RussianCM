@@ -1,6 +1,6 @@
 using System.Linq;
 using System.Numerics;
-using Content.Server.CMU14.Dropship;
+using Content.Server.CMU14.Dropship; // RuMC edit
 using Content.Server.CMU14.Dropship.TacticalLand;
 using Content.Server.CMU14.Dropship.MultiDeck; // CMU14
 using Content.Shared.CMU14.Dropship.DirectFire; // CMU14
@@ -149,7 +149,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         Subs.BuiEvents<DropshipNavigationComputerComponent>(DropshipNavigationUiKey.Key,
             subs =>
             {
-                subs.Event<DropshipFlyByExitsMsg>(OnFlyByExits);
+                subs.Event<DropshipFlyByExitsMsg>(OnFlyByExits); // RuMC edit
                 subs.Event<DropshipLockdownMsg>(OnDropshipNavigationLockdownMsg);
                 subs.Event<DropshipRemoteControlToggleMsg>(OnDropshipRemoteControlToggleMsg);
                 subs.Event<GunshipFirearmToggleMsg>(OnGunshipFirearmToggleMsg); // CMU14
@@ -297,7 +297,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
     {
         if (TryComp(ent, out FTLComponent? ftl))
         {
-            if (ftl.State == FTLState.Arriving && HasComp<DropshipInFlyByComponent>(ent))
+            if (ftl.State == FTLState.Arriving && HasComp<DropshipInFlyByComponent>(ent)) // RuMC edit
                 LockAllDocks(ent.Owner, flyByExitsOnly: true);
 
             ent.Comp.State = ftl.State;
@@ -344,6 +344,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         RemCompDeferred<DropshipInFlyByComponent>(ent);
     }
 
+    // RuMC edit start
     private void OnFlyByExits(Entity<DropshipNavigationComputerComponent> ent, ref DropshipFlyByExitsMsg args)
     {
         if (_transform.GetGrid(ent.Owner) is not { } grid ||
@@ -365,6 +366,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
 
         RefreshUI();
     }
+    // RuMC edit end
 
     private void OnDropshipNavigationLockdownMsg(Entity<DropshipNavigationComputerComponent> ent, ref DropshipLockdownMsg args)
     {
@@ -1040,7 +1042,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         if (Transform(computer).GridUid is not { } grid)
             return;
 
-        var doorLockStatus = GetDoorLockStatus(grid, out var exitsOpen);
+        var doorLockStatus = GetDoorLockStatus(grid, out var exitsOpen); // RuMC edit
         var tacticalHoverActive = HasComp<DropshipTacticalHoverComponent>(grid);
         TryComp(computer, out GunshipControlsComponent? gunshipControls); // CMU14: firearm toggle state
         TryComp(grid, out DropshipIntegrityComponent? shipIntegrity); // CMU14: master alarm mute state
@@ -1164,7 +1166,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         }
 
         var travelState = new DropshipNavigationTravellingBuiState(ftl.State, ftl.StateTime, destinationName, departureName, doorLockStatus, computer.Comp.RemoteControl, computer.Comp.LaunchAlarmStatus, shipIntegrity != null, shipIntegrity?.MasterAlarmSilenced ?? false); // CMU14: alarm state
-        if (ftl.State == FTLState.Travelling && dropship is { Crashed: false } && HasComp<DropshipInFlyByComponent>(grid))
+        if (ftl.State == FTLState.Travelling && dropship is { Crashed: false } && HasComp<DropshipInFlyByComponent>(grid)) // RuMC edit
             travelState.FlyByExitsOpen = exitsOpen;
         travelState.CanCancelFlyby = dropship != null && CanCancelFlyby(dropship, ftl); // CMU14
         _ui.SetUiState(computer.Owner, DropshipNavigationUiKey.Key, travelState);
@@ -1417,6 +1419,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
     }
 
     // CMU14 method: door callbacks can create or reparent dropship children.
+    // RuMC edit start
     private void LockAllDocks(EntityUid dropship, bool flyByExitsOnly = false)
     {
         if (!flyByExitsOnly)
@@ -1424,6 +1427,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
             var controls = new DropshipDoorControlEvent(DoorLocation.None, true);
             RaiseLocalEvent(dropship, ref controls);
         }
+    // RuMC edit end
         var docks = new List<EntityUid>();
         var enumerator = Transform(dropship).ChildEnumerator;
         while (enumerator.MoveNext(out var child))
@@ -1434,16 +1438,19 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 continue;
             }
 
+            // RuMC edit start
             if (flyByExitsOnly && (!_doorQuery.TryComp(child, out var door) ||
                 !CMUDropshipDoorsLockOpenSystem.IsFlyByExit(dock, door) ||
                 door.State is not (DoorState.Open or DoorState.Opening)))
                 continue;
+            // RuMC edit end
 
             docks.Add(child);
         }
 
         foreach (var dock in docks)
         {
+            // RuMC edit start
             if (TerminatingOrDeleted(dock))
                 continue;
 
@@ -1451,6 +1458,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
             if (flyByExitsOnly)
                 UnlockDoor(dock);
             LockDoor(dock);
+            // RuMC edit end
         }
     }
 
@@ -1508,7 +1516,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         }
     }
 
-    private Dictionary<DoorLocation, bool> GetDoorLockStatus(EntityUid dropship, out bool? exitsOpen)
+    private Dictionary<DoorLocation, bool> GetDoorLockStatus(EntityUid dropship, out bool? exitsOpen) // RuMC edit
     {
         exitsOpen = null;
         var doorLockStatus = new Dictionary<DoorLocation, bool>();
@@ -1517,12 +1525,12 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         var enumerator = Transform(dropship).ChildEnumerator;
         while (enumerator.MoveNext(out var child))
         {
-            if (_dockingQuery.TryComp(child, out var dock) &&
+            if (_dockingQuery.TryComp(child, out var dock) && // RuMC edit
                 _doorBoltQuery.TryComp(child, out var bolt) &&
                 _doorQuery.TryComp(child, out var door))
             {
                 doorLockStatus.TryAdd(door.Location, bolt.BoltsDown);
-                if (CMUDropshipDoorsLockOpenSystem.IsFlyByExit(dock, door))
+                if (CMUDropshipDoorsLockOpenSystem.IsFlyByExit(dock, door)) // RuMC edit
                     exitsOpen = exitsOpen == true || door.State is DoorState.Open or DoorState.Opening;
             }
         }

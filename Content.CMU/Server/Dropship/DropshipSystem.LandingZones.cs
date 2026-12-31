@@ -4,6 +4,7 @@ namespace Content.Server._RMC14.Dropship;
 
 public sealed partial class DropshipSystem
 {
+    // RuMC edit start
     internal string? GetLandingZoneOwner(Entity<DropshipDestinationComponent> destination)
     {
         if (destination.Comp.Home || destination.Comp.Destinationtype != DropshipDestinationComponent.DestinationType.Dropship)
@@ -13,6 +14,7 @@ public sealed partial class DropshipSystem
             ? destination.Comp.FactionController
             : CompOrNull<PrimaryLandingZoneComponent>(destination)?.Faction;
     }
+    // RuMC edit end
 
     internal void RefreshNavigationComputer(Entity<DropshipNavigationComputerComponent> computer) => RefreshUI(computer);
 

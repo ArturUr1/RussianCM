@@ -171,7 +171,7 @@ public sealed partial class CMArmorSystem : EntitySystem
         }
         else
         {
-            var physical = PhysicalArmor(armored, args.TargetPart, args.TargetZone);
+            var physical = PhysicalArmor(armored, args.TargetPart, args.TargetZone); // RuMC edit
             args.Melee += physical.Melee;
             args.Bullet += physical.Bullet;
             args.Bio += armored.Comp.Bio;
@@ -180,7 +180,7 @@ public sealed partial class CMArmorSystem : EntitySystem
 
     private void OnGetArmorRelayed(Entity<CMArmorComponent> armored, ref InventoryRelayedEvent<CMGetArmorEvent> args)
     {
-        OnGetArmor(armored, ref args.Args);
+        OnGetArmor(armored, ref args.Args); // RuMC edit
     }
 
     private void OnGetExplosionResistanceRelayed(Entity<CMArmorComponent> ent, ref InventoryRelayedEvent<GetExplosionResistanceEvent> args)
@@ -608,11 +608,13 @@ public sealed partial class CMArmorSystem : EntitySystem
         var msg = new FormattedMessage();
         msg.AddMarkupOrThrow(Loc.GetString("armor-examine"));
 
+        // RuMC edit start
         var physical = PhysicalArmor(armored);
         var armorRatings = new[]
         {
             (Loc.GetString("rmc-armor-melee"), physical.Melee),
             (Loc.GetString("rmc-armor-bullet"), physical.Bullet),
+        // RuMC edit end
             (Loc.GetString("rmc-armor-bio"), armorComponent.Bio),
             (Loc.GetString("rmc-armor-explosion-armor"), armorComponent.ExplosionArmor),
         };
