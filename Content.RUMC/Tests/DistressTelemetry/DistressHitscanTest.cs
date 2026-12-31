@@ -32,6 +32,7 @@ public sealed class DistressHitscanTest : GameTest
                 SEntMan.EnsureComponent<MarineComponent>(shooter).Faction = "govfor";
                 var gun = SSpawnAtPosition("AU14WeaponXM99A", map.GridCoords);
                 var ray = SSpawnAtPosition("AU14PlasmaShot", map.GridCoords);
+                probe.Telemetry = Server.System<DistressTelemetrySystem>();
                 probe.Target = queen;
                 var hit = new HitscanRaycastFiredEvent
                 {
@@ -50,6 +51,7 @@ public sealed class DistressHitscanTest : GameTest
             }
             finally
             {
+                probe.Telemetry = null;
                 probe.Target = null;
                 probe.Hit = null;
                 distress.TheHive = originalHive;
@@ -60,7 +62,8 @@ public sealed class DistressHitscanTest : GameTest
 
 public sealed class DistressHitscanProbeSystem : EntitySystem
 {
-    [Dependency] private DistressTelemetrySystem _telemetry = default!;
+    // Test systems load on both peers. Only the server owns telemetry.
+    internal DistressTelemetrySystem? Telemetry;
     internal EntityUid? Target;
     internal DistressTelemetrySystem.CombatHit? Hit;
 
@@ -73,6 +76,6 @@ public sealed class DistressHitscanProbeSystem : EntitySystem
     private void OnDamage(ref CMUMobDamageChangedEvent ev)
     {
         if (ev.Mob.Owner == Target && ev.Args.DamageIncreased)
-            Hit ??= _telemetry.ResolveCombatHit(ev.Mob.Owner, ev.Args);
+            Hit ??= Telemetry?.ResolveCombatHit(ev.Mob.Owner, ev.Args);
     }
 }
