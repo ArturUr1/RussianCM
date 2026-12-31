@@ -72,6 +72,11 @@ public sealed partial class ConnectionManager
             if (channel.IsConnected)
                 channel.Disconnect(_loc.GetString("rucm-discord-required"));
         });
-        channel.SendMessage(new DiscordAdmissionMsg { Code = challenge.Code });
+        var panel = _cfg.GetCVar(RMCCVars.RMCDiscordAccountLinkingMessageLink);
+        channel.SendMessage(new DiscordAdmissionMsg
+        {
+            Code = challenge.Code,
+            MessageId = DiscordAdmissionMsg.GetMessageId(panel),
+        });
     }
 }

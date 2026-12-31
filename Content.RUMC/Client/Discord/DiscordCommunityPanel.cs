@@ -10,7 +10,6 @@ namespace Content.Client._RuCM.Discord;
 public sealed partial class DiscordCommunityPanel : PanelContainer
 {
     internal const string Invite = "https://discord.gg/bC4xFz8p8n";
-    internal const string LinkMessage = "https://discord.com/channels/1374886206579408927/1563896614769131552/1564779316913373194";
 
     public DiscordCommunityPanel()
     {

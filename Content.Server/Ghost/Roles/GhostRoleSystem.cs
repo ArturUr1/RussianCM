@@ -61,6 +61,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PopupSystem _popupSystem = default!;
     [Dependency] private GameTicker _gameTicker = default!;
+    [Dependency] private Content.Server.Connection.IConnectionManager _admission = default!; // CMU14 RuCM
 
     private uint _nextRoleIdentifier;
     private bool _needsUpdateGhostRoleCount = true;
@@ -305,7 +306,8 @@ public sealed partial class GhostRoleSystem : EntitySystem
 
     private bool CanRequestGhostRole(ICommonSession player)
     {
-        if (player.Status is SessionStatus.Disconnected or SessionStatus.Zombie)
+        if (player.Status is SessionStatus.Disconnected or SessionStatus.Zombie
+            || _admission.IsDiscordLinkPending(player)) // CMU14 RuCM
             return false;
 
         // Lobby/preview sessions are intentionally allowed to enter ghost-role raffles.
@@ -675,6 +677,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
     /// <returns>True if takeover was successful, otherwise false.</returns>
     public bool Takeover(ICommonSession player, uint identifier)
     {
+        // CMU14 RuCM: direct takeovers can assign a mind and set InGame without using the role UI.
+        if (_admission.IsDiscordLinkPending(player))
+            return false;
+
         // UI entry points validate ghost/lobby state and role eligibility before reaching this raw API.
         // Keeping the gate here prevents sequential programmatic takeovers and leaves spawned roles unusable.
         if (!_ghostRoles.TryGetValue(identifier, out var role))

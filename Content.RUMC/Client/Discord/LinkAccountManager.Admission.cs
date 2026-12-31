@@ -6,12 +6,16 @@ namespace Content.Client._RMC14.LinkAccount;
 
 public sealed partial class LinkAccountManager
 {
-    internal sealed class Challenge(Guid code, string address, ushort port)
+    internal sealed class Challenge(Guid code, ulong messageId, string address, ushort port, bool retry)
     {
         public readonly Guid Code = code;
+        public readonly ulong MessageId = messageId;
         public readonly string Address = address;
         public readonly ushort Port = port;
+        public readonly bool Retry = retry;
     }
+
+    internal bool CheckingLink { get; set; }
 
     internal Challenge? Admission { get; set; }
 
@@ -22,7 +26,8 @@ public sealed partial class LinkAccountManager
             return;
 
         var endpoint = channel.RemoteEndPoint;
-        Admission = new Challenge(message.Code, endpoint.Address.ToString(), (ushort) endpoint.Port);
+        Admission = new Challenge(message.Code, message.MessageId, endpoint.Address.ToString(),
+            (ushort) endpoint.Port, CheckingLink);
         // Finish processing this batch of packets before resetting the client network.
         Timer.Spawn(0, () =>
         {

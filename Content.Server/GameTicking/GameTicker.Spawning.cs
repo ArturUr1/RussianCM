@@ -927,8 +927,8 @@ namespace Content.Server.GameTicking
             out JobPrototype jobPrototype,
             out string jobName)
         {
-            // CMU14 Begin: direct spawns and fallback jobs must also respect event invitations.
-            if (!CanSpawnEventJob(player, jobId))
+            // CMU14 Begin: direct spawns and fallback jobs must respect admission and event invitations.
+            if (_admission.IsDiscordLinkPending(player) || !CanSpawnEventJob(player, jobId))
             {
                 mob = EntityUid.Invalid;
                 jobPrototype = ProtoMan.Index<JobPrototype>(jobId);
@@ -987,6 +987,9 @@ namespace Content.Server.GameTicking
 
         public void Respawn(ICommonSession player)
         {
+            if (_admission.IsDiscordLinkPending(player)) // CMU14 RuCM
+                return;
+
             _mind.WipeMind(player);
             _adminLogger.Add(LogType.Respawn, LogImpact.Medium, $"Player {player} was respawned.");
 
@@ -1005,7 +1008,7 @@ namespace Content.Server.GameTicking
         /// <param name="silent" >Whether the player should be greeted upon joining</param>
         public void MakeJoinGame(ICommonSession player, EntityUid station, string? jobId = null, bool silent = false)
         {
-            if (!_playerGameStatuses.ContainsKey(player.UserId))
+            if (_admission.IsDiscordLinkPending(player) || !_playerGameStatuses.ContainsKey(player.UserId)) // CMU14 RuCM
                 return;
 
             if (!_userDb.IsLoadComplete(player))

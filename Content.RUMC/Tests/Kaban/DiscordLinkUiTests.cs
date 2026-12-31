@@ -12,6 +12,11 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.State;
 using Robust.Shared.Network;
 using Content.Server.Connection;
+using Content.Server.Ghost.Roles;
+using Content.Server.Ghost.Roles.Components;
+using Robust.Shared.GameObjects;
+using Content.Shared._RuCM.Discord;
+using Robust.Shared.Localization;
 using Content.Server._RuCM.Discord;
 using Robust.Shared.Enums;
 using DiscordLinkPanel = Content.Client._RuCM.Discord.DiscordLinkPanel;
@@ -30,9 +35,31 @@ using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests._RuCM.Kaban;
 
+public sealed class DiscordAdmissionMessageTests
+{
+    [TestCase("", 1564779316913373194UL)]
+    [TestCase("https://example.com/123", 1564779316913373194UL)]
+    [TestCase("https://discord.com/channels/1/2/3", 1564779316913373194UL)]
+    [TestCase(DiscordAdmissionMsg.LinkChannel + "0", 1564779316913373194UL)]
+    [TestCase(DiscordAdmissionMsg.LinkChannel + "1234567890123456789", 1234567890123456789UL)]
+    public void OnlyTheRuCMChannelCanOverrideTheBotMessage(string url, ulong expected)
+        => Assert.That(DiscordAdmissionMsg.GetMessageId(url), Is.EqualTo(expected));
+}
+
 [TestFixture, NonParallelizable]
 public sealed class DiscordLinkUiTests : GameTest
 {
+    [TestPrototypes]
+    private const string GhostRolePrototype = """
+        - type: entity
+          id: RuCMDiscordAdmissionGhostRole
+          components:
+          - type: MindContainer
+          - type: GhostRole
+          - type: GhostTakeoverAvailable
+          - type: MobState
+        """;
+
     private static int _ttsOverrideIndex;
     // This fixture changes global lobby settings and tests a real client disconnect.
     public override PoolSettings PoolSettings => new() { InLobby = true, Fresh = true, Destructive = true };
@@ -75,7 +102,7 @@ public sealed class DiscordLinkUiTests : GameTest
     }
 
     [Test]
-    public async Task DiscordAdmissionUiUsesOnlyTheTwoFixedDestinations()
+    public async Task DiscordAdmissionUiUsesOnlyTheRuCMInviteAndLinkChannel()
     {
         await Client.WaitAssertion(() =>
         {
@@ -84,7 +111,8 @@ public sealed class DiscordLinkUiTests : GameTest
             ui.StateRoot.AddChild(menu);
             var code = Guid.NewGuid();
             var actions = new List<string>();
-            var panel = new DiscordLinkPanel(code, actions.Add, actions.Add);
+            var challenge = new LinkAccountManager.Challenge(code, 1564779316913373194, "localhost", 1212, false);
+            var panel = new DiscordLinkPanel(challenge, actions.Add, actions.Add);
             ui.StateRoot.AddChild(panel);
             try
             {
@@ -96,20 +124,37 @@ public sealed class DiscordLinkUiTests : GameTest
                 Assert.That(invite.ToolTip, Is.EqualTo("https://discord.gg/bC4xFz8p8n"));
                 menu.ShowConnecting(false);
                 Assert.That(community.Visible, Is.False);
-                var size = new Vector2(560, 600);
-                panel.Measure(size);
-                panel.Arrange(new UIBox2(Vector2.Zero, size));
                 var buttons = Descendants(panel).OfType<Button>().ToArray();
-                Assert.That(buttons.Length, Is.EqualTo(4));
-                Assert.That(buttons.All(b => b.Width > 1 && b.Height > 1), Is.True);
+                var labels = Descendants(panel).OfType<RichTextLabel>().ToArray();
+                Assert.That(buttons.Length, Is.EqualTo(6));
+                foreach (var width in new[] { 400, 560 })
+                {
+                    var size = new Vector2(width, 1000);
+                    panel.Measure(size);
+                    panel.Arrange(new UIBox2(Vector2.Zero, size));
+                    foreach (var button in buttons)
+                    {
+                        Assert.That(button.Width, Is.GreaterThan(1));
+                        Assert.That(button.Height, Is.GreaterThan(1));
+                        Assert.That(button.GlobalPixelPosition.X + button.PixelWidth,
+                            Is.LessThanOrEqualTo(panel.GlobalPixelPosition.X + panel.PixelWidth));
+                    }
+                }
                 Assert.That(actions, Is.Empty);
+                Assert.That(labels.Any(l => l.Text?.Contains(code.ToString("D")) == true), Is.False);
                 Click(buttons[0]);
+                Click(buttons[1]);
                 Click(buttons[2]);
+                Click(buttons[3]);
+                Assert.That(labels.Any(l => l.Visible && l.Text == code.ToString("D")), Is.True);
+                Click(buttons[3]);
+                Assert.That(labels.Any(l => l.Text?.Contains(code.ToString("D")) == true), Is.False);
                 Assert.That(actions, Is.EqualTo(new[]
                 {
+                    "https://discord.gg/bC4xFz8p8n",
                     code.ToString("D"),
                     "https://discord.com/channels/1374886206579408927/1563896614769131552/1564779316913373194",
-                    "https://discord.gg/bC4xFz8p8n",
+                    code.ToString("D"),
                 }));
             }
             finally
@@ -131,6 +176,14 @@ public sealed class DiscordLinkUiTests : GameTest
         const string name = "DiscordAdmissionTest";
         var user = Guid.Empty;
         var enteredGame = false;
+        var sawPending = false;
+        var tookGhostRole = false;
+        var map = await Pair.CreateTestMap();
+        EntityUid ghost = default;
+        await Server.WaitPost(() => ghost = SEntMan.SpawnAttachedTo("RuCMDiscordAdmissionGhostRole", map.GridCoords));
+        await Pair.RunTicksSync(5);
+        var hasLobbyStatus = false;
+        const string replacementPanel = DiscordAdmissionMsg.LinkChannel + "1234567890123456789";
 
         await Client.WaitPost(() =>
         {
@@ -150,18 +203,48 @@ public sealed class DiscordLinkUiTests : GameTest
         await Server.WaitPost(() =>
         {
             Server.CfgMan.SetCVar(DiscordLinkingCVars.Required, false);
-            network.Connecting += args =>
-            {
-                user = args.UserId.UserId;
-                return admission.CheckDiscordAdmission(new NetConnectingArgs(args.UserData, args.IP, LoginType.LoggedIn));
-            };
-            players.PlayerStatusChanged += (_, e) => enteredGame |= e.NewStatus == SessionStatus.InGame;
+            Server.CfgMan.SetCVar(RMCCVars.RMCDiscordAccountLinkingMessageLink, replacementPanel);
+            network.Connecting += CheckAdmission;
+            players.PlayerStatusChanged += ObserveSession;
         });
+        // The pool reconnects its own user after deleting the test map and the ghost role.
+        PreFinalizeHook += () =>
+        {
+            network.Connecting -= CheckAdmission;
+            players.PlayerStatusChanged -= ObserveSession;
+        };
+
+        Task CheckAdmission(NetConnectingArgs args)
+        {
+            user = args.UserId.UserId;
+            return admission.CheckDiscordAdmission(new NetConnectingArgs(args.UserData, args.IP, LoginType.LoggedIn));
+        }
+
+        void ObserveSession(object? sender, Robust.Shared.Player.SessionStatusEventArgs e)
+        {
+            enteredGame |= e.NewStatus == SessionStatus.InGame;
+            if (e.NewStatus != SessionStatus.Connected || !admission.IsDiscordLinkPending(e.Session))
+                return;
+
+            sawPending = true;
+            var ticker = Server.System<Content.Server.GameTicking.GameTicker>();
+            ticker.ToggleReady(e.Session, true);
+            ticker.Respawn(e.Session);
+            ticker.JoinAsObserver(e.Session);
+            ticker.MakeJoinGame(e.Session, EntityUid.Invalid);
+            var role = SEntMan.GetComponent<GhostRoleComponent>(ghost);
+            tookGhostRole |= Server.System<GhostRoleSystem>().Takeover(e.Session, role.Identifier);
+            hasLobbyStatus |= ticker.PlayerGameStatuses.ContainsKey(e.Session.UserId);
+        }
+
         Client.SetConnectTarget(Server);
         await Client.WaitPost(() => client.ConnectToServer("localhost", 1212));
         await Pair.RunTicksSync(20);
         await Server.WaitAssertion(() =>
         {
+            Assert.That(sawPending, Is.True);
+            Assert.That(hasLobbyStatus, Is.False);
+            Assert.That(tookGhostRole, Is.False);
             Assert.That(enteredGame, Is.False);
             Assert.That(players.Sessions, Is.Empty);
         });
@@ -176,11 +259,36 @@ public sealed class DiscordLinkUiTests : GameTest
             var ui = Client.ResolveDependency<IUserInterfaceManager>();
             panel = Descendants(ui.StateRoot).OfType<DiscordLinkPanel>().Single();
             Assert.That(panel.VisibleInTree, Is.True);
+            Assert.That(Descendants(panel).OfType<Button>().Any(b => b.ToolTip == replacementPanel), Is.True);
+            Assert.That(ui.ActiveScreen, Is.Not.TypeOf<LobbyGui>());
             Assert.That(Client.ResolveDependency<Content.Client._RMC14.LinkAccount.LinkAccountManager>().Admission, Is.Null);
             Assert.That(client.LastDisconnectReason, Does.Not.Contain(code!.Value.ToString("D")));
         });
 
-        var result = await database.CompleteDiscordLink(code!.Value, 12345, DateTime.UtcNow);
+        // Checking before the bot replies must keep the original clipboard code valid.
+        Client.SetConnectTarget(Server);
+        await Client.WaitPost(() => Click(panel.Retry));
+        await Pair.RunTicksSync(20);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(enteredGame, Is.False);
+            Assert.That(hasLobbyStatus, Is.False);
+            Assert.That(tookGhostRole, Is.False);
+            Assert.That(players.Sessions, Is.Empty);
+        });
+        Assert.That(await database.GetLinkingCode(user), Is.EqualTo(code));
+        await Client.WaitAssertion(() =>
+        {
+            var ui = Client.ResolveDependency<IUserInterfaceManager>();
+            panel = Descendants(ui.StateRoot).OfType<DiscordLinkPanel>().Single();
+            Assert.That(ui.ActiveScreen, Is.Not.TypeOf<LobbyGui>());
+            var pending = Client.ResolveDependency<ILocalizationManager>().GetString("rucm-discord-pending");
+            Assert.That(Descendants(panel).OfType<RichTextLabel>().Any(l => l.Text == pending), Is.True);
+        });
+
+        Assert.That(Content.Server._RuCM.Discord.DiscordLinkPanel.TryParseCode(code!.Value.ToString("D"),
+            out var submitted), Is.True);
+        var result = await database.CompleteDiscordLink(submitted, 12345, DateTime.UtcNow);
         Assert.That(result.Status, Is.EqualTo(RMCDiscordLinkStatus.Success));
         Client.SetConnectTarget(Server);
         await Client.WaitPost(() => Click(panel.Retry));
@@ -192,6 +300,12 @@ public sealed class DiscordLinkUiTests : GameTest
         });
         await Client.WaitAssertion(() =>
             Assert.That(Client.ResolveDependency<IUserInterfaceManager>().ActiveScreen, Is.TypeOf<LobbyGui>()));
+        await Server.WaitAssertion(() =>
+        {
+            var role = SEntMan.GetComponent<GhostRoleComponent>(ghost);
+            Assert.That(Server.System<GhostRoleSystem>().Takeover(players.Sessions.Single(), role.Identifier),
+                Is.True, "The same role must be available after admission.");
+        });
     }
 
     [Test]

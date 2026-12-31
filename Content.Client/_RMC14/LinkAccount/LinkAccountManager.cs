@@ -27,6 +27,7 @@ public sealed partial class LinkAccountManager : IPostInjectInit
 
     private void OnStatus(LinkAccountStatusMsg ev)
     {
+        CheckingLink = false; // CMU14 RuCM
         Tier = ev.Patron?.Tier;
         Linked = ev.Patron?.Linked ?? false;
         GhostColor = ev.Patron?.GhostColor;
@@ -55,6 +56,7 @@ public sealed partial class LinkAccountManager : IPostInjectInit
     {
         _net.RegisterNetMessage<LinkAccountCodeMsg>(OnCode);
         _net.RegisterNetMessage<Content.Shared._RuCM.Discord.DiscordAdmissionMsg>(OnDiscordAdmission); // CMU14 RuCM
+        _net.ConnectFailed += (_, _) => CheckingLink = false; // CMU14 RuCM
         _net.RegisterNetMessage<LinkAccountRequestMsg>();
         _net.RegisterNetMessage<LinkAccountStatusMsg>(OnStatus);
         _net.RegisterNetMessage<RMCPatronListMsg>(OnPatronList);

@@ -450,7 +450,8 @@ namespace Content.Server.GameTicking
                 if (LobbyEnabled && status == PlayerGameStatus.NotReadyToPlay)
                     continue;
 
-                if (!_playerManager.TryGetSessionById(userId, out _))
+                // CMU14 RuCM: status is retained by account, but admission belongs to this connection.
+                if (!_playerManager.TryGetSessionById(userId, out var session) || _admission.IsDiscordLinkPending(session))
                     continue;
 
                 total++;
@@ -492,6 +493,7 @@ namespace Content.Server.GameTicking
             {
                 if (LobbyEnabled && status != PlayerGameStatus.ReadyToPlay) continue;
                 if (!_playerManager.TryGetSessionById(userId, out var session)) continue;
+                if (_admission.IsDiscordLinkPending(session)) continue; // CMU14 RuCM
                 if (autoDeAdmin && _adminManager.IsAdmin(session))
                     _adminManager.DeAdmin(session);
 #if DEBUG
@@ -1235,6 +1237,9 @@ namespace Content.Server.GameTicking
             _playerGameStatuses.Clear();
             foreach (var session in _playerManager.Sessions)
             {
+                if (_admission.IsDiscordLinkPending(session)) // CMU14 RuCM
+                    continue;
+
                 _playerGameStatuses[session.UserId] = LobbyEnabled ? PlayerGameStatus.NotReadyToPlay : PlayerGameStatus.ReadyToPlay;
             }
         }

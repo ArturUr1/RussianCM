@@ -122,8 +122,7 @@ public sealed partial class RMCDiscordManager
                 await component.RespondAsync(_linkText["wrong-channel"], ephemeral: true);
                 return;
             }
-            var modal = new ModalBuilder().WithTitle(_linkText["title"]).WithCustomId(LinkComponent)
-                .AddTextInput(_linkText["code"], "account_code", minLength: 36, maxLength: 36).Build();
+            var modal = DiscordLinkPanel.CreateForm(_linkText["title"], _linkText["code"]);
             await component.RespondWithModalAsync(modal);
         }
         catch (Exception e) { _sawmill.Warning($"Could not open account-link form: {e.Message}"); }
@@ -142,8 +141,8 @@ public sealed partial class RMCDiscordManager
                 await modal.FollowupAsync(_linkText["wrong-channel"], ephemeral: true);
                 return;
             }
-            var text = modal.Data.Components.FirstOrDefault(c => c.CustomId == "account_code")?.Value;
-            if (!Guid.TryParse(text?.Trim(), out var code) || code == Guid.Empty)
+            var text = modal.Data.Components.FirstOrDefault(c => c.CustomId == DiscordLinkPanel.CodeField)?.Value;
+            if (!DiscordLinkPanel.TryParseCode(text, out var code))
             {
                 await modal.FollowupAsync(_linkText["invalid-code"], ephemeral: true);
                 return;
