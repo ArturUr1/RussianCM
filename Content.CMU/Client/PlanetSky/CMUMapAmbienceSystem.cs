@@ -367,7 +367,7 @@ public sealed partial class CMUMapAmbienceSystem : EntitySystem
         if (!covered && direct != null)
         {
             var gain = Math.Min(.12f, SharedAudioSystem.VolumeToGain(direct.Params.Volume));
-            // Only replace standard rain. Thunder is already timed to lightning by RMCWeatherSystem.
+            // Only replace standard rain. Thunder is already timed to lightning by CMUWeatherSystem.
             if (WeatherLayer == "mist" && direct is SoundCollectionSpecifier collection && collection.Collection == Rain)
                 Request("rainfall", gain * strength);
             else

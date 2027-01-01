@@ -74,13 +74,16 @@ public sealed partial class StencilOverlay
         {
             "CMUWeatherAcidRain" => Fall.Acid,
             "WeatherHail" => Fall.Ice,
-            "WeatherRain" or "WeatherStorm" or "RMCTrijentRainLight" => Fall.Rain,
+            "WeatherRain" or "WeatherStorm" or "RMCTrijentRainLight" or "CMUWeatherTrijentRainLight" => Fall.Rain,
             "CMUWeatherMoltenAshfall" => Fall.Cinder,
             "CMUWeatherSporeCloud" => Fall.Spore,
             "WeatherFallout" or "CMUWeatherRadDust" => Fall.Fallout,
-            "CMUWeatherMetalDust" or "RMCBigRedRocks" => Fall.Grit,
+            "CMUWeatherMetalDust" or "RMCBigRedRocks" or "CMUWeatherSolarisRocks" => Fall.Grit,
+            "CMUWeatherSolarisDust" or "CMUWeatherSolarisSand" => Fall.Sand,
             "RMCBigRedDust" or "RMCBigRedSand" or "WeatherSandstorm" or "WeatherSandstormHeavy" => Fall.Sand,
             _ when id.StartsWith("RMCHybrisaRain", StringComparison.Ordinal) ||
+                   id.StartsWith("CMUWeatherHybrisaRain", StringComparison.Ordinal) ||
+                   id.StartsWith("CMUWeatherStrataStorm", StringComparison.Ordinal) ||
                    id.StartsWith("RMCStrataStorm", StringComparison.Ordinal) => Fall.Rain,
             _ when id.StartsWith("WeatherAshfall", StringComparison.Ordinal) ||
                    id.StartsWith("CMUCharonsCrucibleAsh", StringComparison.Ordinal) => Fall.Ash,
@@ -90,9 +93,9 @@ public sealed partial class StencilOverlay
 
     internal static float Intensity(string id) => id switch
     {
-        "RMCStrataClearsky" => .14f,
-        "WeatherAshfall" or "RMCStrataSnowing" or "WeatherSandstorm" => .64f,
-        "WeatherRain" or "RMCHybrisaRain" => .78f,
+        "RMCStrataClearsky" or "CMUWeatherStrataClearsky" => .14f,
+        "WeatherAshfall" or "RMCStrataSnowing" or "CMUWeatherStrataSnowing" or "WeatherSandstorm" => .64f,
+        "WeatherRain" or "RMCHybrisaRain" or "CMUWeatherHybrisaRain" => .78f,
         _ => CMUColonySoundscape.Severity(id),
     };
 

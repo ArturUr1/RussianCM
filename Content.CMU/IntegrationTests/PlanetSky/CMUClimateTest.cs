@@ -2,6 +2,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Weather;
 using Content.Shared._RMC14.Weather;
 using Content.Shared.CMU14.PlanetSky;
+using Content.Shared.CMU14.Weather;
 using Content.Shared.StatusEffectNew.Components;
 using Robust.Shared.GameObjects;
 
@@ -18,12 +19,16 @@ public sealed class CMUClimateTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var weather = Server.System<WeatherSystem>();
-            var cycle = SEntMan.EnsureComponent<RMCWeatherCycleComponent>(map.MapUid);
+            var cycle = SEntMan.EnsureComponent<CMUWeatherCycleComponent>(map.MapUid);
             Assert.That(cycle.WeatherEvents, Is.Empty);
             Assert.That(weather.TryAddWeather(map.MapUid, "WeatherRain", out var rain), Is.True);
             Assert.That(weather.TrySetWeather(map.MapId, "WeatherSnowfallMedium", out _), Is.False);
             Assert.That(weather.TryAddWeather(map.MapUid, "CMUWeatherNitrogenCold", out _), Is.False);
-            Assert.That(weather.TryAddWeather(map.MapId, "RMCStrataBlizzard", out _), Is.False);
+            Assert.That(weather.TryAddWeather(map.MapId, "CMUWeatherStrataBlizzard", out _), Is.False);
+            var storm = new CMUWeatherEvent { WeatherType = "CMUWeatherStrataBlizzard" };
+            Assert.That(Server.System<CMUWeatherSystem>()
+                .TryStartWeatherEvent((map.MapUid, cycle), storm, true, out _), Is.False);
+            Assert.That(cycle.State, Is.EqualTo(CMUWeatherCycleState.Idle));
             Assert.That(SEntMan.GetComponent<StatusEffectComponent>(rain!.Value).EndEffectTime, Is.Null,
                 "Rejected snow must not even start fading existing rain.");
         });

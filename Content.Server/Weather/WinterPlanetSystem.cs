@@ -2,6 +2,7 @@ using Content.Shared.CMU14.PlanetSky; // CMU14
 using Content.Server.CMU14.ZLevels.Core;
 using Content.Server.GameTicking;
 using Content.Shared._RMC14.Weather;
+using Content.Shared.CMU14.Weather; // CMU14
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
 using Robust.Shared.Configuration;
 
@@ -11,7 +12,7 @@ namespace Content.Server.Weather;
 public sealed partial class WinterPlanetSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _config = default!;
-    [Dependency] private RMCWeatherSystem _weather = default!; // CMU14
+    [Dependency] private CMUWeatherSystem _weather = default!; // CMU14
     [Dependency] private SharedMapSystem _maps = default!;
 
     [Dependency] private CMUSharedZLevelsSystem _levels = default!;
@@ -34,7 +35,7 @@ public sealed partial class WinterPlanetSystem : EntitySystem
             EnsureComp<CMUSnowClimateComponent>(floor);
 
         if (_config.GetCVar(WinterCVars.Enabled))
-            _weather.ConfigureWinter((map.Value, EnsureComp<RMCWeatherCycleComponent>(map.Value)));
+            _weather.ConfigureWinter((map.Value, EnsureComp<CMUWeatherCycleComponent>(map.Value)));
     }
     // CMU14 End
 
@@ -49,7 +50,7 @@ public sealed partial class WinterPlanetSystem : EntitySystem
         var minute = _ticker.RunLevel == GameRunLevel.PreRoundLobby ? 0 :
             Math.Max(0, (int) _ticker.RoundDuration().TotalMinutes);
         var enabled = _config.GetCVar(WinterCVars.Enabled);
-        var cycles = EntityQueryEnumerator<RMCWeatherCycleComponent>();
+        var cycles = EntityQueryEnumerator<CMUWeatherCycleComponent>(); // CMU14
         while (cycles.MoveNext(out var source, out _))
         {
             if (Transform(source).MapUid is not { } map)

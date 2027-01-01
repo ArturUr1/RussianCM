@@ -8,6 +8,11 @@ namespace Content.Tests.CMU14.PlanetSky;
 public sealed class CMUPrecipitationTest
 {
     [TestCase("RMCHybrisaRainVeryLight", "Rain")]
+    [TestCase("CMUWeatherHybrisaRainVeryLight", "Rain")]
+    [TestCase("CMUWeatherStrataStormLightVaradero", "Rain")]
+    [TestCase("CMUWeatherStrataBlizzard", "Snow")]
+    [TestCase("CMUWeatherSolarisDust", "Sand")]
+    [TestCase("CMUWeatherSolarisRocks", "Grit")]
     [TestCase("RMCStrataStorm", "Rain")]
     [TestCase("WeatherStorm", "Rain")]
     [TestCase("CMUWeatherAcidRain", "Acid")]
@@ -31,6 +36,7 @@ public sealed class CMUPrecipitationTest
 
     [TestCase("RMCHybrisaRainVeryLight", "RMCHybrisaRainLight", "RMCHybrisaRain")]
     [TestCase("RMCStrataClearsky", "RMCStrataSnowing", "RMCStrataBlizzard")]
+    [TestCase("CMUWeatherStrataClearsky", "CMUWeatherStrataSnowing", "CMUWeatherStrataBlizzard")]
     [TestCase("WeatherSnowfallLight", "WeatherSnowfallMedium", "WeatherSnowfallHeavy")]
     [TestCase("WeatherAshfallLight", "WeatherAshfall", "WeatherAshfallHeavy")]
     public void WeatherStagesHaveDistinctDensities(string light, string medium, string heavy)

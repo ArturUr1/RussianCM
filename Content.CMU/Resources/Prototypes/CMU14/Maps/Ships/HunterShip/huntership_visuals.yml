@@ -12877,6 +12877,8 @@
   - type: Sprite
     offset: 0,0.1563
     overrideDir: East
+  - type: Strap
+    buckleOffset: 0,0.1563
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairComfyComfychairTemplate
@@ -12885,6 +12887,8 @@
   - type: Sprite
     offset: -0.3125,0.0938
     overrideDir: East
+  - type: Strap
+    buckleOffset: -0.3125,0.0938
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairComfyComfychairTemplate
@@ -12893,6 +12897,8 @@
   - type: Sprite
     offset: -0.3125,0.25
     overrideDir: East
+  - type: Strap
+    buckleOffset: -0.3125,0.25
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairComfyComfychairTemplate
@@ -12901,6 +12907,8 @@
   - type: Sprite
     offset: -0.0625,0
     overrideDir: East
+  - type: Strap
+    buckleOffset: -0.0625,0
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairComfyComfychairTemplate
@@ -12909,6 +12917,8 @@
   - type: Sprite
     offset: -0.2188,0.25
     overrideDir: East
+  - type: Strap
+    buckleOffset: -0.2188,0.25
 
 - type: entity
   parent: [ CMChairComfy, CMUYautjaStructureYautjaMachinesComfychair ]
@@ -13013,6 +13023,8 @@
   - type: Sprite
     offset: 0,0.1563
     overrideDir: West
+  - type: Strap
+    buckleOffset: 0,0.1563
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairComfyComfychairTemplate2
@@ -13021,6 +13033,8 @@
   - type: Sprite
     offset: 0.0625,0
     overrideDir: West
+  - type: Strap
+    buckleOffset: 0.0625,0
 
 - type: entity
   parent: [ CMChairNonFold, CMUYautjaStructureN32x32HunterPropsBoneThrone ]
@@ -13047,6 +13061,7 @@
       visuals: {}
   - type: Strap
     position: Stand
+    buckleOffset: 0.5,0.25
   - type: YautjaChairFacing
     direction: South
   - type: Clickable
@@ -13078,6 +13093,7 @@
       visuals: {}
   - type: Strap
     position: Stand
+    buckleOffset: 0.5,0.25 # same seat as the lower half
   - type: YautjaChairFacing
     direction: South
   - type: Clickable
@@ -13139,6 +13155,7 @@
       visuals: {}
   - type: Strap
     position: Stand
+    buckleOffset: 0.0938,0.125
   - type: YautjaChairFacing
     direction: East
   - type: Clickable
@@ -13188,6 +13205,8 @@
   - type: Sprite
     offset: 0,0.3125
     overrideDir: North
+  - type: Strap
+    buckleOffset: 0,0.3125
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairNonFoldChairTemplate
@@ -13196,6 +13215,8 @@
   - type: Sprite
     offset: 0,0.0938
     overrideDir: North
+  - type: Strap
+    buckleOffset: 0,0.0938
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairNonFoldChairTemplate
@@ -13204,6 +13225,8 @@
   - type: Sprite
     offset: 0.5,0
     overrideDir: North
+  - type: Strap
+    buckleOffset: 0.5,0
 
 - type: entity
   parent: [ CMChairNonFold, CMUYautjaStructureYautjaMachinesChair ]
@@ -13230,6 +13253,7 @@
       visuals: {}
   - type: Strap
     position: Stand
+    buckleOffset: 0,0.2188
   - type: YautjaChairFacing
     direction: South
   - type: Clickable
@@ -13311,6 +13335,8 @@
   - type: Sprite
     offset: -0.125,0.1563
     overrideDir: West
+  - type: Strap
+    buckleOffset: -0.125,0.1563
 
 - type: entity
   parent: CMUHunterShipPlacedCMChairNonFoldChairTemplate2
@@ -13319,6 +13345,8 @@
   - type: Sprite
     offset: -0.1563,0.6875
     overrideDir: West
+  - type: Strap
+    buckleOffset: -0.1563,0.6875
 
 - type: entity
   parent: [ CMChemMaster, CMUYautjaStructureYautjaMachinesMixer0 ]
@@ -33589,6 +33617,7 @@
   id: CMUHunterShipPlacedRMCKitchenReagentGrinderJuicer1Base
   abstract: true
   components:
+  - type: YautjaLongReach
   - type: ReagentGrinder
     storageMaxEntities: 10
   - type: Sprite
