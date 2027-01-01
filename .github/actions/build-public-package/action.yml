@@ -67,4 +67,4 @@ runs:
     - name: Verify packaged audio
       if: inputs.skip-private-audio != 'true'
       shell: bash
-      run: python3 Tools/_CMU14/private_audio.py verify "$RUNNER_TEMP/audio.json" release/*.zip
+      run: python3 Tools/_CMU14/private_audio.py verify "$RUNNER_TEMP/audio.json" release/*.zip --game publish-source

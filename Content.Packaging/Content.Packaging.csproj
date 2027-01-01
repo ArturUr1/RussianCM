@@ -10,6 +10,8 @@
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp" />
     <PackageReference Include="YamlDotNet" />
+    <!-- CMU14: use the engine's centrally pinned Vorbis reader for release verification. -->
+    <PackageReference Include="VorbisPizza" />
     <Compile Include="..\Content.CMU\Packaging\**\*.cs" Link="CMU14\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

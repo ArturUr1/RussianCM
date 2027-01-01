@@ -3,6 +3,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
@@ -128,8 +129,10 @@ class PrivateAudioTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     audio.verify(self.manifest, client)
 
-    def test_server_paths_duplicates_and_duration(self):
+    @patch.object(audio, "vorbis_metadata")
+    def test_server_paths_duplicates_and_duration(self, reader):
         self.stage()
+        reader.return_value = json.loads(self.manifest.read_text())
         server = self.root / "SS14.Server_linux-x64.zip"
         row = {"type": "audioMetadata", "id": "/" + audio.PREFIX + self.name, "length": 0.2}
 
@@ -148,6 +151,45 @@ class PrivateAudioTest(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 write(rows)
                 audio.verify(self.manifest, server)
+
+    @patch.object(audio, "vorbis_metadata")
+    def test_server_uses_vorbis_duration_in_both_directions(self, reader):
+        # SoundFile and Robust disagree on both the claxon and some longer streams.
+        expected = {
+            "siren.ogg": {"seconds": 14.841333333, "sha256": "a"},
+            "long.ogg": {"seconds": 274.5425833, "sha256": "b"},
+        }
+        reader.return_value = {
+            "siren.ogg": {"seconds": 14.84, "sha256": "a"},
+            "long.ogg": {"seconds": 274.55275, "sha256": "b"},
+        }
+        audio.verify_lengths(expected, {"siren.ogg": 14.84, "long.ogg": 274.55275}, self.game)
+        reader.assert_called_once_with(self.game)
+        # Substituting decoded frame counts must still fail, and report both bad entries.
+        with self.assertRaisesRegex(ValueError, "Wrong server duration") as error:
+            audio.verify_lengths(expected, {n: v["seconds"] for n, v in expected.items()}, self.game)
+        self.assertIn("siren.ogg", str(error.exception))
+        self.assertIn("long.ogg", str(error.exception))
+
+    @patch.object(audio, "vorbis_metadata")
+    def test_server_rejects_missing_or_changed_vorbis_source(self, reader):
+        self.stage()
+        manifest = json.loads(self.manifest.read_text())
+        reader.return_value = {}
+        with self.assertRaisesRegex(ValueError, "Staged Vorbis recordings"):
+            audio.verify_lengths(manifest, {self.name: 0.2}, self.game)
+        reader.return_value = {self.name: {"seconds": 0.2, "sha256": "changed"}}
+        with self.assertRaisesRegex(ValueError, "Changed staged recording"):
+            audio.verify_lengths(manifest, {self.name: 0.2}, self.game)
+
+    @patch.object(audio, "vorbis_metadata")
+    def test_pcm_wav_still_checks_decoded_frames_without_vorbis(self, reader):
+        expected = {"effect.wav": {"seconds": 0.2}}
+        audio.verify_lengths(expected, {"effect.wav": 0.2009}, self.game)
+        for duration in (0.2011, float("nan"), float("inf"), 0):
+            with self.subTest(duration=duration), self.assertRaisesRegex(ValueError, "Wrong server duration"):
+                audio.verify_lengths(expected, {"effect.wav": duration}, self.game)
+        reader.assert_not_called()
 
 
 if __name__ == "__main__":
