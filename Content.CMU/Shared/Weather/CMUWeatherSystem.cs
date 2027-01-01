@@ -70,11 +70,12 @@ public sealed partial class CMUWeatherSystem : EntitySystem
         if (ent.Comp.WeatherEvents.Count != 0)
             return;
 
-        ent.Comp.WeatherEvents =
-        [
+        // A collection expression emits CollectionsMarshal.SetCount, which the client sandbox disallows.
+        ent.Comp.WeatherEvents = new List<CMUWeatherEvent>(2)
+        {
             new() { WeatherType = "WeatherSnowfallLight", Duration = TimeSpan.FromMinutes(3), CleansDecals = false },
             new() { WeatherType = "WeatherSnowfallMedium", Duration = TimeSpan.FromMinutes(2), CleansDecals = false },
-        ];
+        };
         ent.Comp.MinTimeBetweenEvents = TimeSpan.FromMinutes(6);
         InitializeMapCycle(ent);
     }
