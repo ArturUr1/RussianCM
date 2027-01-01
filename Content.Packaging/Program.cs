@@ -1,6 +1,13 @@
 ﻿using Content.Packaging;
 using Robust.Packaging;
 
+// CMU14: read staged originals without touching bin/ or release/ after packaging.
+if (args is ["vorbis-metadata", var source, var output])
+{
+    CMUVorbisMetadata.Write(source, output);
+    return;
+}
+
 IPackageLogger logger = new PackageLoggerConsole();
 
 if (!CommandLineArgs.TryParse(args, out var parsed))

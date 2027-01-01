@@ -5,7 +5,9 @@ import hashlib
 import json
 import math
 import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -105,7 +107,41 @@ def prepare(game, private, manifest=None, *, require_complete=False):
     print(f"Checked {len(sources)} recordings ({len(extra)} additional), {len(missing)} placeholders")
 
 
-def verify(manifest, archive):
+def vorbis_metadata(game):
+    """Use the same VorbisPizza build as the packer, but read the staged files, not its YAML."""
+    with tempfile.TemporaryDirectory() as temp:
+        output = Path(temp).resolve() / "vorbis.json"
+        subprocess.run(
+            ["dotnet", "run", "--project", "Content.Packaging", "-c", "Release", "--no-build",
+             "--no-restore", "--", "vorbis-metadata", str((game / PUBLIC).resolve()), str(output)],
+            cwd=game, check=True,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
+def verify_lengths(expected, lengths, game):
+    require_same(expected, lengths, "Server audio metadata")
+    oggs = {name for name in expected if name.endswith(".ogg")}
+    vorbis = vorbis_metadata(game) if oggs else {}
+    require_same(oggs, vorbis, "Staged Vorbis recordings")
+    errors = []
+    for name, info in expected.items():
+        # SoundFile counts decoded frames. VorbisPizza's TotalTime can differ at stream boundaries.
+        seconds = info["seconds"]
+        if name in oggs:
+            if vorbis[name]["sha256"] != info["sha256"]:
+                raise ValueError(f"Changed staged recording: {name}")
+            seconds = vorbis[name]["seconds"]
+        actual = lengths[name]
+        if not (math.isfinite(seconds) and seconds > 0 and actual > 0
+                and math.isclose(actual, seconds, rel_tol=0, abs_tol=0.001)):
+            errors.append(f"{name} (expected {seconds:.7f} s, packaged {actual:.7f} s, "
+                          f"delta {(actual - seconds) * 1000:+.3f} ms)")
+    if errors:
+        raise ValueError("Wrong server duration: " + "\n".join(errors))
+
+
+def verify(manifest, archive, *, game=Path(".")):
     expected = json.loads(manifest.read_text(encoding="utf-8"))
     if not expected:
         raise ValueError("Empty private audio manifest")
@@ -132,10 +168,7 @@ def verify(manifest, archive):
                     if name in lengths:
                         raise ValueError(f"Duplicate server audio metadata: {name}")
                     lengths[name] = float(row["length"])
-            require_same(expected, lengths, "Server audio metadata")
-            for name, info in expected.items():
-                if not math.isclose(lengths[name], info["seconds"], abs_tol=0.001):
-                    raise ValueError(f"Wrong server duration: {name}")
+            verify_lengths(expected, lengths, game)
     print(f"Verified {len(expected)} audio entries in {archive.name}")
 
 
@@ -152,9 +185,10 @@ def main():
     sub = commands.add_parser("verify")
     sub.add_argument("manifest", type=Path)
     sub.add_argument("archive", type=Path)
+    sub.add_argument("--game", type=Path, default=Path.cwd(), help="Game checkout used to build the ZIP")
     args = parser.parse_args()
     if args.command == "verify":
-        verify(args.manifest, args.archive)
+        verify(args.manifest, args.archive, game=args.game)
     else:
         prepare(args.game, args.private, getattr(args, "manifest", None), require_complete=args.require_complete)
 
@@ -162,5 +196,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, OSError, zipfile.BadZipFile) as error:
+    except (ValueError, OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         sys.exit(str(error))
