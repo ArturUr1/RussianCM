@@ -12,7 +12,8 @@ public static class CMUClimate
     // The Strata "clear sky" sprite is light snow. StrataStorm instead renders rain.
     public static bool IsSnow(string id) => id is "WeatherSnowfallLight" or "WeatherSnowfallMedium" or
         "WeatherSnowfallHeavy" or "CMUWeatherNitrogenCold" or "RMCStrataClearsky" or
-        "RMCStrataSnowing" or "RMCStrataBlizzard";
+        "RMCStrataSnowing" or "RMCStrataBlizzard" or "CMUWeatherStrataClearsky" or
+        "CMUWeatherStrataSnowing" or "CMUWeatherStrataBlizzard";
 }
 
 /// <summary>Tags a snow planet before its ambient profile is available, including legacy game maps.</summary>

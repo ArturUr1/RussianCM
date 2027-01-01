@@ -79,6 +79,8 @@ public sealed class CMUSlotMachineTest : InteractionTest
     [Test]
     public async Task DirectSpinSettlesForThePlayerAtTheConfiguredRate()
     {
+        const int initialJackpot = 100;
+        const int initialPool = 10000;
         var uid = ToServer(await Spawn("CMUSlotMachinePrivate", TargetCoords));
         var other = ToServer(await Spawn("CMUSlotMachinePrivate", PlayerCoords));
         await Server.WaitAssertion(() =>
@@ -101,7 +103,8 @@ public sealed class CMUSlotMachineTest : InteractionTest
             foreach (var symbol in machine.Symbols)
                 symbol.Weight = 0;
             machine.Symbols[machine.JackpotSymbol].Weight = 1;
-            machine.Jackpot = 100;
+            machine.Jackpot = initialJackpot;
+            machine.PrizePool = initialPool;
             machine.Balance = machine.SpinPrice;
             var pull = new ActivateInWorldEvent(SPlayer, uid, true);
             SEntMan.EventBus.RaiseLocalEvent(uid, pull);
@@ -141,8 +144,9 @@ public sealed class CMUSlotMachineTest : InteractionTest
             var player = machine.Players.Values.Single();
             var result = CMUSlotMachineScoring.Evaluate(machine.Grid, machine);
             Assert.That(result.Jackpot, Is.True);
-            var payout = result.Payout + (100 + machine.SpinPrice) / 2;
+            var payout = result.Payout + (initialJackpot + initialPool + machine.SpinPrice) / 2;
             Assert.That(machine.Balance, Is.EqualTo(payout));
+            Assert.That(machine.PrizePool, Is.EqualTo(initialPool + machine.SpinPrice - (initialPool + machine.SpinPrice) / 2));
             Assert.That(player.Wagered, Is.EqualTo(machine.SpinPrice));
             Assert.That(player.Paid, Is.EqualTo(payout));
             Assert.That(player.Jackpots, Is.EqualTo(1));
